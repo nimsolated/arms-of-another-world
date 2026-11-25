@@ -92,11 +92,26 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
 | 100 | 50% | 15 |
 | 200 | 33.3% | 10 |
 
-These values are asserted by `DamageResistanceTest`.
+These values are asserted by `DamageResistanceTest`, and the in-game behavior by `DamageTypeGameTests`.
 
-**Proposed handling of vanilla defences (open, see the CDD):** absorption hearts absorb Weapon and Otherworldly Damage
-first; the vanilla Resistance effect, shields and the hurt cooldown are ignored by all three types; totems work except
-against Crimson Pact's health loss, which cannot kill anyway. All P.
+**Vanilla defences (D)**
+
+| Vanilla defence | Weapon and Otherworldly Damage | Pure Damage |
+|---|---|---|
+| Armor and armor toughness | Ignored, and armor loses no durability | Ignored |
+| Protection and other damage enchantments | Ignored | Ignored |
+| The Resistance potion effect | Ignored | Ignored |
+| Shields | Do not block | Do not block |
+| The hurt cooldown (half a second of invulnerability) | Ignored, so every hit lands in full | Ignored |
+| Absorption hearts | Absorb the damage first | Ignored, so absorption stays untouched |
+| Totems of undying | Work as usual | Work as usual (Crimson Pact cannot kill, so it never matters) |
+
+**Ids:** the stats are the entity attributes `armsofanotherworld:otherworldly_power`,
+`armsofanotherworld:weapon_resistance` and `armsofanotherworld:otherworldly_resistance`, and they exist on every living
+entity. The damage types are `armsofanotherworld:weapon_damage`, `armsofanotherworld:otherworldly_damage` and
+`armsofanotherworld:pure_damage`, so `/damage <target> <amount> armsofanotherworld:weapon_damage` and
+`/attribute <target> armsofanotherworld:weapon_resistance base set 100` work by hand. The three types never scale with
+the difficulty.
 
 **Worked example:** a 20 HP player with OR 50 is hit by Crimson Flower for 26 damage. The multiplier is
 `100 / 150 = 0.667`, so they take 17.3 and keep 2.7 HP. With vanilla netherite armor and Protection IV, they still
@@ -108,7 +123,11 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 **Acceptance criteria**
 - A hit of each type applies only its own resistance, in the table's values.
 - Pure Damage on a target with 1,000 WR and OR deals its full amount.
-- Netherite armor does not change the damage taken from any of the three types.
+- Netherite armor with Protection IV does not change the damage taken from any of the three types, and the armor loses
+  no durability.
+- The Resistance effect and shields do not reduce the three types, and two hits in the same tick both land in full.
+- Absorption hearts absorb Weapon and Otherworldly Damage and are untouched by Pure Damage.
+- Vanilla damage is not changed by Weapon or Otherworldly Resistance.
 - Changing OP after a stack or flower was applied does not change that stack's or flower's damage.
 
 ## 2. Class weapon, controls and keybinds

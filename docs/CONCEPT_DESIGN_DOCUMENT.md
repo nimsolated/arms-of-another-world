@@ -213,7 +213,7 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 | Platform | NeoForge 1.21.1 | [Scope](GAME_DESIGN_DOCUMENT.md#mvp-scope) |
 | Ability cost | Cooldowns only | [Scope](GAME_DESIGN_DOCUMENT.md#mvp-scope) |
 | Damage model | Weapon, ability and resistance-ignoring damage, with their resistances | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
-| Vanilla armor | Does not apply to the mod's damage | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
+| Vanilla defences | Armor, enchantments, the Resistance effect, shields and the hurt cooldown do not apply to the mod's damage. Absorption applies to all of it except the resistance-ignoring type | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
 | Basic attack and charged attack | Custom combo on attack, charged on hold, weapons never mine | [4](GAME_DESIGN_DOCUMENT.md#4-lmb-combo-and-charged-attack) |
 | Class change rule | Delay and lock together, cooldowns keep running | [3](GAME_DESIGN_DOCUMENT.md#3-class-switching) |
 | Mastery model | Per player per class, choices plus scaling, ultimate unlock, free respec with a cooldown | [10](GAME_DESIGN_DOCUMENT.md#10-mastery) |
@@ -230,8 +230,6 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 |---|---|---|
 | What happens to Verdict if its target dies or leaves before it lands | Cooldown refunded, partly refunded, or not | [9](GAME_DESIGN_DOCUMENT.md#9-verdict-of-the-blood-god) |
 | Does Blood Siphon heal from the damage before or after resistance | Before, or after | [6](GAME_DESIGN_DOCUMENT.md#6-blood-siphon) |
-| Does Pure Damage also ignore the short hurt cooldown | Yes or no | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
-| How vanilla Resistance effect, absorption, totems and shields treat the mod's damage | Ignore all, apply all, or mix | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
 | Do stacks of one effect from two players on one target stay separate | Separate per owner, or shared | [5](GAME_DESIGN_DOCUMENT.md#5-deep-wounds) |
 | Which vanilla mobs are bloodless | A list, extendable by data | [5](GAME_DESIGN_DOCUMENT.md#5-deep-wounds) |
 | Class change edge cases: returning to the class just left, death, dropped weapon | Skip or repeat the delay, clear timers or keep | [3](GAME_DESIGN_DOCUMENT.md#3-class-switching) |
