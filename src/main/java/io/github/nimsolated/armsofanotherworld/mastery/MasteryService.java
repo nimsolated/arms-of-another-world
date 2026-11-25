@@ -1,6 +1,7 @@
 package io.github.nimsolated.armsofanotherworld.mastery;
 
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
+import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,12 +27,12 @@ public final class MasteryService {
     }
 
     public static int levelOf(Player player, ResourceLocation classId) {
-        return MasteryXp.levelFor(MasteryConfig.curve(), xpOf(player, classId));
+        return MasteryXp.levelFor(ServerConfig.masteryCurve(), xpOf(player, classId));
     }
 
     /** An award from play: the server's experience multiplier is applied first. */
     public static LevelChange award(ServerPlayer player, ResourceLocation classId, double baseXp) {
-        return addXp(player, classId, XpRules.scale(baseXp, MasteryConfig.xpMultiplier()));
+        return addXp(player, classId, XpRules.scale(baseXp, ServerConfig.xpMultiplier()));
     }
 
     /** Adds experience as it is, which is what an operator's command does. */
