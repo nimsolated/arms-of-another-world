@@ -21,5 +21,4 @@ final class GameTestSupport {
      */
     static ServerPlayer fakePlayer(GameTestHelper helper) {
         return FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), TEST_PLAYER_NAME));
-    }
-}
+    }}

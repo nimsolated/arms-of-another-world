@@ -135,8 +135,11 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 **Rules**
 - A class weapon is a regular item. Holding it in the **main hand** gives you its kit. The off-hand never does.
 - Class weapons **never mine** and never break blocks. The attack button always attacks.
-- The Crimson Reaper's scythe is obtained from a creative tab named "Arms of Another World" and with `/give`. It has
-  one stack size, no durability and cannot be enchanted. (P)
+- The Crimson Reaper's scythe (`armsofanotherworld:crimson_reaper_scythe`) is obtained from a creative tab named
+  "Arms of Another World" and with `/give`. It has one stack size, no durability and cannot be enchanted. (P)
+- Until its own model exists, the scythe uses the vanilla netherite hoe texture as a placeholder.
+- The class of a player is read from the main hand every tick, on the server. A player who never holds a class weapon
+  has no class state at all.
 - The four ability keys apply only while a class weapon is in the main hand and the class is active (section 3).
   Without one, every key does its vanilla job.
 - Casting needs a valid target or aim point. A failed cast (no target, out of range) costs no cooldown.
@@ -169,7 +172,9 @@ vanilla's conflict warning. Casting while riding or flying is allowed.
 **Acceptance criteria**
 - The scythe is in the creative tab, and `/give` works.
 - Pressing RMB with the scythe in hand never places a block, and without it does.
-- Attacking with the scythe pointed at a block never damages the block.
+- Attacking with the scythe pointed at a block never damages or breaks the block, in survival and in creative, while
+  attacking a mob still works.
+- A scythe in the off-hand gives no class.
 - All four ability keys can be rebound in the controls menu and the HUD labels follow.
 - A failed cast does not start a cooldown.
 
@@ -185,21 +190,27 @@ vanilla's conflict warning. Casting while riding or flying is allowed.
 - Vanilla items always work.
 - Cooldowns of every class keep counting down while it is inert, attuning or unequipped.
 - Both timers start together, so in practice one 5 s timer gates both.
+- The state is not saved: logging out or dying clears it, with both timers (P).
+- Until the HUD exists, every change of state shows one short message on the action bar: "Crimson Reaper: attuning
+  (5 s)", "Crimson Reaper: ready" and "Crimson Reaper: locked (3 s)", counting the seconds left, rounded up. Nothing is
+  shown for the neutral state. The HUD replaces these messages.
+- Timing counts game ticks (20 a second), so a lagging server stretches them like everything else in the game.
 
 | State | Trigger | Next state |
 |---|---|---|
 | Neutral (no class weapon held) | Select a class weapon, no lock | Attuning, 5 s timer, lock starts |
 | Neutral | Select a class weapon during a lock | Inert |
 | Inert | The lock ends while still held | Attuning, new 5 s timer, lock starts |
-| Inert | Select anything else | Neutral |
+| Inert | Select anything else (nothing, or another class weapon) | Neutral, or Inert for another class weapon. The lock does not restart |
 | Attuning | The 5 s end | Active |
-| Attuning or Active | Select anything else | Neutral, lock starts |
-| Active | Death | Neutral, timers cleared (P) |
+| Attuning or Active | Select nothing or another item | Neutral, lock starts |
+| Attuning or Active | Select another class weapon | Inert, lock starts |
+| Any | Death or logout | Neutral, timers cleared (P) |
 
 | Variable | Default | Range | Unit | Status |
 |---|---|---|---|---|
-| Attunement delay | 5 | 0 to 60 | s | D |
-| Swap lock | 5 | 0 to 60 | s | D |
+| Attunement delay (`classes.attunementSeconds`) | 5 | 0 to 60 | s | D |
+| Swap lock (`classes.swapLockSeconds`) | 5 | 0 to 60 | s | D |
 
 **Worked example:** at 0 s the player selects the scythe: attuning until 5 s. At 3 s they switch to a sword: neutral,
 and the lock restarts to 8 s. At 4 s they re-select the scythe: inert. At 8 s the lock ends and the scythe begins
@@ -213,6 +224,8 @@ both timers. A class change in the off-hand never counts.
 - Right after selecting the scythe, no ability or combo works for 5 s and the HUD bar fills.
 - Selecting the scythe within 5 s of leaving it leaves it inert, then attunes when the lock ends.
 - A cooldown started before putting the scythe away is still running when it returns.
+- Leaving an inert weapon does not restart the lock, and dying or logging out leaves no lock behind.
+- The action bar shows "attuning", "ready" and "locked" once per change, never every tick.
 
 ## 4. LMB combo and charged attack
 
@@ -562,14 +575,16 @@ the curve in the config recomputes levels from stored XP at load. Huge curve val
 
 ## 12. Config
 
-The server file is `serverconfig/armsofanotherworld-server.toml` in the world folder. The `mastery` rows are in the game
-now; the others are planned.
+The server file is `serverconfig/armsofanotherworld-server.toml` in the world folder. The `mastery` and `classes` rows
+are in the game now; the others are planned.
 
 | File | Setting | Default | Range | Status |
 |---|---|---|---|---|
 | Server | `mastery.baseXp` | 150 | 10 to 10,000 | D |
 | Server | `mastery.exponent` | 1.6 | 0.5 to 3 | D |
 | Server | `mastery.xpMultiplier` | 1.0 | 0 to 10 | P |
+| Server | `classes.attunementSeconds` | 5 | 0 to 60 | D |
+| Server | `classes.swapLockSeconds` | 5 | 0 to 60 | D |
 | Server | `damage.playerMultiplier` | 1.0 | 0 to 10 | P |
 | Server | `damage.mobMultiplier` | 1.0 | 0 to 10 | P |
 | Client | `hud.scale` | 1.0 | 0.5 to 2.0 | P |

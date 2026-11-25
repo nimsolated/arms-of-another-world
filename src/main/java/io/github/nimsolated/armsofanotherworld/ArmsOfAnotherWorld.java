@@ -1,7 +1,11 @@
 package io.github.nimsolated.armsofanotherworld;
 
+import io.github.nimsolated.armsofanotherworld.classes.ClassAttachments;
+import io.github.nimsolated.armsofanotherworld.classes.ClassSwitching;
+import io.github.nimsolated.armsofanotherworld.classes.ModCreativeTabs;
+import io.github.nimsolated.armsofanotherworld.classes.ModItems;
+import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryCommand;
-import io.github.nimsolated.armsofanotherworld.mastery.MasteryConfig;
 import io.github.nimsolated.armsofanotherworld.mastery.ModAttachments;
 import io.github.nimsolated.armsofanotherworld.stats.DamageStatsHandler;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
@@ -17,10 +21,14 @@ public final class ArmsOfAnotherWorld {
     public ArmsOfAnotherWorld(IEventBus modEventBus, ModContainer modContainer) {
         ModAttributes.REGISTER.register(modEventBus);
         ModAttachments.REGISTER.register(modEventBus);
+        ClassAttachments.REGISTER.register(modEventBus);
+        ModItems.REGISTER.register(modEventBus);
+        ModCreativeTabs.REGISTER.register(modEventBus);
         modEventBus.addListener(ModAttributes::addToEveryLivingEntity);
         NeoForge.EVENT_BUS.addListener(DamageStatsHandler::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(MasteryCommand::register);
-        // Mastery pacing is a server decision, so the config is per world and synced to clients.
-        modContainer.registerConfig(ModConfig.Type.SERVER, MasteryConfig.SPEC);
+        NeoForge.EVENT_BUS.addListener(ClassSwitching::onPlayerTick);
+        // Mastery pacing and the class timings are server decisions, so the config is per world and synced to clients.
+        modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
     }
 }
