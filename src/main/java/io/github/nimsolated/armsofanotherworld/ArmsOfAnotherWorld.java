@@ -7,8 +7,11 @@ import io.github.nimsolated.armsofanotherworld.classes.ModItems;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryCommand;
 import io.github.nimsolated.armsofanotherworld.mastery.ModAttachments;
+import io.github.nimsolated.armsofanotherworld.mastery.XpAttachments;
+import io.github.nimsolated.armsofanotherworld.mastery.XpEvents;
 import io.github.nimsolated.armsofanotherworld.stats.DamageStatsHandler;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -22,12 +25,16 @@ public final class ArmsOfAnotherWorld {
         ModAttributes.REGISTER.register(modEventBus);
         ModAttachments.REGISTER.register(modEventBus);
         ClassAttachments.REGISTER.register(modEventBus);
+        XpAttachments.REGISTER.register(modEventBus);
         ModItems.REGISTER.register(modEventBus);
         ModCreativeTabs.REGISTER.register(modEventBus);
         modEventBus.addListener(ModAttributes::addToEveryLivingEntity);
         NeoForge.EVENT_BUS.addListener(DamageStatsHandler::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(MasteryCommand::register);
         NeoForge.EVENT_BUS.addListener(ClassSwitching::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(XpEvents::onFinalizeSpawn);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, XpEvents::onDamage);
+        NeoForge.EVENT_BUS.addListener(XpEvents::onDeath);
         // Mastery pacing and the class timings are server decisions, so the config is per world and synced to clients.
         modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
     }

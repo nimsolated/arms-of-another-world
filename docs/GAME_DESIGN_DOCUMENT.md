@@ -492,9 +492,12 @@ normally.
   (permission level 2). The class is a resource location such as `armsofanotherworld:crimson_reaper`, and an unknown
   class is rejected. `add` and `set` use the exact amount, without the XP multiplier. It is how mastery is given, reset
   and checked until play awards it.
-- **Awards from play:** the XP rules below exist as code (`XpRules`) and an award function that applies the multiplier,
-  but nothing calls them yet. The damage, kill and healing events are added with the class weapon, where "the class is
-  active" can be known.
+- **Awards from play (D):** experience goes to the class the player has **active** (section 3), so never while
+  attuning, locked or holding no class weapon. It is paid through the award function, so the server's XP multiplier
+  applies and a level-up shows its message. Damage and kills count only when the player is the cause (their own hits and
+  their arrows), never a pet's or a mob's. Damage to animals, villagers, golems and other players gives nothing.
+- **Which mobs (D):** hostile mobs and bosses only, which is every mob of the monster category. Healing and ability-hit
+  experience wait for the abilities.
 
 **XP curve (D that the base is 150 and the exponent 1.6, adjustable):** level `n` costs `round(150 * n^1.6)` XP.
 
@@ -513,17 +516,23 @@ normally.
 
 These values are asserted by `MasteryCurveTest`. The time column assumes the pacing target of about 1,200 XP per hour.
 
-**XP sources (P, all to be tuned):**
+**XP sources (the amounts are P and to be tuned; the rules around them are D):**
 
-| Source | XP | Notes |
+| Source | XP | Rules |
 |---|---|---|
-| Damage dealt to mobs | 1 per 4 damage | Only damage dealt while the class is active, bleed included |
-| Mob kill | max HP / 2 | A zombie (20 HP) gives 10 |
-| Ability hit | 2 per target | Capped at 5 targets per cast |
-| Healing done | 1 per 4 HP healed | Only HP that was missing |
-| Boss kill | 500 (Ender Dragon, Wither), 250 (Warden, Elder Guardian) | Shared among everyone who hit it |
-| Player kill or assist | 25 or 10 | Halved for each repeat on the same player within 10 min |
-| Spawner mobs and mobs hurt mostly by the environment | 10% of the normal XP | Anti-farm |
+| Damage dealt to a hostile mob | 1 per 4 damage | Counted as the damage that really lands, capped at the mob's remaining health, so a huge hit is not turned into experience |
+| Hostile mob kill | max HP / 2 | A zombie (20 HP) gives 10. A boss gives its boss reward instead |
+| Ability hit | 2 per target | Capped at 5 targets per cast. Not built yet |
+| Healing done | 1 per 4 HP healed | Only HP that was missing. Not built yet |
+| Boss kill | 500 (Ender Dragon, Wither), 250 (Warden, Elder Guardian) | Paid **instead of** the kill XP to everyone who hit the boss, for the class they hit it with, if they are online. Damage XP still counts per hit |
+| Player kill | 25 | Halved for each earlier kill or assist on the same player within 10 min, per killer |
+| Player assist | 10 | Anyone with an active class who hit the victim in the 10 s before the kill, apart from the killer. Halved the same way |
+| Spawner mobs and mobs hurt mostly by the environment | 10% of the normal XP | A mob from a spawner or a trial spawner is marked. A mob is hurt mostly by the environment when more than half of its damage had no causing entity (falls, lava, cramming, drowning) |
+
+**What the game remembers:** a mob from a spawner carries a saved flag. A hostile mob carries a saved ledger of the
+damage it took and how much of it was environmental. A boss carries a saved list of who hit it. A player carries an
+unsaved list of who hit them lately (a death clears it), and a killer carries a saved list of the players they killed or
+assisted on within 10 min, which a death does not clear. A mob that nothing happened to carries nothing.
 
 **Formulas:** level = highest `n` with `total(n) <= xp`, capped at 10. `total(n)` is the sum of the costs of levels 1
 to `n`.
@@ -550,6 +559,15 @@ the curve in the config recomputes levels from stored XP at load. Huge curve val
 - The command gets, adds and sets XP for operators only, and rejects an unknown class, a negative amount and an
   infinite amount without changing anything.
 - A level-up sends a chat message and a sound to that player only.
+- A hit of 8 on a creeper gives 2 XP, and a hit of 1000 that kills it gives 15 (5 for its 20 health and 10 for the
+  kill), not 250 for the damage.
+- Nothing is given while attuning or locked, with no class weapon, for damage that is not from the player, or for
+  pigs, villagers and golems.
+- A creeper from a spawner or a trial spawner gives a tenth, and so does one that took 15 of its 20 damage from the
+  environment, but not one that took only 5.
+- Everyone who hit a boss gets the boss reward and the killer gets no kill XP on top.
+- Killing a player gives 25, a recent helper 10, and killing the same player again within 10 min gives half of that.
+  Killing yourself, or killing without an active class, gives nothing.
 
 ## 11. HUD
 
@@ -604,5 +622,7 @@ The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
 
 The following numbers are asserted in unit tests and must change together with them: the resistance table
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
-XP sources table (`XpRulesTest`). `DamageTypeGameTests` and `MasteryGameTests` check the in-game behavior of sections 1
+XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
+list (`XpBossesTest`). `DamageTypeGameTests`, `MasteryGameTests` and `XpEventsGameTests` check the in-game behavior of
+sections 1
 and 10.
