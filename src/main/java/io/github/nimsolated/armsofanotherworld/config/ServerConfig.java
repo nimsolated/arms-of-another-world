@@ -39,7 +39,7 @@ public final class ServerConfig {
 
         builder.push("classes");
         ATTUNEMENT_SECONDS = builder.comment("Seconds after selecting a class weapon before its abilities work. 0 turns the delay off.")
-                .defineInRange("attunementSeconds", 5, 0, 60);
+                .defineInRange("attunementSeconds", 3, 0, 60);
         SWAP_LOCK_SECONDS = builder.comment("Seconds after entering or leaving a class during which no other class weapon can be used. 0 turns the lock off.")
                 .defineInRange("swapLockSeconds", 5, 0, 60);
         builder.pop();

@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 class ClassSwitchStateTest {
 
     private static final Timings FIVE_SECONDS = new Timings(100, 100);
+    /** The server defaults: 3 s to attune and a 5 s swap lock. */
+    private static final Timings DESIGN_TIMINGS = new Timings(60, 100);
 
     private final ClassSwitchState<String> state = new ClassSwitchState<>();
 
@@ -43,27 +45,43 @@ class ClassSwitchStateTest {
         assertEquals(0, state.ticksRemaining(100));
     }
 
-    /** The worked example of the design document: ready at 13 s after leaving at 3 s and returning at 4 s. */
+    /** The worked example of the design document: ready at 10 s after leaving at 2 s and returning at 3 s. */
     @Test
     void theDesignDocumentExample() {
-        assertEquals(ATTUNING, state.update("reaper", 0, FIVE_SECONDS)); // 0 s
-        assertEquals(NEUTRAL, state.update(null, 60, FIVE_SECONDS)); // 3 s: leaves, the lock restarts to 8 s
-        assertEquals(INERT, state.update("reaper", 80, FIVE_SECONDS)); // 4 s: the lock is still running
-        assertEquals(INERT, state.update("reaper", 159, FIVE_SECONDS));
-        assertEquals(1, state.ticksRemaining(159), "the lock ends at 160, which is 8 s");
+        assertEquals(ATTUNING, state.update("reaper", 0, DESIGN_TIMINGS)); // 0 s, ready at 3 s
+        assertEquals(NEUTRAL, state.update(null, 40, DESIGN_TIMINGS)); // 2 s: leaves, the lock restarts to 7 s
+        assertEquals(INERT, state.update("reaper", 60, DESIGN_TIMINGS)); // 3 s: the lock is still running
+        assertEquals(INERT, state.update("reaper", 139, DESIGN_TIMINGS));
+        assertEquals(1, state.ticksRemaining(139), "the lock ends at 140, which is 7 s");
     }
 
     @Test
     void theLockEndingWhileStillHeldStartsAttunementAndANewLock() {
-        state.update("reaper", 0, FIVE_SECONDS);
-        state.update(null, 60, FIVE_SECONDS);
-        state.update("reaper", 80, FIVE_SECONDS);
+        state.update("reaper", 0, DESIGN_TIMINGS);
+        state.update(null, 40, DESIGN_TIMINGS);
+        state.update("reaper", 60, DESIGN_TIMINGS);
 
-        assertEquals(INERT, state.update("reaper", 159, FIVE_SECONDS));
-        assertEquals(ATTUNING, state.update("reaper", 160, FIVE_SECONDS)); // 8 s
-        assertEquals(100, state.ticksRemaining(160));
-        assertEquals(ATTUNING, state.update("reaper", 259, FIVE_SECONDS));
-        assertEquals(ACTIVE, state.update("reaper", 260, FIVE_SECONDS)); // 13 s
+        assertEquals(INERT, state.update("reaper", 139, DESIGN_TIMINGS));
+        assertEquals(ATTUNING, state.update("reaper", 140, DESIGN_TIMINGS)); // 7 s
+        assertEquals(60, state.ticksRemaining(140));
+        assertEquals(ATTUNING, state.update("reaper", 199, DESIGN_TIMINGS));
+        assertEquals(ACTIVE, state.update("reaper", 200, DESIGN_TIMINGS)); // 10 s
+    }
+
+    /**
+     * With a 3 s attunement and a 5 s lock the class is usable while the lock from entering it is still running, and
+     * leaving it then restarts the lock from that moment, not from the entry.
+     */
+    @Test
+    void theClassIsActiveWhileTheEntryLockStillRunsAndLeavingRestartsTheLock() {
+        assertEquals(ATTUNING, state.update("reaper", 0, DESIGN_TIMINGS)); // the lock from entering would end at 100
+        assertEquals(ACTIVE, state.update("reaper", 60, DESIGN_TIMINGS));
+        assertEquals("reaper", state.activeClass());
+
+        assertEquals(NEUTRAL, state.update(null, 70, DESIGN_TIMINGS)); // the lock now runs until 170
+        assertEquals(INERT, state.update("reaper", 100, DESIGN_TIMINGS), "the old lock end no longer matters");
+        assertEquals(INERT, state.update("reaper", 169, DESIGN_TIMINGS));
+        assertEquals(ATTUNING, state.update("reaper", 170, DESIGN_TIMINGS));
     }
 
     @Test

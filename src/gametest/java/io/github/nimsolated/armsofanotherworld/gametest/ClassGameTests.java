@@ -33,6 +33,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class ClassGameTests {
 
     private static final String TEMPLATE = "empty";
+    /** The server defaults: 3 s to attune and a 5 s swap lock. */
+    private static final Timings DEFAULT_TIMINGS = new Timings(60, 100);
     private static final Timings FIVE_SECONDS = new Timings(100, 100);
 
     private ClassGameTests() {
@@ -106,18 +108,18 @@ public final class ClassGameTests {
         ServerPlayer player = GameTestSupport.fakePlayer(helper);
 
         hold(player, scythe());
-        helper.assertValueEqual(ClassSwitching.update(player, 0, FIVE_SECONDS), Phase.ATTUNING, "0 s: selected");
+        helper.assertValueEqual(ClassSwitching.update(player, 0, DEFAULT_TIMINGS), Phase.ATTUNING, "0 s: selected");
         helper.assertTrue(ClassSwitching.activeClass(player) == null, "abilities are locked while attuning");
 
         hold(player, new ItemStack(Items.IRON_SWORD));
-        helper.assertValueEqual(ClassSwitching.update(player, 60, FIVE_SECONDS), Phase.NEUTRAL, "3 s: left");
+        helper.assertValueEqual(ClassSwitching.update(player, 40, DEFAULT_TIMINGS), Phase.NEUTRAL, "2 s: left, the lock restarts to 7 s");
 
         hold(player, scythe());
-        helper.assertValueEqual(ClassSwitching.update(player, 80, FIVE_SECONDS), Phase.INERT, "4 s: locked");
-        helper.assertValueEqual(ClassSwitching.update(player, 159, FIVE_SECONDS), Phase.INERT, "just before 8 s");
-        helper.assertValueEqual(ClassSwitching.update(player, 160, FIVE_SECONDS), Phase.ATTUNING, "8 s: lock ended");
-        helper.assertValueEqual(ClassSwitching.update(player, 259, FIVE_SECONDS), Phase.ATTUNING, "just before 13 s");
-        helper.assertValueEqual(ClassSwitching.update(player, 260, FIVE_SECONDS), Phase.ACTIVE, "13 s: ready");
+        helper.assertValueEqual(ClassSwitching.update(player, 60, DEFAULT_TIMINGS), Phase.INERT, "3 s: locked");
+        helper.assertValueEqual(ClassSwitching.update(player, 139, DEFAULT_TIMINGS), Phase.INERT, "just before 7 s");
+        helper.assertValueEqual(ClassSwitching.update(player, 140, DEFAULT_TIMINGS), Phase.ATTUNING, "7 s: lock ended");
+        helper.assertValueEqual(ClassSwitching.update(player, 199, DEFAULT_TIMINGS), Phase.ATTUNING, "just before 10 s");
+        helper.assertValueEqual(ClassSwitching.update(player, 200, DEFAULT_TIMINGS), Phase.ACTIVE, "10 s: ready");
         expectReaper(helper, ClassSwitching.activeClass(player), "the active class");
         helper.succeed();
     }
@@ -167,8 +169,8 @@ public final class ClassGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void theDefaultConfigGivesFiveSecondTimingsAndReusesTheObject(GameTestHelper helper) {
-        helper.assertValueEqual(ServerConfig.classSwitchTimings(), FIVE_SECONDS, "default timings in ticks");
+    public static void theDefaultConfigGivesThreeAndFiveSecondTimingsAndReusesTheObject(GameTestHelper helper) {
+        helper.assertValueEqual(ServerConfig.classSwitchTimings(), DEFAULT_TIMINGS, "default timings in ticks");
         helper.assertTrue(ServerConfig.classSwitchTimings() == ServerConfig.classSwitchTimings(), "the same object is reused");
         helper.succeed();
     }
