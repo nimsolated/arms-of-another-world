@@ -113,9 +113,9 @@ public final class DamageTypeGameTests {
         setStat(pig, ModAttributes.OTHERWORLDLY_POWER, 20_000);
         setStat(pig, ModAttributes.WEAPON_RESISTANCE, -2_000);
         setStat(pig, ModAttributes.OTHERWORLDLY_RESISTANCE, 20_000);
-        helper.assertValueEqual(10_000.0, pig.getAttributeValue(ModAttributes.OTHERWORLDLY_POWER), "power limit");
-        helper.assertValueEqual(-1_000.0, pig.getAttributeValue(ModAttributes.WEAPON_RESISTANCE), "lowest resistance");
-        helper.assertValueEqual(10_000.0, pig.getAttributeValue(ModAttributes.OTHERWORLDLY_RESISTANCE), "highest resistance");
+        helper.assertValueEqual(pig.getAttributeValue(ModAttributes.OTHERWORLDLY_POWER), 10_000.0, "power limit");
+        helper.assertValueEqual(pig.getAttributeValue(ModAttributes.WEAPON_RESISTANCE), -1_000.0, "lowest resistance");
+        helper.assertValueEqual(pig.getAttributeValue(ModAttributes.OTHERWORLDLY_RESISTANCE), 10_000.0, "highest resistance");
         helper.succeed();
     }
 
@@ -225,14 +225,14 @@ public final class DamageTypeGameTests {
             giveAbsorption(pig, 10f);
             pig.hurt(modSource(helper, type), 6f);
             expectLost(helper, pig, 0, type.location() + " into absorption");
-            helper.assertValueEqual(4f, pig.getAbsorptionAmount(), type.location() + " absorption left");
+            helper.assertValueEqual(pig.getAbsorptionAmount(), 4f, type.location() + " absorption left");
         }
 
         Pig pig = spawnPig(helper);
         giveAbsorption(pig, 10f);
         pig.hurt(modSource(helper, ModDamageTypes.PURE_DAMAGE), 6f);
         expectLost(helper, pig, 6, "pure damage past absorption");
-        helper.assertValueEqual(10f, pig.getAbsorptionAmount(), "absorption left after pure damage");
+        helper.assertValueEqual(pig.getAbsorptionAmount(), 10f, "absorption left after pure damage");
         helper.succeed();
     }
 
@@ -256,8 +256,7 @@ public final class DamageTypeGameTests {
         for (ResourceKey<DamageType> type : MOD_TYPES) {
             var contents = modSource(helper, type).getLocalizedDeathMessage(pig).getContents();
             helper.assertTrue(contents instanceof TranslatableContents, "death message of " + type.location() + " is not a translation");
-            helper.assertValueEqual("death.attack." + ModIdentity.MOD_ID + "." + type.location().getPath(),
-                    ((TranslatableContents) contents).getKey(), "death message key");
+            helper.assertValueEqual(((TranslatableContents) contents).getKey(), "death.attack." + ModIdentity.MOD_ID + "." + type.location().getPath(), "death message key");
         }
         helper.succeed();
     }

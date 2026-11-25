@@ -1,10 +1,14 @@
 package io.github.nimsolated.armsofanotherworld;
 
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryCommand;
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryConfig;
+import io.github.nimsolated.armsofanotherworld.mastery.ModAttachments;
 import io.github.nimsolated.armsofanotherworld.stats.DamageStatsHandler;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(ModIdentity.MOD_ID)
@@ -12,7 +16,11 @@ public final class ArmsOfAnotherWorld {
 
     public ArmsOfAnotherWorld(IEventBus modEventBus, ModContainer modContainer) {
         ModAttributes.REGISTER.register(modEventBus);
+        ModAttachments.REGISTER.register(modEventBus);
         modEventBus.addListener(ModAttributes::addToEveryLivingEntity);
         NeoForge.EVENT_BUS.addListener(DamageStatsHandler::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(MasteryCommand::register);
+        // Mastery pacing is a server decision, so the config is per world and synced to clients.
+        modContainer.registerConfig(ModConfig.Type.SERVER, MasteryConfig.SPEC);
     }
 }

@@ -462,12 +462,23 @@ normally.
 
 **Rules**
 - Mastery is stored **per player per class** (D), as total XP. The level is derived from it with the curve, 0 to 10 (D).
+- XP is a decimal number, so small gains (a quarter of the damage dealt) are never rounded away. Only whole XP counts
+  toward a level, so 149.9 XP is still level 0. Stored values that are negative or not numbers load as 0.
 - It persists through death, logouts and the weapon being lost. Any copy of the scythe uses the holder's mastery.
+- It is sent only to its owner's client, since nobody else's client needs it.
 - In the MVP a level gives: scaling for Deep Wounds and Blood Siphon (D), +0.5 OP (P), and the ultimate at level 4 (D).
   There are no choices, so respec is not used yet. Its rule is already decided: always free, with a 5 min cooldown per
   class.
-- Gaining a level plays a sound and shows a chat and HUD message.
+- Gaining a level plays a sound and shows a chat message. The HUD message comes with the HUD. Losing a level (a lower
+  `set`) shows nothing.
 - No XP is gained while the class is attuning, and none from training dummies.
+- **Operator command (D):** `/armsofanotherworld mastery <player> <class> get | add <xp> | set <xp>`, for operators
+  (permission level 2). The class is a resource location such as `armsofanotherworld:crimson_reaper`, and an unknown
+  class is rejected. `add` and `set` use the exact amount, without the XP multiplier. It is how mastery is given, reset
+  and checked until play awards it.
+- **Awards from play:** the XP rules below exist as code (`XpRules`) and an award function that applies the multiplier,
+  but nothing calls them yet. The damage, kill and healing events are added with the class weapon, where "the class is
+  active" can be known.
 
 **XP curve (D that the base is 150 and the exponent 1.6, adjustable):** level `n` costs `round(150 * n^1.6)` XP.
 
@@ -516,10 +527,13 @@ hits), so about 1,200 XP. After about 2.4 hours they pass 2,853 XP and unlock th
 the curve in the config recomputes levels from stored XP at load. Huge curve values are rejected at load.
 
 **Acceptance criteria**
-- 149 XP is level 0, 150 is level 1, 26,031 and more is level 10.
+- 149 XP is level 0, 150 is level 1, 26,031 and more is level 10, and 149.9 XP is still level 0.
 - Dying does not reduce level or XP.
 - Level 4 unlocks the ultimate on the same tick the XP arrives.
-- Two different players have separate mastery for the same scythe.
+- Two different players have separate mastery for the same scythe, and each class is kept apart.
+- The command gets, adds and sets XP for operators only, and rejects an unknown class, a negative amount and an
+  infinite amount without changing anything.
+- A level-up sends a chat message and a sound to that player only.
 
 ## 11. HUD
 
@@ -548,6 +562,9 @@ the curve in the config recomputes levels from stored XP at load. Huge curve val
 
 ## 12. Config
 
+The server file is `serverconfig/armsofanotherworld-server.toml` in the world folder. The `mastery` rows are in the game
+now; the others are planned.
+
 | File | Setting | Default | Range | Status |
 |---|---|---|---|---|
 | Server | `mastery.baseXp` | 150 | 10 to 10,000 | D |
@@ -561,10 +578,13 @@ the curve in the config recomputes levels from stored XP at load. Huge curve val
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
 
 **Acceptance criteria**
-- Every value is read at world load and a bad value (for example an overflowing curve) is rejected with a clear message.
+- Every value is read from the config while the server runs. A value outside its range is replaced by its default and
+  logged, and the ranges cannot produce a curve that overflows.
 - The server values sync to the HUD where they are shown.
 
 ## Tests that back this document
 
 The following numbers are asserted in unit tests and must change together with them: the resistance table
-(`DamageResistanceTest`), the XP curve (`MasteryCurveTest`) and Blood Siphon's per-level values (`BloodSiphonTest`).
+(`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
+XP sources table (`XpRulesTest`). `DamageTypeGameTests` and `MasteryGameTests` check the in-game behavior of sections 1
+and 10.

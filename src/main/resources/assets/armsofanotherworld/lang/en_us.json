@@ -7,5 +7,11 @@
   "death.attack.armsofanotherworld.otherworldly_damage": "%1$s was undone by otherworldly power",
   "death.attack.armsofanotherworld.otherworldly_damage.player": "%1$s was undone by %2$s's otherworldly power",
   "death.attack.armsofanotherworld.pure_damage": "%1$s was unmade",
-  "death.attack.armsofanotherworld.pure_damage.player": "%1$s was unmade by %2$s"
+  "death.attack.armsofanotherworld.pure_damage.player": "%1$s was unmade by %2$s",
+  "class.armsofanotherworld.crimson_reaper": "Crimson Reaper",
+  "message.armsofanotherworld.level_up": "%1$s mastery level %2$s reached",
+  "commands.armsofanotherworld.mastery.get": "%1$s has %2$s mastery XP in %3$s (level %4$s)",
+  "commands.armsofanotherworld.mastery.add": "Added %1$s mastery XP to %2$s in %3$s (level %4$s)",
+  "commands.armsofanotherworld.mastery.set": "Set the mastery XP of %2$s in %3$s to %1$s (level %4$s)",
+  "commands.armsofanotherworld.mastery.unknown_class": "Unknown class %1$s"
 }
