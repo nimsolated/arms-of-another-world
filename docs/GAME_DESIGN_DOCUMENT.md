@@ -1,0 +1,551 @@
+# Arms of Another World: Game Design Document (MVP)
+
+The rules, formulas and numbers of the first playable version. The pitch, pillars, lore, roster and roadmap are in the
+[Concept Design Document](CONCEPT_DESIGN_DOCUMENT.md) and are not repeated here.
+
+**Reading the tables:** every value has a status. **D** means decided by the owner. **P** means proposed, a starting
+value to tune on a training dummy and change freely. Units: HP is health points (20 HP are 10 hearts), s is
+seconds, "blocks" are Minecraft blocks.
+
+## MVP scope
+
+One playable class, the **Crimson Reaper**, on the full stat and damage model of NeoForge 1.21.1: its custom combo
+and charged attack, passive, three abilities and ultimate; per-player mastery with an XP curve; the class switching
+rules; rebindable controls; and the HUD. The weapon is obtained from the creative inventory and commands only. The
+Reaper destroys no terrain, so the MVP has no terrain toggle.
+
+**Out of scope** (see the CDD roadmap and open questions):
+- Every other class, the Gravewarden included.
+- The Forge of Another World, structures, dormant weapons and trials.
+- Gear, enchantments and effects that give power or resistance. Resistances start at zero and can only be changed
+  with commands and data packs.
+- Mastery choices (sidegrades) and cosmetics. Levels give scaling and the ultimate unlock only.
+- Sprint, airborne and fourth-hit attacks, and prestige.
+- Other cast styles than cast on press, ability recasts, the cancel key and controller support.
+- Terrain destruction, block creation, parties, friendly-fire rules beyond teams, arena mode, worlds as dimensions
+  and the Connector of Worlds.
+- A PvP cap on level scaling.
+
+## Core loop
+
+**Moment to moment**
+1. Hold the scythe and wait out the class change delay (section 3).
+2. Chain the attack button into the three-hit combo to stack Deep Wounds on a target (section 4, 5).
+3. Cast Blood Siphon on a target within reach to heal while it drains (6).
+4. Cast Crimson Pact when about to spend abilities, to raise power for a short window (7).
+5. Plant Crimson Flower under grouped enemies and let them stay in it for the fuse (8).
+6. Finish a wounded target with Verdict of the Blood God (9).
+7. Repeat while cooldowns run down.
+
+**Session:** fight mobs and players to earn mastery XP, reaching the ultimate unlock early and the top level later (10).
+
+**Meta:** mastery scales the kit and persists through death and sessions, per player and per class.
+
+## 1. Stats and damage types
+
+**Rules**
+- **Otherworldly Power (OP)** makes abilities stronger. Abilities state damage as a percentage of the user's OP.
+- **Weapon Damage** is only the attack button's combo and the charged attack.
+- **Otherworldly Damage** is the damage of abilities. All of the Reaper's abilities and Deep Wounds use it.
+- **Pure Damage** ignores all resistances, absorption hearts and shields, and deals its full amount.
+- **Weapon Resistance (WR)** and **Otherworldly Resistance (OR)** reduce their damage type.
+- **Vanilla armor, armor toughness and Protection enchantments do not reduce** Weapon, Otherworldly or Pure Damage.
+  Vanilla damage (fall, fire, plain mob hits) still uses them.
+- **OP snapshot:** every effect that depends on OP stores the OP value at the moment it was applied and ignores later
+  changes to OP. This is a rule for every present and future ability.
+- **Mobs:** vanilla mobs get no resistances (open to debate). Mobs added by this mod may.
+- Health values: 1 OP is worth 1 HP of damage when an ability says 100% of OP.
+
+**Sources of OP**
+
+| Source | In the MVP | Status |
+|---|---|---|
+| Class base power | The Reaper has 10 | P |
+| Mastery level | +0.5 OP per level, so +5 at level 10 | P |
+| Potions and effects | Crimson Pact; others by command | D (sources), P (values) |
+| Gear and enchantments | Out of scope | D (source) |
+
+**Formulas**
+
+| Quantity | Formula |
+|---|---|
+| Damage multiplier for resistance `R` (`R >= 0`) | `100 / (100 + R)` |
+| Damage multiplier for resistance `R` (`R < 0`) | `2 - 100 / (100 - R)` |
+| Damage taken (Weapon, Otherworldly) | `damage * multiplier(R)` with `R` the target's WR or OR |
+| Damage taken (Pure) | `damage` |
+| Effective health against a type | `health * (1 + R / 100)` |
+| Reaper power at mastery level `ML` | `OP(ML) = 10 + 0.5 * ML` |
+
+| Variable | Symbol | Default | Range | Unit | Status |
+|---|---|---|---|---|---|
+| Otherworldly Power | `OP` | 10 | 0 to 10,000 | HP of damage per 100% | P |
+| Power per mastery level | | 0.5 | 0 to 10 | OP per level | P |
+| Weapon Resistance | `WR` | 0 | -1,000 to 10,000 | points | D |
+| Otherworldly Resistance | `OR` | 0 | -1,000 to 10,000 | points | D |
+
+| Resistance | Damage taken | A 30 damage hit deals |
+|---|---|---|
+| -50 | 133.3% | 40 |
+| 0 | 100% | 30 |
+| 25 | 80% | 24 |
+| 50 | 66.7% | 20 |
+| 100 | 50% | 15 |
+| 200 | 33.3% | 10 |
+
+These values are asserted by `DamageResistanceTest`.
+
+**Proposed handling of vanilla defences (open, see the CDD):** absorption hearts absorb Weapon and Otherworldly Damage
+first; the vanilla Resistance effect, shields and the hurt cooldown are ignored by all three types; totems work except
+against Crimson Pact's health loss, which cannot kill anyway. All P.
+
+**Worked example:** a 20 HP player with OR 50 is hit by Crimson Flower for 26 damage. The multiplier is
+`100 / 150 = 0.667`, so they take 17.3 and keep 2.7 HP. With vanilla netherite armor and Protection IV, they still
+take 17.3, because vanilla armor does not apply.
+
+**Edge cases:** an infinite resistance blocks all non-Pure damage, and minus infinity doubles it. NaN is rejected.
+Resistance read at damage time, not at cast. Pure Damage never calls the formula.
+
+**Acceptance criteria**
+- A hit of each type applies only its own resistance, in the table's values.
+- Pure Damage on a target with 1,000 WR and OR deals its full amount.
+- Netherite armor does not change the damage taken from any of the three types.
+- Changing OP after a stack or flower was applied does not change that stack's or flower's damage.
+
+## 2. Class weapon, controls and keybinds
+
+**Rules**
+- A class weapon is a regular item. Holding it in the **main hand** gives you its kit. The off-hand never does.
+- Class weapons **never mine** and never break blocks. The attack button always attacks.
+- The Crimson Reaper's scythe is obtained from a creative tab named "Arms of Another World" and with `/give`. It has
+  one stack size, no durability and cannot be enchanted. (P)
+- The four ability keys apply only while a class weapon is in the main hand and the class is active (section 3).
+  Without one, every key does its vanilla job.
+- Casting needs a valid target or aim point. A failed cast (no target, out of range) costs no cooldown.
+- A cast starts the ability's cooldown immediately. Cooldowns are per ability and per class, and keep counting down
+  while the class is unequipped (D).
+
+| Action | Default key | Rebindable | Status |
+|---|---|---|---|
+| Combo attack and charged attack | Left mouse button | Yes | D |
+| Ability 1 | Right mouse button | Yes | D |
+| Ability 2 | Left shift | Yes | D |
+| Ability 3 | E | Yes | D |
+| Ultimate | R | Yes | D |
+| Open inventory while a class weapon is held | Tab | Yes | P |
+
+**Handling of the vanilla clashes (P):** while a class weapon is active, right click does not use items or place
+blocks, E does not open the inventory (Tab does), and left shift sneaks only when held longer than 0.25 s. A tap
+shorter than that casts Crimson Pact instead.
+
+| Variable | Default | Range | Unit | Status |
+|---|---|---|---|---|
+| Shift tap threshold | 0.25 | 0.1 to 1.0 | s | P |
+
+**Worked example:** the player holds the scythe and presses E. Crimson Flower aims at the crosshair. With the
+scythe in the off-hand instead, E opens the inventory.
+
+**Edge cases:** an ability key held while a GUI is open does nothing. Rebinding two actions to one key follows
+vanilla's conflict warning. Casting while riding or flying is allowed.
+
+**Acceptance criteria**
+- The scythe is in the creative tab, and `/give` works.
+- Pressing RMB with the scythe in hand never places a block, and without it does.
+- Attacking with the scythe pointed at a block never damages the block.
+- All four ability keys can be rebound in the controls menu and the HUD labels follow.
+- A failed cast does not start a cooldown.
+
+## 3. Class switching
+
+**Rules (D unless marked)**
+- Holding a class weapon in the main hand makes that class **attuning** for 5 s. During attunement the abilities,
+  combo and charged attack are locked, and the HUD shows an attunement bar.
+- Changing class (to a class weapon from nothing or from another class, or away from one) starts a **swap lock** of
+  5 s. While it runs, a class weapon you select stays **inert**, with a gray HUD, until the lock ends, then it begins
+  to attune.
+- Leaving a class is always instant. The lock only gates entering a class.
+- Vanilla items always work.
+- Cooldowns of every class keep counting down while it is inert, attuning or unequipped.
+- Both timers start together, so in practice one 5 s timer gates both.
+
+| State | Trigger | Next state |
+|---|---|---|
+| Neutral (no class weapon held) | Select a class weapon, no lock | Attuning, 5 s timer, lock starts |
+| Neutral | Select a class weapon during a lock | Inert |
+| Inert | The lock ends while still held | Attuning, new 5 s timer, lock starts |
+| Inert | Select anything else | Neutral |
+| Attuning | The 5 s end | Active |
+| Attuning or Active | Select anything else | Neutral, lock starts |
+| Active | Death | Neutral, timers cleared (P) |
+
+| Variable | Default | Range | Unit | Status |
+|---|---|---|---|---|
+| Attunement delay | 5 | 0 to 60 | s | D |
+| Swap lock | 5 | 0 to 60 | s | D |
+
+**Worked example:** at 0 s the player selects the scythe: attuning until 5 s. At 3 s they switch to a sword: neutral,
+and the lock restarts to 8 s. At 4 s they re-select the scythe: inert. At 8 s the lock ends and the scythe begins
+attuning, usable at 13 s. In the MVP there is only one class, so the lock matters for leaving and re-entering it.
+
+**Edge cases (P defaults, open in the CDD):** returning to the class just left repeats the full delay. Dropping or
+losing the held weapon counts as leaving. Picking one up into the selected slot counts as selecting it. Death clears
+both timers. A class change in the off-hand never counts.
+
+**Acceptance criteria**
+- Right after selecting the scythe, no ability or combo works for 5 s and the HUD bar fills.
+- Selecting the scythe within 5 s of leaving it leaves it inert, then attunes when the lock ends.
+- A cooldown started before putting the scythe away is still running when it returns.
+
+## 4. LMB combo and charged attack
+
+**Rules**
+- Each press of the attack button within the combo window of the last hit continues the **three-hit combo**: a
+  horizontal sweep, a reverse sweep and an overhead slam. After the third hit, or when the window runs out, the combo
+  resets. (P, D that the combo is custom per class)
+- Each hit deals Weapon Damage to every living target in a frontal arc and applies **1 Deep Wounds stack** to each
+  target hit (D).
+- **Holding** the attack button charges. Releasing after the charge time performs a 360° reap around the user for
+  Weapon Damage to every living target in range, applying **2 Deep Wounds stacks** to each (D). Releasing early does
+  nothing (P).
+- The attack never targets the user, allies by team, or items.
+
+| Variable | Default | Range | Unit | Status |
+|---|---|---|---|---|
+| Hit 1 Weapon Damage | 6 | 0 to 1,000 | HP | P |
+| Hit 2 Weapon Damage | 6 | 0 to 1,000 | HP | P |
+| Hit 3 Weapon Damage | 9 | 0 to 1,000 | HP | P |
+| Charged Weapon Damage | 12 | 0 to 1,000 | HP | P |
+| Hit interval (attack cooldown) | 0.8 | 0.2 to 3 | s | P |
+| Combo window | 0.8 after the interval | 0.2 to 3 | s | P |
+| Arc (frontal) | 120 | 30 to 360 | degrees | P |
+| Reach | 3.5 | 1 to 8 | blocks | P |
+| Charge time | 1.0 | 0.3 to 5 | s | P |
+| Charged radius | 3.5 | 1 to 8 | blocks | P |
+| Stacks per combo hit | 1 | 1 to 6 | stacks | D |
+| Stacks per charged attack | 2 | 1 to 6 | stacks | D |
+| Cooldown after a charged attack | 1.5 | 0 to 10 | s | P |
+
+**Formula:** Weapon Damage dealt = `weapon_damage_of_hit * multiplier(WR of target)`. It is not scaled by OP.
+
+**Worked example:** a full combo on a zombie (20 HP, WR 0) deals `6 + 6 + 9 = 21`, killing it on the third hit, and
+leaves 3 Deep Wounds stacks. Against a target with 50 WR, the combo deals `21 * 0.667 = 14`.
+
+**Edge cases:** hitting a bloodless mob deals damage but applies no stack. The combo resets when the class is
+switched away, when the weapon is dropped and on death. A target at the edge of the arc counts. Hits are
+server-authoritative.
+
+**Acceptance criteria**
+- Three presses within the window play three distinct swings with the listed damage, and a fourth restarts the combo.
+- A hit on three zombies in the arc damages and stacks all three.
+- Holding for the charge time then releasing hits everything around the user and adds 2 stacks to each.
+- Looking at a block and holding the attack button charges and never mines.
+
+## 5. Deep Wounds
+
+**Rules**
+- **Passive.** Main attacks apply bleed to the target, to a maximum of **6 stacks** (D).
+- Each stack deals Otherworldly Damage once per second equal to `(15% + ML * 1.5%) * OP` (D).
+- A stack lasts **6 s** (D). Every main attack that would add a stack, even at the cap, **refreshes the duration of all
+  stacks** to a full 6 s (D). If a hit adds more than the cap allows, the surplus is lost.
+- Each stack stores the OP at application (D). The mastery level is read when the stack ticks (P).
+- Bloodless mobs are immune and never receive a stack (D).
+- The Reaper gets the kill credit and the drops.
+
+| Variable | Symbol | Default | Range | Unit | Status |
+|---|---|---|---|---|---|
+| Maximum stacks | | 6 | 1 to 20 | stacks | D |
+| Stack duration | | 6 | 1 to 60 | s | D |
+| Tick interval | | 1 | 0.25 to 5 | s | P |
+| Base share of OP | | 15% | 0 to 100% | of OP | D |
+| Share per mastery level | | 1.5% | 0 to 10% | of OP per level | D |
+
+**Formulas**
+- Damage per stack per tick = `(0.15 + 0.015 * ML) * OP_at_application`, then `* multiplier(OR of target)`.
+- Total over a full duration at 6 stacks = `6 * 6 * per_stack_tick` (before resistance).
+
+| ML | OP at that level | Share per stack | Per stack per second | 6 stacks per second | 6 stacks over 6 s |
+|---|---|---|---|---|---|
+| 0 | 10 | 15% | 1.5 | 9 | 54 |
+| 4 | 12 | 21% | 2.52 | 15.12 | 90.72 |
+| 10 | 15 | 30% | 4.5 | 27 | 162 |
+
+**Worked example (ML 10, OP 15):** two charged attacks and a combo put 6 stacks on a boss. The boss takes
+`6 * 4.5 = 27` per second while the stacks last. If Crimson Pact is cast afterwards, those stacks stay at 4.5 each
+because they stored OP 15, and only stacks applied during the Pact use OP 30 (9 each).
+
+**Edge cases (P):** stacks vanish when the target dies, when the Reaper dies, or on a dimension change of the target.
+Each Reaper has their own stacks on a target, with their own cap. Ticks ignore the hurt cooldown so none is lost.
+The bloodless list starts as skeleton, stray, bogged, wither skeleton, iron golem, snow golem, blaze, breeze,
+shulker, vex and wither, in the tag `armsofanotherworld:bloodless`, which data packs can extend.
+
+**Acceptance criteria**
+- Each hit adds 1 stack and each charged attack adds 2, up to 6.
+- A seventh hit adds no stack but resets all stack timers to 6 s.
+- A skeleton takes weapon damage and gets no stack.
+- A stack applied before Crimson Pact does not increase after it.
+- Stack damage is reduced by the target's OR.
+
+## 6. Blood Siphon
+
+**Rules**
+- **Ability 1.** Targets a mob or another player and links to them for 6 s, draining their life in **6 instances, one
+  per second**, dealing Otherworldly Damage (D). The first instance lands 1 s after the cast (P).
+- Cast range **9 blocks** from the crosshair target (D). The target is the living entity under the crosshair (P).
+- The Reaper **heals for 100% of the amount drained** (D), up to their maximum health, with any excess lost (P).
+- **Uncapped (D):** read as: an instance is not limited by the target's remaining health, so it always heals its
+  full amount.
+- The link **breaks** if the target is farther than double the cast range (18 blocks) from the Reaper, or if the
+  Reaper or the target dies. Line of sight does not matter (D).
+- Cooldown **16 s**, started on cast (D).
+
+| Variable | Symbol | Default | Range | Unit | Status |
+|---|---|---|---|---|---|
+| Cast range | | 9 | 1 to 64 | blocks | D |
+| Break distance | | 18 | 2 to 128 | blocks | D |
+| Duration | | 6 | 1 to 30 | s | D |
+| Instances | | 6 | 1 to 30 | instances | D |
+| Total drained at max level | | 19 | 1 to 1,000 | HP | D |
+| Cooldown | | 16 | 1 to 600 | s | D |
+
+**Formulas** (these are the verified code in `BloodSiphon`)
+- Drain per instance = `(6 + ML) * 19 / 96` HP.
+- Total over the cast = `(6 + ML) * 19 / 16` HP, so exactly 19 HP at ML 10.
+- This is the earlier design of `2 + ML / 3` hearts per instance, scaled by `19 / 64`, which keeps every level's
+  ratio.
+- Damage dealt = `drain * multiplier(OR)`, and healing = that dealt amount (P: heals what was actually dealt).
+
+| ML | Per instance (HP) | Total (HP) |
+|---|---|---|
+| 0 | 1.1875 | 7.125 |
+| 3 | 1.78125 | 10.6875 |
+| 5 | 2.1771 | 13.0625 |
+| 7 | 2.5729 | 15.4375 |
+| 10 | 3.1667 | 19 |
+
+**Worked example:** at ML 4 the drain is `10 * 19 / 96 = 1.979` HP per second, 11.875 HP in total. Against a target
+with OR 100, the drain halves to 0.99 per second, and the Reaper heals 0.99 per second, 5.9 in total.
+
+**Edge cases:** a target that dies mid-cast ends the link, and remaining instances do not occur. The Reaper switching
+class or dying ends it. Blood Siphon is not scaled by OP. A bloodless target can be drained.
+
+**Acceptance criteria**
+- Casting on a target within 9 blocks starts the link, and the HUD shows the cooldown immediately.
+- Six instances occur at one second intervals and total the table value at each ML before resistance.
+- Moving the target beyond 18 blocks breaks the link, and walls between them do not.
+- The Reaper never heals above their maximum health.
+- Casting with no target within 9 blocks fails and starts no cooldown.
+
+## 7. Crimson Pact
+
+**Rules**
+- **Ability 2.** Self-cast. The Reaper loses **25% of their current health** as **Pure Damage** that ignores totems,
+  and gains Otherworldly Power equal to **300% of the health lost**, for **9 s** (D).
+- Pure Damage ignores resistances, absorption and shields (D). The loss has no knockback (P).
+- It cannot kill the user, because it takes only a share of current health.
+- Cooldown **26 s** (D). The OP bonus is an effect that counts toward the OP snapshots taken while it is active.
+
+| Variable | Symbol | Default | Range | Unit | Status |
+|---|---|---|---|---|---|
+| Health lost | | 25% of current | 1% to 90% | of current HP | D |
+| Power gained | | 300% | 0 to 1,000% | of health lost | D |
+| Duration | | 9 | 1 to 60 | s | D |
+| Cooldown | | 26 | 1 to 600 | s | D |
+
+**Formulas:** health lost = `0.25 * current_hp`. Power gained = `3 * health_lost`. Power while active = `OP(ML) + gained`.
+
+**Worked example:** at 20 HP the Reaper loses 5 HP and gains 15 OP. At ML 0 their OP goes from 10 to 25 for 9 s. At
+8 HP they lose 2 and gain 6, so more health is worth more power. At ML 10, 15 becomes 30.
+
+**Edge cases:** healing during the buff does not remove it. Casting at very low health still works and costs a tiny
+amount. Dying removes the effect. The buff is not extended by a recast, since the cooldown is longer than it.
+
+**Acceptance criteria**
+- At 20 HP, casting leaves 15 HP and sets OP to base plus 15 for 9 s.
+- The loss ignores armor, Resistance effects, absorption hearts, shields and totems.
+- Stacks and flowers made within the 9 s keep the higher value after the buff ends.
+- It never reduces health to zero.
+
+## 8. Crimson Flower
+
+**Rules**
+- **Ability 3.** A skillshot that plants a **crimson flower entity** on the ground at the crosshair point, within
+  **21 blocks** (D). If no block is in range, the cast fails and starts no cooldown (P).
+- After **3 s** the flower bursts, dealing **260% of OP** as Otherworldly Damage to every living target within
+  **6 blocks** of it (D). It does not hurt the user or allies, and there is no falloff (P).
+- The OP is stored when the flower is planted (D).
+- Cooldown **33 s** (D).
+
+| Variable | Symbol | Default | Range | Unit | Status |
+|---|---|---|---|---|---|
+| Cast range | | 21 | 1 to 64 | blocks | D |
+| Fuse | | 3 | 0.5 to 30 | s | D |
+| Burst radius | | 6 | 1 to 32 | blocks | D |
+| Damage share | | 260% | 0 to 1,000% | of OP | D |
+| Cooldown | | 33 | 1 to 600 | s | D |
+
+**Formula:** burst damage per target = `2.6 * OP_at_planting * multiplier(OR of target)`.
+
+| Case | OP stored | Burst before resistance |
+|---|---|---|
+| ML 0 | 10 | 26 |
+| ML 10 | 15 | 39 |
+| ML 0 during Crimson Pact (20 HP) | 25 | 65 |
+| ML 10 during Crimson Pact (20 HP) | 30 | 78 |
+
+**Worked example:** three zombies (20 HP, OR 0) stand together at ML 0. The burst deals 26 to each, killing all
+three. A player with OR 50 standing in the area takes `26 * 0.667 = 17.3`.
+
+**Edge cases (P):** the flower is invulnerable, and walls and terrain do not block the burst. It bursts even if the
+user logs out, dies or changes dimension. Allies are the user's scoreboard team and their tamed pets. It does not
+destroy blocks. Only one can be planted per cooldown.
+
+**Acceptance criteria**
+- The flower appears at the aimed point and bursts exactly 3 s later.
+- Targets within 6 blocks take the table damage, and the user and team members take none.
+- Planting inside Crimson Pact stores the higher damage even if the buff ends before the burst.
+- No block is changed.
+
+## 9. Verdict of the Blood God
+
+**Rules**
+- **Ultimate**, unlocked at **mastery level 4** (D). Locked abilities show the requirement in the HUD.
+- Single target within **6 blocks** (D). After a **3 s delay** a giant scythe in the Reaper's theme falls on the target
+  and **tracks them** during the delay (D).
+- It deals Otherworldly Damage of `100% of OP + 30% of the target's missing health` (D). The OP is stored at the
+  cast. The missing health is read when the scythe lands (P).
+- Cooldown **130 s** (D).
+
+| Variable | Symbol | Default | Range | Unit | Status |
+|---|---|---|---|---|---|
+| Unlock level | | 4 | 0 to 10 | mastery level | D |
+| Cast range | | 6 | 1 to 64 | blocks | D |
+| Delay | | 3 | 0.5 to 30 | s | D |
+| OP share | | 100% | 0 to 1,000% | of OP | D |
+| Missing health share | | 30% | 0 to 100% | of missing HP | D |
+| Cooldown | | 130 | 1 to 3,600 | s | D |
+
+**Formula:** damage = `(1.0 * OP_at_cast + 0.3 * (max_hp - hp_at_landing)) * multiplier(OR of target)`.
+
+**Worked example:** at ML 4 (OP 12) against a target at 10 of 40 HP: `12 + 0.3 * 30 = 21`. Cast during Crimson Pact
+(OP 27): `27 + 9 = 36`. At full health the missing term is 0, so only the OP share counts.
+
+**Edge cases (P):** if the target dies, leaves the dimension or disconnects before the scythe lands, it vanishes, no
+damage is dealt and the cooldown is not refunded. After the cast the target can move out of range and the scythe still
+follows. Only the target is hit. The impact destroys no blocks. A bloodless target is a valid target. Bosses take it
+normally.
+
+**Acceptance criteria**
+- Below level 4, the ultimate key does nothing and the HUD shows the lock.
+- The scythe lands 3 s after the cast on the target's current position, even if they ran.
+- Damage matches the formula, including the missing health term.
+- Killing the target during the delay prevents the damage.
+
+## 10. Mastery
+
+**Rules**
+- Mastery is stored **per player per class** (D), as total XP. The level is derived from it with the curve, 0 to 10 (D).
+- It persists through death, logouts and the weapon being lost. Any copy of the scythe uses the holder's mastery.
+- In the MVP a level gives: scaling for Deep Wounds and Blood Siphon (D), +0.5 OP (P), and the ultimate at level 4 (D).
+  There are no choices, so respec is not used yet. Its rule is already decided: always free, with a 5 min cooldown per
+  class.
+- Gaining a level plays a sound and shows a chat and HUD message.
+- No XP is gained while the class is attuning, and none from training dummies.
+
+**XP curve (D that the base is 150 and the exponent 1.6, adjustable):** level `n` costs `round(150 * n^1.6)` XP.
+
+| Level | XP for the level | Total XP | Time at about 1,200 XP/h |
+|---|---|---|---|
+| 1 | 150 | 150 | 8 min |
+| 2 | 455 | 605 | 30 min |
+| 3 | 870 | 1,475 | 1.2 h |
+| 4 (ultimate) | 1,378 | 2,853 | 2.4 h |
+| 5 | 1,970 | 4,823 | 4 h |
+| 6 | 2,637 | 7,460 | 6.2 h |
+| 7 | 3,375 | 10,835 | 9 h |
+| 8 | 4,179 | 15,014 | 12.5 h |
+| 9 | 5,045 | 20,059 | 16.7 h |
+| 10 (max) | 5,972 | 26,031 | 21.7 h |
+
+These values are asserted by `MasteryCurveTest`. The time column assumes the pacing target of about 1,200 XP per hour.
+
+**XP sources (P, all to be tuned):**
+
+| Source | XP | Notes |
+|---|---|---|
+| Damage dealt to mobs | 1 per 4 damage | Only damage dealt while the class is active, bleed included |
+| Mob kill | max HP / 2 | A zombie (20 HP) gives 10 |
+| Ability hit | 2 per target | Capped at 5 targets per cast |
+| Healing done | 1 per 4 HP healed | Only HP that was missing |
+| Boss kill | 500 (Ender Dragon, Wither), 250 (Warden, Elder Guardian) | Shared among everyone who hit it |
+| Player kill or assist | 25 or 10 | Halved for each repeat on the same player within 10 min |
+| Spawner mobs and mobs hurt mostly by the environment | 10% of the normal XP | Anti-farm |
+
+**Formulas:** level = highest `n` with `total(n) <= xp`, capped at 10. `total(n)` is the sum of the costs of levels 1
+to `n`.
+
+| Variable | Default | Range | Unit | Status |
+|---|---|---|---|---|
+| Curve base | 150 | 10 to 10,000 | XP | D |
+| Curve exponent | 1.6 | 0.5 to 3 | | D |
+| Maximum level | 10 | fixed | level | D |
+| XP gain multiplier | 1 | 0 to 10 | | P |
+| Respec cooldown | 5 | 0 to 60 | min | D |
+
+**Worked example:** a player kills 60 zombies in an hour: each gives 10 (kill) + about 5 (damage) + about 5 (ability
+hits), so about 1,200 XP. After about 2.4 hours they pass 2,853 XP and unlock the ultimate at level 4.
+
+**Edge cases:** XP cannot be negative. Above the last total, XP still accumulates but the level stays 10. A change of
+the curve in the config recomputes levels from stored XP at load. Huge curve values are rejected at load.
+
+**Acceptance criteria**
+- 149 XP is level 0, 150 is level 1, 26,031 and more is level 10.
+- Dying does not reduce level or XP.
+- Level 4 unlocks the ultimate on the same tick the XP arrives.
+- Two different players have separate mastery for the same scythe.
+
+## 11. HUD
+
+**Rules (P for all layout values)**
+- While a class weapon is held, four slots show to the right of the hotbar: ability 1, 2, 3 and the ultimate, which
+  is larger.
+- Each slot shows an icon, a radial cooldown sweep with the seconds left, and the live key label.
+- A locked ultimate shows a lock and "Mastery 4". A ready ultimate pulses and plays a sound.
+- An attunement bar shows during the 5 s delay. Inert classes show a gray HUD.
+- A combo counter shows the hit number in the string.
+- A passive icon shows the number of Deep Wounds stacks on the target (for example 4/6). An effect icon with a timer
+  shows Crimson Pact's power bonus.
+- A small XP bar and the level show under the slots.
+- Floating damage numbers use the type colors: Weapon Damage orange `#FF8A3D`, Otherworldly Damage lime `#A3E635`
+  and Pure Damage gold `#FFD54A` (D). They can be turned off in the client config.
+
+| Variable | Default | Range | Unit | Status |
+|---|---|---|---|---|
+| HUD scale | 1.0 | 0.5 to 2.0 | multiplier | P |
+| Damage numbers | on | on or off | | P |
+
+**Acceptance criteria**
+- The HUD appears with the scythe and disappears without it.
+- Rebinding a key updates its label.
+- Each damage type shows in its color.
+
+## 12. Config
+
+| File | Setting | Default | Range | Status |
+|---|---|---|---|---|
+| Server | `mastery.baseXp` | 150 | 10 to 10,000 | D |
+| Server | `mastery.exponent` | 1.6 | 0.5 to 3 | D |
+| Server | `mastery.xpMultiplier` | 1.0 | 0 to 10 | P |
+| Server | `damage.playerMultiplier` | 1.0 | 0 to 10 | P |
+| Server | `damage.mobMultiplier` | 1.0 | 0 to 10 | P |
+| Client | `hud.scale` | 1.0 | 0.5 to 2.0 | P |
+| Client | `hud.damageNumbers` | true | true or false | P |
+
+The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
+
+**Acceptance criteria**
+- Every value is read at world load and a bad value (for example an overflowing curve) is rejected with a clear message.
+- The server values sync to the HUD where they are shown.
+
+## Tests that back this document
+
+The following numbers are asserted in unit tests and must change together with them: the resistance table
+(`DamageResistanceTest`), the XP curve (`MasteryCurveTest`) and Blood Siphon's per-level values (`BloodSiphonTest`).

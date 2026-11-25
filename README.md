@@ -12,6 +12,8 @@ Requires Minecraft 1.21.1, NeoForge 21.1.267 or newer, and Java 21.
 - `src/main/`: the mod itself. It depends on the framework, never the other way round.
 - `src/test/`: unit tests that run without the game.
 - `src/gametest/`: in-game tests, run on a headless server and not packaged into the jar.
+- `docs/`: the [concept design document](docs/CONCEPT_DESIGN_DOCUMENT.md) and the
+  [game design document](docs/GAME_DESIGN_DOCUMENT.md).
 
 ## Build
 
