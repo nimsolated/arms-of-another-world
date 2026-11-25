@@ -1,0 +1,35 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# NeoForge run directories
+run/
+runs/
+run-data/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+out/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Builds and decompiled reference output
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+decompiled/
+
+# Local logs and crash reports
+*.log
+hs_err_pid*
+crash-reports/
+
+# Data generator cache
+src/generated/resources/.cache/

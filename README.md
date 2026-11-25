@@ -1,0 +1,36 @@
+# Arms of Another World
+
+A NeoForge 1.21.1 mod about weapons from other worlds. Each weapon is a class: holding it gives you its own combo
+attacks on the left mouse button, a passive, three abilities and an ultimate that show up in the HUD. Abilities cost
+nothing but cooldowns, and your mastery of each class is kept on you, not on the weapon.
+
+Requires Minecraft 1.21.1, NeoForge 21.1.267 or newer, and Java 21.
+
+## Layout
+
+- `src/framework/`: the reusable layer under the mod. It knows no class, weapon or mod name.
+- `src/main/`: the mod itself. It depends on the framework, never the other way round.
+- `src/test/`: unit tests that run without the game.
+- `src/gametest/`: in-game tests, run on a headless server and not packaged into the jar.
+
+## Build
+
+```
+./gradlew build
+```
+
+The jar is written to `build/libs/armsofanotherworld-<version>.jar`.
+
+## Test
+
+```
+./gradlew test               # unit tests
+./gradlew runGameTestServer  # in-game tests, exits non-zero on failure
+```
+
+## Run
+
+```
+./gradlew runClient
+./gradlew runServer          # needs run/eula.txt containing eula=true
+```
