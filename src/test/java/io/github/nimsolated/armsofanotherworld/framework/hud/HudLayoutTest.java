@@ -16,6 +16,7 @@ class HudLayoutTest {
         List<Rect> all = new ArrayList<>(layout.slots());
         all.addAll(layout.labels());
         all.add(layout.status());
+        all.add(layout.footer());
         return all;
     }
 
@@ -41,6 +42,40 @@ class HudLayoutTest {
         assertEquals(-50, layout.labels().get(4).y(), "the ultimate's label is higher, over its taller slot");
         assertEquals(-69, layout.status().y(), "above the highest label with a 3 pixel gap, 16 tall");
         assertEquals(180, layout.status().width());
+        assertEquals(new Rect(0, 2, 180, 10), layout.footer(), "under the slots with a 2 pixel gap, as wide as the HUD");
+    }
+
+    @Test
+    void theFooterIsBelowEverySlotWithAGap() {
+        HudLayout layout = HudLayout.standard();
+
+        for (Rect slot : layout.slots()) {
+            assertTrue(layout.footer().y() > slot.bottom(), "the footer starts below " + slot);
+        }
+    }
+
+    @Test
+    void theStatusHalvesFillTheRowWithoutOverlappingOrLeavingIt() {
+        HudLayout layout = HudLayout.standard();
+
+        List<Rect> halves = layout.statusHalves(HudLayout.STATUS_HALVES_GAP);
+
+        assertEquals(List.of(new Rect(0, -69, 88, 16), new Rect(92, -69, 88, 16)), halves, "(180 - 4) / 2 each");
+        assertFalse(halves.get(0).overlaps(halves.get(1)));
+        for (Rect half : halves) {
+            assertTrue(half.x() >= layout.status().x() && half.right() <= layout.status().right(), half + " stays inside the row");
+        }
+        assertTrue(halves.get(1).x() - halves.get(0).right() >= 1, "with a gap between them");
+    }
+
+    @Test
+    void theStatusHalvesOfAnyHudAreSeparate() {
+        for (int small : new int[] {12, 20, 32}) {
+            HudLayout layout = HudLayout.compute(List.of(small, small, small, small * 2), 3, 9, 1, 16, 3, 10, 2);
+            List<Rect> halves = layout.statusHalves(4);
+            assertFalse(halves.get(0).overlaps(halves.get(1)), "slots of " + small);
+            assertTrue(halves.get(1).right() <= layout.status().right());
+        }
     }
 
     @Test
@@ -54,7 +89,7 @@ class HudLayoutTest {
             for (int large : new int[] {16, 30, 48}) {
                 for (int gap : new int[] {1, 4, 9}) {
                     for (int labelHeight : new int[] {6, 9, 14}) {
-                        HudLayout layout = HudLayout.compute(List.of(small, small, small, large), gap, labelHeight, 1, 16, 3);
+                        HudLayout layout = HudLayout.compute(List.of(small, small, small, large), gap, labelHeight, 1, 16, 3, 10, 2);
                         assertNothingOverlaps(layout, "sizes " + small + "/" + large + " gap " + gap + " label " + labelHeight);
                     }
                 }
@@ -85,10 +120,14 @@ class HudLayoutTest {
 
     @Test
     void invalidSizesAreRejected() {
-        assertThrows(IllegalArgumentException.class, () -> HudLayout.compute(List.of(), 4, 9, 1, 16, 3));
-        assertThrows(IllegalArgumentException.class, () -> HudLayout.compute(List.of(24, 0), 4, 9, 1, 16, 3));
-        assertThrows(IllegalArgumentException.class, () -> HudLayout.compute(List.of(24, 24), 0, 9, 1, 16, 3), "slots must not touch");
-        assertThrows(IllegalArgumentException.class, () -> HudLayout.compute(List.of(24, 24), 4, 9, 0, 16, 3), "a label must not touch its slot");
-        assertThrows(IllegalArgumentException.class, () -> HudLayout.compute(List.of(24, 24), 4, 9, 1, 16, 0), "the status row must not touch a label");
+        assertThrows(IllegalArgumentException.class, () -> HudLayout.compute(List.of(), 4, 9, 1, 16, 3, 10, 2));
+        assertThrows(IllegalArgumentException.class, () -> HudLayout.compute(List.of(24, 0), 4, 9, 1, 16, 3, 10, 2));
+        assertThrows(IllegalArgumentException.class, () -> HudLayout.compute(List.of(24, 24), 0, 9, 1, 16, 3, 10, 2), "slots must not touch");
+        assertThrows(IllegalArgumentException.class, () -> HudLayout.compute(List.of(24, 24), 4, 9, 0, 16, 3, 10, 2), "a label must not touch its slot");
+        assertThrows(IllegalArgumentException.class, () -> HudLayout.compute(List.of(24, 24), 4, 9, 1, 16, 0, 10, 2), "the status row must not touch a label");
+        assertThrows(IllegalArgumentException.class, () -> HudLayout.compute(List.of(24, 24), 4, 9, 1, 16, 3, 0, 2), "the footer needs a height");
+        assertThrows(IllegalArgumentException.class, () -> HudLayout.compute(List.of(24, 24), 4, 9, 1, 16, 3, 10, 0), "the footer must not touch a slot");
+        assertThrows(IllegalArgumentException.class, () -> HudLayout.standard().statusHalves(0), "the halves must not touch");
+        assertThrows(IllegalArgumentException.class, () -> HudLayout.standard().statusHalves(180), "the gap cannot be the whole row");
     }
 }

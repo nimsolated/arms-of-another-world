@@ -2,7 +2,10 @@ package io.github.nimsolated.armsofanotherworld.client.hud;
 
 import io.github.nimsolated.armsofanotherworld.classes.ClassWeaponItem;
 import io.github.nimsolated.armsofanotherworld.client.AbilityKeys;
+import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperCombat;
+import io.github.nimsolated.armsofanotherworld.framework.hud.ComboDisplay;
 import io.github.nimsolated.armsofanotherworld.framework.hud.CooldownText;
 import io.github.nimsolated.armsofanotherworld.framework.hud.HudFit;
 import io.github.nimsolated.armsofanotherworld.framework.hud.HudLayout;
@@ -11,7 +14,9 @@ import io.github.nimsolated.armsofanotherworld.framework.hud.KeyLabel;
 import io.github.nimsolated.armsofanotherworld.framework.hud.LabelFit;
 import io.github.nimsolated.armsofanotherworld.framework.hud.RadialSweep;
 import io.github.nimsolated.armsofanotherworld.framework.hud.StackDisplay;
+import io.github.nimsolated.armsofanotherworld.framework.mastery.MasteryProgress;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Phase;
+import io.github.nimsolated.armsofanotherworld.hud.ComboHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudState;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
@@ -26,6 +31,7 @@ import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -42,7 +48,8 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
     private static final HudLayout LAYOUT = HudLayout.standard();
 
     private static final int GAP_FROM_HOTBAR = 10;
-    private static final int BOTTOM_MARGIN = 3;
+    /** Space kept free under the footer, at the bottom edge of the screen. */
+    private static final int BOTTOM_MARGIN = 2;
     /** Room kept free at the right edge of the screen. */
     private static final int RIGHT_MARGIN = 2;
     private static final int TICKS_PER_SECOND = 20;
@@ -63,6 +70,15 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
     private static final int GOLD = 0xFFFFD54A;
     private static final int DARK_GOLD = 0xFF8A6A1F;
     private static final int SWEEP_ALPHA = 110;
+    private static final int COMBO_LABEL_WIDTH = 50;
+    private static final int PIP_SIZE = 8;
+    private static final int PIP_GAP = 3;
+    private static final int PACT_ICON_SIZE = 16;
+    private static final int LEVEL_TEXT_WIDTH = 30;
+    private static final int XP_BAR_HEIGHT = 4;
+    private static final int XP_COLOR = 0xFFD6546C;
+    private static final int UNLIT_PIP = 0xFF444444;
+    private static final ResourceLocation PACT_ICON = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "textures/gui/ability/crimson_pact.png");
 
     /** Whether the ultimate was ready the last time it was drawn, to play a sound once when it becomes ready. */
     private static boolean ultimateWasReady;
@@ -98,7 +114,7 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
 
         graphics.pose().pushPose();
         // The layout is measured from the bottom left corner of the first slot, so scaling grows the HUD up and to the right.
-        graphics.pose().translate(originX, graphics.guiHeight() - BOTTOM_MARGIN, 0);
+        graphics.pose().translate(originX, graphics.guiHeight() - BOTTOM_MARGIN - LAYOUT.footer().bottom(), 0);
         graphics.pose().scale(scale, scale, 1.0f);
 
         Optional<StackDisplay.Entry> stacks = chooseStacks(minecraft, now);
@@ -142,8 +158,55 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
             long seconds = Math.max(0, (state.phaseEndsAt() - now + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND);
             drawFitted(graphics, font, Component.translatable("hud.armsofanotherworld.swap_locked", seconds).getString(),
                     status.x() + status.width() / 2f, status.y() + BAR_TOP_IN_STATUS, status.width(), GRAY, 0);
+        } else {
+            // No ability can be used while attuning or swap-locked, so this row is free for these two the rest of the time.
+            List<Rect> halves = LAYOUT.statusHalves(HudLayout.STATUS_HALVES_GAP);
+            drawCombo(graphics, font, halves.get(0), now);
+            drawPact(graphics, font, halves.get(1), state, now);
         }
+        drawFooter(graphics, font, LAYOUT.footer(), state);
         graphics.pose().popPose();
+    }
+
+    /** Three pips and a label, lit for each hit of the string done so far, and nothing at all while no combo is running. */
+    private static void drawCombo(GuiGraphics graphics, Font font, Rect area, long now) {
+        int lit = ComboDisplay.litPips(ComboHudStore.hitNumber(), ReaperCombat.HITS_IN_STRING, ComboHudStore.endsAt(), now);
+        if (lit == 0) {
+            return;
+        }
+        drawFitted(graphics, font, Component.translatable("hud.armsofanotherworld.combo").getString(), area.x() + COMBO_LABEL_WIDTH / 2f,
+                area.y(), COMBO_LABEL_WIDTH, WHITE, area.height());
+        int top = area.y() + (area.height() - PIP_SIZE) / 2;
+        for (int pip = 0; pip < ReaperCombat.HITS_IN_STRING; pip++) {
+            int left = area.x() + COMBO_LABEL_WIDTH + 4 + pip * (PIP_SIZE + PIP_GAP);
+            graphics.fill(left - 1, top - 1, left + PIP_SIZE + 1, top + PIP_SIZE + 1, 0xCC000000);
+            graphics.fill(left, top, left + PIP_SIZE, top + PIP_SIZE, pip < lit ? GOLD : UNLIT_PIP);
+        }
+    }
+
+    /** The Crimson Pact's icon at half size, the power it gives and the seconds left, only while it runs. */
+    private static void drawPact(GuiGraphics graphics, Font font, Rect area, HudState state, long now) {
+        long remaining = state.pactEndsAt() - now;
+        if (state.pactEndsAt() == 0 || remaining <= 0) {
+            return;
+        }
+        int iconTop = area.y() + (area.height() - PACT_ICON_SIZE) / 2;
+        graphics.blit(PACT_ICON, area.x(), iconTop, PACT_ICON_SIZE, PACT_ICON_SIZE, 0.0f, 0.0f, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
+        int textWidth = area.width() - PACT_ICON_SIZE - 3;
+        drawFitted(graphics, font, Component.translatable("hud.armsofanotherworld.pact_power", state.pactPower()).getString() + "  " + CooldownText.of(remaining),
+                area.x() + PACT_ICON_SIZE + 3 + textWidth / 2f, area.y(), textWidth, GOLD, area.height());
+    }
+
+    /** The mastery bar across the HUD, and the level at its right end, or "Max" at the top. */
+    private static void drawFooter(GuiGraphics graphics, Font font, Rect footer, HudState state) {
+        int barWidth = footer.width() - LEVEL_TEXT_WIDTH - 4;
+        int barTop = footer.y() + (footer.height() - XP_BAR_HEIGHT) / 2;
+        graphics.fill(footer.x() - 1, barTop - 1, footer.x() + barWidth + 1, barTop + XP_BAR_HEIGHT + 1, 0xCC000000);
+        graphics.fill(footer.x(), barTop, footer.x() + barWidth * state.xpPermille() / MasteryProgress.FULL, barTop + XP_BAR_HEIGHT, XP_COLOR);
+        String level = state.xpPermille() >= MasteryProgress.FULL
+                ? Component.translatable("hud.armsofanotherworld.level_max").getString()
+                : Component.translatable("hud.armsofanotherworld.level", state.masteryLevel()).getString();
+        drawFitted(graphics, font, level, footer.right() - LEVEL_TEXT_WIDTH / 2f, footer.y(), LEVEL_TEXT_WIDTH, WHITE, footer.height());
     }
 
     /** The target whose Deep Wounds the passive slot shows: the one under the crosshair, or else the one hit last. */
