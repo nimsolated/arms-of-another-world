@@ -1,0 +1,78 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.crimson_reaper_scythe.combo_1": {
+      "animation_length": 0.5,
+      "bones": {
+        "scythe": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.12": {"vector": [0, 35, 10], "easing": "easeOutQuad"},
+            "0.28": {"vector": [0, -85, -12], "easing": "easeInQuad"},
+            "0.5": {"vector": [0, 0, 0], "easing": "easeOutCubic"}
+          }
+        }
+      }
+    },
+    "animation.crimson_reaper_scythe.combo_2": {
+      "animation_length": 0.5,
+      "bones": {
+        "scythe": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.12": {"vector": [0, -35, -10], "easing": "easeOutQuad"},
+            "0.28": {"vector": [0, 85, 12], "easing": "easeInQuad"},
+            "0.5": {"vector": [0, 0, 0], "easing": "easeOutCubic"}
+          }
+        }
+      }
+    },
+    "animation.crimson_reaper_scythe.combo_3": {
+      "animation_length": 0.6,
+      "bones": {
+        "scythe": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.2": {"vector": [-70, 0, 0], "easing": "easeOutQuad"},
+            "0.32": {"vector": [55, 0, 0], "easing": "easeInCubic"},
+            "0.6": {"vector": [0, 0, 0], "easing": "easeOutCubic"}
+          },
+          "position": {
+            "0.0": [0, 0, 0],
+            "0.2": {"vector": [0, 4, 0], "easing": "easeOutQuad"},
+            "0.32": {"vector": [0, -3, 6], "easing": "easeInCubic"},
+            "0.6": {"vector": [0, 0, 0], "easing": "easeOutCubic"}
+          }
+        }
+      }
+    },
+    "animation.crimson_reaper_scythe.charge": {
+      "animation_length": 0.5,
+      "bones": {
+        "scythe": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.5": {"vector": [-35, 15, -10], "easing": "easeOutQuad"}
+          },
+          "position": {
+            "0.0": [0, 0, 0],
+            "0.5": {"vector": [0, 3, 0], "easing": "easeOutQuad"}
+          }
+        }
+      }
+    },
+    "animation.crimson_reaper_scythe.reap": {
+      "animation_length": 0.8,
+      "bones": {
+        "scythe": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.15": {"vector": [0, 40, 0], "easing": "easeOutQuad"},
+            "0.7": {"vector": [0, -320, 0], "easing": "easeInOutSine"},
+            "0.8": {"vector": [0, -360, 0], "easing": "easeOutQuad"}
+          }
+        }
+      }
+    }
+  }
+}

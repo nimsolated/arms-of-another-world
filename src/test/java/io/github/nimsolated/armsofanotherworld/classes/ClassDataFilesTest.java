@@ -30,14 +30,6 @@ class ClassDataFilesTest {
     }
 
     @Test
-    void theScytheHasAPlaceholderModelThatUsesAVanillaTexture() throws IOException {
-        String model = read("/assets/" + ModIdentity.MOD_ID + "/models/item/crimson_reaper_scythe.json");
-
-        assertTrue(model.contains("\"parent\": \"minecraft:item/handheld\""), "held like a tool");
-        assertTrue(model.contains("\"layer0\": \"minecraft:item/netherite_hoe\""), "placeholder texture");
-    }
-
-    @Test
     void everyClassWeaponTextHasATranslation() throws IOException {
         String lang = read("/assets/" + ModIdentity.MOD_ID + "/lang/en_us.json");
 

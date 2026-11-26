@@ -77,6 +77,7 @@ public final class ReaperCombat {
         ComboHudSync.send(attacker, hit + 1, now + timings.intervalTicks() + timings.windowTicks());
         strike(attacker, clicked, ServerConfig.reaperHitDamage(hit), STACKS_PER_COMBO_HIT, ServerConfig.reaperReachBlocks(),
                 ServerConfig.reaperArcDegrees(), now);
+        ScytheAnimationSync.play(attacker, ScytheAnimations.forComboHit(hit));
         ServerLevel level = attacker.serverLevel();
         level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), ModSounds.REAPER_SWING.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         level.sendParticles(comboSweep(attacker), attacker.getX(), attacker.getY(0.5), attacker.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
@@ -100,6 +101,7 @@ public final class ReaperCombat {
         ComboHudSync.send(attacker, 0, 0);
         strike(attacker, null, ServerConfig.reaperChargedDamage(), STACKS_PER_CHARGED_ATTACK, radius, FULL_CIRCLE_DEGREES, now);
 
+        ScytheAnimationSync.play(attacker, ScytheAnimations.REAP);
         ServerLevel level = attacker.serverLevel();
         level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), ModSounds.REAPER_REAP.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         level.sendParticles(reapSweep(attacker), attacker.getX(), attacker.getY(0.5), attacker.getZ(), 1, 0.0, 0.0, 0.0, 0.0);

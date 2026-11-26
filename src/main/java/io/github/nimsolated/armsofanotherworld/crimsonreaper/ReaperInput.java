@@ -28,14 +28,19 @@ public final class ReaperInput {
         }
         AttackHold hold = player.getData(ReaperAttachments.ATTACK_HOLD);
         switch (action) {
-            case PRESS -> hold.press(now);
-            case CANCEL -> hold.cancel();
+            case PRESS -> {
+                hold.press(now);
+                ScytheAnimationSync.play(player, ScytheAnimations.CHARGE);
+            }
+            case CANCEL -> {
+                hold.cancel();
+                ScytheAnimationSync.stop(player, ScytheAnimations.CHARGE);
+            }
             case RELEASE -> {
                 switch (hold.release(now, ServerConfig.reaperHoldTimings())) {
                     case TAP -> ReaperCombat.comboHit(player, ReaperCombat.pickTarget(player), now);
                     case CHARGED -> ReaperCombat.reap(player, now);
-                    case NONE -> {
-                    }
+                    case NONE -> ScytheAnimationSync.stop(player, ScytheAnimations.CHARGE);
                 }
             }
         }

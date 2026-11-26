@@ -302,8 +302,18 @@ values. A reap plays its own longer, deeper sound and the same slash as a whole 
 whose bright head sweeps around once. The slash is a strip texture (64x16) that the client bends along the arc in pieces, with
 the geometry (segments, edge angles, offsets) tested against the same `Arc` the hit uses (`SweepBandTest`). The sounds are
 generated and the particle is pixel art, both stand-ins for final art and audio that can replace the files without any code
-change. The combo's reverse sweep (hit 2) and overhead slam (hit 3) use the same flat crescent for now. The model and its
-animations are not built yet.
+change. The combo's reverse sweep (hit 2) and overhead slam (hit 3) use the same flat crescent for now. 
+
+**Model and animations as built:** the scythe is an animated model (GeckoLib) of about a hundred cubes with a 16-color palette
+texture: a crimson stem shaft in rings, weeping vines spiraling up it and hanging from a dark collar, a crescent blade with a
+dark spine, bright blood veins and a lighter cutting edge, and a shroomlight pommel. It is built by a script as cubes and can be
+refined in Blockbench. The server starts the animations, so the player and everyone who can see them watch the same one: the
+three hits of the combo play a horizontal sweep (`combo_1`), a reverse sweep (`combo_2`) and an overhead slam (`combo_3`); the
+press of the attack button starts a raised wind-up (`charge`) that holds its last pose until the hold ends, and it is cleared when
+the hold is cancelled or released without a swing; the charged attack plays a spin (`reap`). The animations are a first version of
+rotations and movements of the whole model, to be tuned in Blockbench. The item is drawn by the animated renderer in the hand,
+the inventory, on the ground and in a frame, with hand transforms that are a first guess. A player who cannot take the animation
+message (a test player, or a connection still joining) is skipped, so nothing fails for them.
 
 **As built:** a press before the hit interval ends is ignored. A press up to interval + window after the last hit
 continues the combo, a later one starts again at hit 1. The hits reach 3.5 blocks from the player's eyes, in the frontal
@@ -774,5 +784,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `SweepBandTest`, `ParticleFilesTest`, `SoundFilesTest` `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests`, `HudPartTwoGameTests`, `DamageNumberGameTests` and `ReaperEffectsGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `SweepBandTest`, `ParticleFilesTest`, `SoundFilesTest`, `ScytheAnimationsTest`, `ScytheModelFilesTest` `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests`, `HudPartTwoGameTests`, `DamageNumberGameTests`, `ReaperEffectsGameTests` and `ScytheAnimationGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
