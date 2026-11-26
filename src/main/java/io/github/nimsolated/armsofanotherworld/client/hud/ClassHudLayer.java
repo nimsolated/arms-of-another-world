@@ -1,11 +1,5 @@
 package io.github.nimsolated.armsofanotherworld.client.hud;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import io.github.nimsolated.armsofanotherworld.classes.ClassWeaponItem;
 import io.github.nimsolated.armsofanotherworld.client.AbilityKeys;
 import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
@@ -26,12 +20,10 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
 
 /**
  * The class HUD: four ability slots to the right of the hotbar, each with its icon, its key label above it and, while it
@@ -165,11 +157,9 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         }
     }
 
-    /** The label is drawn shrunk to fit its own column and clipped to it, so it can never reach a neighbor. */
+    /** The label is drawn shrunk to fit its own column, and cut short if it still does not fit, so it can never reach a neighbor. */
     private void drawLabel(GuiGraphics graphics, Font font, Rect labelRect, String text, int color) {
-        graphics.enableScissor(labelRect.x(), labelRect.y(), labelRect.right(), labelRect.bottom());
         drawFitted(graphics, font, text, labelRect.x() + labelRect.width() / 2f, labelRect.y(), labelRect.width(), color, labelRect.height());
-        graphics.disableScissor();
     }
 
     private static void drawFitted(GuiGraphics graphics, Font font, String text, float centerX, float top, float maxWidth, int color) {
@@ -187,6 +177,11 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         }
         int width = font.width(text);
         float scale = (float) LabelFit.scale(width, maxWidth, MIN_TEXT_SCALE);
+        if (width * scale > maxWidth) {
+            // Still too wide at the smallest size, so the text itself is cut to the room there is.
+            text = font.plainSubstrByWidth(text, (int) (maxWidth / scale));
+            width = font.width(text);
+        }
         float y = rowHeight > 0 ? top + (rowHeight - FONT_HEIGHT * scale) / 2f : top;
         graphics.pose().pushPose();
         graphics.pose().translate(centerX, y, 0);
@@ -204,21 +199,18 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         ultimateWasReady = ready;
     }
 
-    /** A dark fan over the part of the icon that is still cooling down, which shrinks clockwise until it ends at the top. */
+    /**
+     * A dark layer over the part of the icon that is still cooling down, which shrinks clockwise until it ends at the top. It
+     * is drawn as rows of filled runs, with the same call that draws everything else here.
+     */
     private static void drawSweep(GuiGraphics graphics, int x, int y, int size, float elapsedFraction) {
-        List<RadialSweep.Point> points = RadialSweep.wedge(elapsedFraction, 1.0);
-        if (points.size() < 3) {
-            return;
+        List<List<RadialSweep.Span>> rows = RadialSweep.rowSpans(size, elapsedFraction);
+        int color = SWEEP_ALPHA << 24;
+        for (int row = 0; row < rows.size(); row++) {
+            for (RadialSweep.Span span : rows.get(row)) {
+                graphics.fill(x + span.start(), y + row, x + span.end(), y + row + 1, color);
+            }
         }
-        Matrix4f matrix = graphics.pose().last().pose();
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
-        for (RadialSweep.Point point : points) {
-            buffer.addVertex(matrix, (float) (x + point.x() * size), (float) (y + point.y() * size), 0.0f).setColor(0, 0, 0, SWEEP_ALPHA);
-        }
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
-        RenderSystem.disableBlend();
     }
 
     private static void drawPadlock(GuiGraphics graphics, int centerX, int centerY) {

@@ -671,7 +671,7 @@ all), a label row above each slot that stays inside that slot's own columns, and
 Each slot has its own icon, drawn 1:1 inside the slot's frame (20 pixels, and 26 for the ultimate), until the real art
 exists. The key label above a slot is taken from the key binding as it is now and shortened (RMB, LShift, E, R); a long
 name is shrunk to fit its column, down to half size, and clipped to it. While an ability cools down its icon is dark,
-a fan over it shrinks clockwise and ends at the top, and the seconds are written at the bottom of the slot, centered
+a dark layer over it shrinks clockwise and ends at the top, and the seconds are written at the bottom of the slot, centered
 across it (tenths under 10 s). The locked ultimate has a dark icon with a padlock, and "Mastery 4" in its label row in
 place of its key. When the ultimate becomes ready its border pulses and a sound plays once, but not when joining a world
 in which it is already ready. The attunement bar and its "Attuning" text are in the status row, and while swap-locked the

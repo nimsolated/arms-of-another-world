@@ -3,62 +3,94 @@ package io.github.nimsolated.armsofanotherworld.framework.hud;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.nimsolated.armsofanotherworld.framework.hud.RadialSweep.Point;
+import io.github.nimsolated.armsofanotherworld.framework.hud.RadialSweep.Span;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class RadialSweepTest {
 
-    private static final double TOLERANCE = 1e-9;
+    private static final List<Span> NONE = List.of();
 
-    private static void assertPoints(List<Point> actual, double... xy) {
-        assertEquals(xy.length / 2, actual.size(), "number of points: " + actual);
-        for (int index = 0; index < actual.size(); index++) {
-            assertEquals(xy[index * 2], actual.get(index).x(), TOLERANCE, "x of point " + index + " in " + actual);
-            assertEquals(xy[index * 2 + 1], actual.get(index).y(), TOLERANCE, "y of point " + index + " in " + actual);
+    private static int covered(List<List<Span>> rows) {
+        return rows.stream().flatMap(List::stream).mapToInt(span -> span.end() - span.start()).sum();
+    }
+
+    @Test
+    void aSweepThatHasNotStartedCoversEveryPixel() {
+        List<List<Span>> rows = RadialSweep.rowSpans(4, 0);
+
+        assertEquals(4, rows.size());
+        for (List<Span> row : rows) {
+            assertEquals(List.of(new Span(0, 4)), row);
         }
     }
 
     @Test
-    void aFullSweepIsTheWholeSquareStartingAndEndingAtTheTop() {
-        assertPoints(RadialSweep.wedge(0, 1),
-                0.5, 0.5,
-                0.5, 0, 1, 0, 1, 1, 0, 1, 0, 0,
-                0.5, 0);
+    void aFinishedSweepCoversNothing() {
+        assertEquals(0, covered(RadialSweep.rowSpans(4, 1)));
+        assertEquals(0, covered(RadialSweep.rowSpans(4, 7)), "clamped to 1");
+        assertEquals(0, covered(RadialSweep.rowSpans(4, Double.NaN)), "a number that is not one draws nothing");
     }
 
     @Test
-    void eachQuarterIsOneQuadrantOfTheSquare() {
-        assertPoints(RadialSweep.wedge(0, 0.25), 0.5, 0.5, 0.5, 0, 1, 0, 1, 0.5);
-        assertPoints(RadialSweep.wedge(0.25, 0.5), 0.5, 0.5, 1, 0.5, 1, 1, 0.5, 1);
-        assertPoints(RadialSweep.wedge(0.5, 0.75), 0.5, 0.5, 0.5, 1, 0, 1, 0, 0.5);
-        assertPoints(RadialSweep.wedge(0.75, 1), 0.5, 0.5, 0, 0.5, 0, 0, 0.5, 0);
+    void aQuarterGoneLeavesEverythingButTheTopRightQuadrant() {
+        List<List<Span>> rows = RadialSweep.rowSpans(4, 0.25);
+
+        assertEquals(List.of(new Span(0, 2)), rows.get(0));
+        assertEquals(List.of(new Span(0, 2)), rows.get(1));
+        assertEquals(List.of(new Span(0, 4)), rows.get(2));
+        assertEquals(List.of(new Span(0, 4)), rows.get(3));
     }
 
     @Test
-    void aSweepThatEndsOnACornerDoesNotRepeatIt() {
-        assertPoints(RadialSweep.wedge(0, 0.125), 0.5, 0.5, 0.5, 0, 1, 0);
-        assertPoints(RadialSweep.wedge(0.125, 0.25), 0.5, 0.5, 1, 0, 1, 0.5);
+    void halfGoneLeavesTheLeftHalfAndThreeQuartersGoneLeavesTheTopLeftQuadrant() {
+        List<List<Span>> half = RadialSweep.rowSpans(4, 0.5);
+        for (List<Span> row : half) {
+            assertEquals(List.of(new Span(0, 2)), row, "the left half");
+        }
+
+        List<List<Span>> quarterLeft = RadialSweep.rowSpans(4, 0.75);
+        assertEquals(List.of(new Span(0, 2)), quarterLeft.get(0));
+        assertEquals(List.of(new Span(0, 2)), quarterLeft.get(1));
+        assertEquals(NONE, quarterLeft.get(2));
+        assertEquals(NONE, quarterLeft.get(3));
     }
 
     @Test
-    void aSweepInsideOneSideHasOnlyItsTwoEdgePoints() {
-        // 0.0625 of a turn is 22.5 degrees from the top, which hits the top side at x = 0.5 + 0.5 * tan(22.5 degrees).
-        double hit = 0.5 + 0.5 * Math.tan(Math.PI / 8);
-        assertPoints(RadialSweep.wedge(0, 0.0625), 0.5, 0.5, 0.5, 0, hit, 0);
+    void whatIsLeftIsTheShareThatIsStillCoolingDown() {
+        int size = 20;
+        for (double elapsed : new double[] {0.1, 0.3, 0.5, 0.8, 0.95}) {
+            double share = covered(RadialSweep.rowSpans(size, elapsed)) / (double) (size * size);
+            assertEquals(1 - elapsed, share, 0.04, "elapsed " + elapsed);
+        }
     }
 
     @Test
-    void anEmptyOrBackwardsSweepHasNoPoints() {
-        assertTrue(RadialSweep.wedge(0.3, 0.3).isEmpty());
-        assertTrue(RadialSweep.wedge(0.5, 0.2).isEmpty());
-        assertTrue(RadialSweep.wedge(1, 1).isEmpty());
+    void theRunsOfARowAreInOrderAndNeverOverlapOrTouch() {
+        for (double elapsed : new double[] {0.03, 0.05, 0.2, 0.6, 0.97}) {
+            for (List<Span> row : RadialSweep.rowSpans(26, elapsed)) {
+                int previousEnd = -1;
+                for (Span span : row) {
+                    assertTrue(span.start() < span.end(), "a run is never empty: " + span);
+                    assertTrue(span.start() >= 0 && span.end() <= 26, "a run stays inside the icon: " + span);
+                    assertTrue(span.start() > previousEnd, "runs are separate and in order: " + row);
+                    previousEnd = span.end();
+                }
+            }
+        }
     }
 
     @Test
-    void fractionsOutsideZeroToOneAreClamped() {
-        assertEquals(RadialSweep.wedge(0, 1), RadialSweep.wedge(-3, 7));
-        assertTrue(RadialSweep.wedge(2, 3).isEmpty(), "both clamp to 1");
-        assertTrue(RadialSweep.wedge(Double.NaN, 0.5).isEmpty(), "a number that is not one draws nothing");
+    void aSweepAlwaysEndsClockwiseAtTheTop() {
+        // Just before the end only a thin wedge left of the top is still cooling down, so only the top rows are touched.
+        List<List<Span>> rows = RadialSweep.rowSpans(20, 0.97);
+
+        assertTrue(!rows.get(0).isEmpty(), "the top row has some of it");
+        assertEquals(NONE, rows.get(19), "the bottom row has none");
+        for (List<Span> row : rows) {
+            for (Span span : row) {
+                assertTrue(span.end() <= 10, "only the left side, where a sweep that is about to end is");
+            }
+        }
     }
 }

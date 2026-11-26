@@ -4,57 +4,54 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The outline of a clockwise sweep over a square, for a cooldown that is drawn as a fan of triangles from the center.
- * Points are in a unit square with the origin at the top left and y growing downwards, as on a screen. Knows nothing of
- * how it is drawn.
+ * A cooldown sweep over a square icon, as rows of pixel runs. The part of the icon that is still cooling down is the part
+ * of a clockwise turn, starting at the top, that has not been swept yet, so it shrinks clockwise and ends at the top.
+ * Drawing it as filled runs needs nothing but a way to fill a rectangle. Knows nothing of how it is drawn.
  */
 public final class RadialSweep {
 
-    /** A point in the unit square. */
-    public record Point(double x, double y) {
+    /** A run of pixels in one row, from {@code start} up to but not including {@code end}. */
+    public record Span(int start, int end) {
     }
-
-    /** Where a sweep that has turned this far from the top reaches a corner of the square. */
-    private static final double[] CORNER_FRACTIONS = {0.125, 0.375, 0.625, 0.875};
-    private static final Point[] CORNERS = {new Point(1, 0), new Point(1, 1), new Point(0, 1), new Point(0, 0)};
-    private static final Point CENTER = new Point(0.5, 0.5);
 
     private RadialSweep() {
     }
 
     /**
-     * The fan covering the sweep from {@code from} to {@code to}, each a fraction of a full turn clockwise from the top.
-     * The first point is the center, and the rest follow the border. It is empty when the sweep is empty. Values outside
-     * 0 to 1 are clamped, and a value that is not a number draws nothing.
+     * For each pixel row from the top, the runs of pixels whose centers are in the part of the square that is still
+     * cooling down, given the fraction of the cooldown that has passed. A fraction below 0 counts as 0 and one above 1
+     * as 1, and a number that is not one counts as 1, which covers nothing.
      */
-    public static List<Point> wedge(double from, double to) {
-        if (Double.isNaN(from) || Double.isNaN(to)) {
-            return List.of();
+    public static List<List<Span>> rowSpans(int size, double elapsedFraction) {
+        if (size < 1) {
+            throw new IllegalArgumentException("size must be positive: " + size);
         }
-        double start = Math.clamp(from, 0.0, 1.0);
-        double end = Math.clamp(to, 0.0, 1.0);
-        if (end <= start) {
-            return List.of();
-        }
-        List<Point> points = new ArrayList<>();
-        points.add(CENTER);
-        points.add(borderPoint(start));
-        for (int index = 0; index < CORNER_FRACTIONS.length; index++) {
-            if (CORNER_FRACTIONS[index] > start && CORNER_FRACTIONS[index] < end) {
-                points.add(CORNERS[index]);
+        double elapsed = Double.isNaN(elapsedFraction) ? 1.0 : Math.clamp(elapsedFraction, 0.0, 1.0);
+        double middle = size / 2.0;
+        List<List<Span>> rows = new ArrayList<>(size);
+        for (int y = 0; y < size; y++) {
+            List<Span> row = new ArrayList<>();
+            int runStart = -1;
+            for (int x = 0; x < size; x++) {
+                boolean cooling = turnFromTop(x + 0.5 - middle, y + 0.5 - middle) >= elapsed;
+                if (cooling && runStart < 0) {
+                    runStart = x;
+                } else if (!cooling && runStart >= 0) {
+                    row.add(new Span(runStart, x));
+                    runStart = -1;
+                }
             }
+            if (runStart >= 0) {
+                row.add(new Span(runStart, size));
+            }
+            rows.add(List.copyOf(row));
         }
-        points.add(borderPoint(end));
-        return List.copyOf(points);
+        return List.copyOf(rows);
     }
 
-    /** Where a ray from the center, turned this far clockwise from straight up, meets the border of the square. */
-    private static Point borderPoint(double fraction) {
-        double angle = fraction * 2 * Math.PI;
-        double dx = Math.sin(angle);
-        double dy = -Math.cos(angle);
-        // Scaling the direction until its larger part reaches half a side puts it on the border.
-        double scale = 0.5 / Math.max(Math.abs(dx), Math.abs(dy));
-        return new Point(0.5 + dx * scale, 0.5 + dy * scale);
+    /** How far round the clock a point is from straight up, clockwise, as a fraction of a turn from 0 up to but not including 1. */
+    private static double turnFromTop(double dx, double dy) {
+        double turn = Math.atan2(dx, -dy) / (2 * Math.PI);
+        return turn < 0 ? turn + 1 : turn;
     }
 }
