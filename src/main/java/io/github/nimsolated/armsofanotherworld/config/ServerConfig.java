@@ -28,7 +28,6 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue EXPONENT;
     private static final ModConfigSpec.DoubleValue XP_MULTIPLIER;
     private static final ModConfigSpec.IntValue ATTUNEMENT_SECONDS;
-    private static final ModConfigSpec.IntValue SWAP_LOCK_SECONDS;
     private static final ModConfigSpec.DoubleValue[] REAPER_HIT_DAMAGE = new ModConfigSpec.DoubleValue[3];
     private static final ModConfigSpec.DoubleValue REAPER_HIT_INTERVAL_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_COMBO_WINDOW_SECONDS;
@@ -79,9 +78,7 @@ public final class ServerConfig {
 
         builder.push("classes");
         ATTUNEMENT_SECONDS = builder.comment("Seconds after selecting a class weapon before its abilities work. 0 turns the delay off.")
-                .defineInRange("attunementSeconds", 3, 0, 60);
-        SWAP_LOCK_SECONDS = builder.comment("Seconds after entering or leaving a class during which no other class weapon can be used. 0 turns the lock off.")
-                .defineInRange("swapLockSeconds", 5, 0, 60);
+                .defineInRange("attunementSeconds", 2, 0, 60);
         builder.pop();
 
         builder.push("crimsonReaper");
@@ -300,10 +297,9 @@ public final class ServerConfig {
 
     public static Timings classSwitchTimings() {
         long attunementTicks = ATTUNEMENT_SECONDS.get() * (long) TICKS_PER_SECOND;
-        long swapLockTicks = SWAP_LOCK_SECONDS.get() * (long) TICKS_PER_SECOND;
         Timings snapshot = cachedTimings;
-        if (snapshot == null || snapshot.attunementTicks() != attunementTicks || snapshot.swapLockTicks() != swapLockTicks) {
-            snapshot = new Timings(attunementTicks, swapLockTicks);
+        if (snapshot == null || snapshot.attunementTicks() != attunementTicks) {
+            snapshot = new Timings(attunementTicks);
             cachedTimings = snapshot;
         }
         return snapshot;

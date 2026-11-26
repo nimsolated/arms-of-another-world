@@ -182,7 +182,7 @@ public final class ReaperCombatGameTests {
         attuning.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
                 new net.minecraft.world.item.ItemStack(io.github.nimsolated.armsofanotherworld.classes.ModItems.CRIMSON_REAPER_SCYTHE.get()));
         io.github.nimsolated.armsofanotherworld.classes.ClassSwitching.update(attuning, 0,
-                new io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Timings(60, 100));
+                new io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Timings(60));
         Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
 
         AttackEntityEvent event = new AttackEntityEvent(attuning, target);

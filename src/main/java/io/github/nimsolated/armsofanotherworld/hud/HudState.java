@@ -14,8 +14,8 @@ import net.minecraft.resources.ResourceLocation;
  * unlock level of the ultimate. Times are ticks of the world's clock, and the end of a phase is only given while it is
  * counting down, so this record stays equal from one tick to the next until something really changes.
  *
- * @param phaseEndsAt the tick an attunement or a swap lock ends at, or 0 in the other phases
- * @param phaseTotalTicks how long that attunement or lock lasts in all, or 0 in the other phases
+ * @param phaseEndsAt the tick an attunement ends at, or 0 in the other phases
+ * @param phaseTotalTicks how long that attunement lasts in all, or 0 in the other phases
  * @param pactEndsAt the tick a running Crimson Pact ends at, or 0 when none is running
  * @param pactTotalTicks how long that pact lasts in all, or 0 when none is running
  * @param pactPower the Otherworldly Power the running pact gives, rounded, or 0 when none is running

@@ -24,7 +24,7 @@ public final class ClassSwitching {
         return player.getMainHandItem().getItem() instanceof ClassWeaponItem weapon ? weapon.classId() : null;
     }
 
-    /** The class whose abilities can be used right now, or null while attuning, locked or holding no class weapon. */
+    /** The class whose abilities can be used right now, or null while attuning or holding no class weapon. */
     public static ResourceLocation activeClass(Player player) {
         ClassSwitchState<ResourceLocation> state = player.getExistingDataOrNull(ClassAttachments.CLASS_STATE);
         return state == null ? null : state.activeClass();
@@ -62,7 +62,6 @@ public final class ClassSwitching {
         Component message = switch (state.phase()) {
             case ATTUNING -> Component.translatable("message.armsofanotherworld.class_attuning", ModClasses.nameOf(held), seconds);
             case ACTIVE -> Component.translatable("message.armsofanotherworld.class_ready", ModClasses.nameOf(held));
-            case INERT -> Component.translatable("message.armsofanotherworld.class_locked", ModClasses.nameOf(held), seconds);
             case NEUTRAL -> null;
         };
         if (message != null) {

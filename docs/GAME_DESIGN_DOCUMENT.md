@@ -206,54 +206,43 @@ vanilla's conflict warning. Casting while riding or flying is allowed.
 ## 3. Class switching
 
 **Rules (D unless marked)**
-- Holding a class weapon in the main hand makes that class **attuning** for 3 s. During attunement the abilities,
-  combo and charged attack are locked, and the HUD shows an attunement bar.
-- Changing class (to a class weapon from nothing or from another class, or away from one) starts a **swap lock** of
-  5 s. While it runs, a class weapon you select stays **inert**, with a gray HUD, until the lock ends, then it begins
-  to attune.
-- Leaving a class is always instant. The lock only gates entering a class.
+- Holding a class weapon in the main hand makes that class **attuning** for 2 s, whatever was held before. During
+  attunement the abilities, combo and charged attack are locked, and the HUD shows an attunement bar.
+- There is no swap lock: selecting a class weapon always starts attunement right away, including a different class
+  weapon and the class just left. Leaving a class is always instant.
 - Vanilla items always work.
-- Cooldowns of every class keep counting down while it is inert, attuning or unequipped.
-- Both timers start when a class is entered. The 3 s attunement ends first and the 5 s lock keeps running, so the
-  class can be used while the lock from entering it is still running. Leaving it then restarts the lock from that
-  moment, not from the entry.
-- The state is not saved: logging out or dying clears it, with both timers (P).
+- Cooldowns of every class keep counting down while it is attuning or unequipped.
+- The state is not saved: logging out or dying clears it, with the timer (P).
 - Until the HUD exists, every change of state shows one short message on the action bar: "Crimson Reaper: attuning
-  (3 s)", "Crimson Reaper: ready" and "Crimson Reaper: locked (3 s)", counting the seconds left, rounded up. Nothing is
-  shown for the neutral state. The HUD replaces these messages.
+  (2 s)" and "Crimson Reaper: ready", counting the seconds left, rounded up. Nothing is shown for the neutral state.
+  The HUD replaces these messages.
 - Timing counts game ticks (20 a second), so a lagging server stretches them like everything else in the game.
 
 | State | Trigger | Next state |
 |---|---|---|
-| Neutral (no class weapon held) | Select a class weapon, no lock | Attuning, 3 s timer, lock starts |
-| Neutral | Select a class weapon during a lock | Inert |
-| Inert | The lock ends while still held | Attuning, new 3 s timer, lock starts |
-| Inert | Select anything else (nothing, or another class weapon) | Neutral, or Inert for another class weapon. The lock does not restart |
-| Attuning | The 3 s end | Active |
-| Attuning or Active | Select nothing or another item | Neutral, lock starts |
-| Attuning or Active | Select another class weapon | Inert, lock starts |
-| Any | Death or logout | Neutral, timers cleared (P) |
+| Neutral (no class weapon held) | Select a class weapon | Attuning, 2 s timer |
+| Attuning | The 2 s end | Active |
+| Attuning or Active | Select nothing or another item | Neutral |
+| Attuning or Active | Select another class weapon | Attuning, new 2 s timer |
+| Any | Death or logout | Neutral, timer cleared (P) |
 
 | Variable | Default | Range | Unit | Status |
 |---|---|---|---|---|
-| Attunement delay (`classes.attunementSeconds`) | 3 | 0 to 60 | s | D |
-| Swap lock (`classes.swapLockSeconds`) | 5 | 0 to 60 | s | D |
+| Attunement delay (`classes.attunementSeconds`) | 2 | 0 to 60 | s | D |
 
-**Worked example:** at 0 s the player selects the scythe: attuning until 3 s, and the lock from entering would end at
-5 s. At 2 s they switch to a sword: neutral, and the lock restarts to 7 s. At 3 s they re-select the scythe: inert. At
-7 s the lock ends and the scythe begins attuning, usable at 10 s. In the MVP there is only one class, so the lock
-matters for leaving and re-entering it.
+**Worked example:** at 0 s the player selects the scythe: attuning until 2 s. At 1 s they switch to a sword: neutral. At
+1.5 s they re-select the scythe: it attunes again at once, and is usable at 3.5 s.
 
 **Edge cases (P defaults, open in the CDD):** returning to the class just left repeats the full delay. Dropping or
 losing the held weapon counts as leaving. Picking one up into the selected slot counts as selecting it. Death clears
-both timers. A class change in the off-hand never counts.
+the timer. A class change in the off-hand never counts.
 
 **Acceptance criteria**
-- Right after selecting the scythe, no ability or combo works for 3 s and the HUD bar fills.
-- Selecting the scythe within 5 s of leaving it leaves it inert, then attunes when the lock ends (3 s more).
+- Right after selecting the scythe, no ability or combo works for 2 s and the HUD bar fills.
+- Selecting the scythe right after leaving it attunes at once, for the full 2 s again.
 - A cooldown started before putting the scythe away is still running when it returns.
-- Leaving an inert weapon does not restart the lock, and dying or logging out leaves no lock behind.
-- The action bar shows "attuning", "ready" and "locked" once per change, never every tick.
+- Dying or logging out leaves no attunement behind.
+- The action bar shows "attuning" and "ready" once per change, never every tick.
 
 ## 4. LMB combo and charged attack
 
@@ -663,8 +652,7 @@ the curve in the config recomputes levels from stored XP at load. Huge curve val
 ## 11. HUD
 
 The HUD is built in parts, and all of it is in the game: the passive slot with its Deep Wounds count, the four ability
-slots with key labels and cooldown sweeps, the ultimate's lock and ready pulse, the attunement bar, the gray swap-locked
-state, the combo counter, the Crimson Pact timer, the mastery bar with the level, and the `hud.scale` setting. Floating
+slots with key labels and cooldown sweeps, the ultimate's lock and ready pulse, the attunement bar, the combo counter, the Crimson Pact timer, the mastery bar with the level, and the `hud.scale` setting. Floating
 damage numbers are not part of it yet. An ability on
 cooldown still shows the seconds left on the action bar when it is cast, and a locked ultimate still says what it needs
 there, as a fallback.
@@ -679,8 +667,7 @@ above the highest label. Each slot has its own icon, which is 32 by 32 pixels wi
 the larger ultimate slot keeps its icon in the middle with a border around it. If the HUD would not fit between the hotbar
 and the right edge of the screen, as at a large GUI scale, it is drawn smaller to fit, on top of `hud.scale`, and never
 below a quarter size. The key label above a slot is taken from the key binding as it is now and shortened (RMB, LShift, E, R); a long
-name is shrunk to fit its column, down to half size, and clipped to it. **Part 2 as built:** the status row above the labels is shared. While attuning or swap-locked it holds the attunement bar
-or the lock text, since no ability can be used then. At other times its left half holds the **combo counter**, the label
+name is shrunk to fit its column, down to half size, and clipped to it. **Part 2 as built:** the status row above the labels is shared. While attuning it holds the attunement bar, since no ability can be used then. At other times its left half holds the **combo counter**, the label
 "Combo" and three pips that light up for each hit of the string done so far, and its right half holds the **Crimson Pact
 effect**, a small icon of its own (16 by 16 pixels, drawn with the Pixelwright in the same style as the ability icons) with the power it gives ("+15 OP") and the seconds left. Each shows only while it is
 running: the combo until its window runs out (the last tick that still continues the string, so about 1.6 s after the last
@@ -699,9 +686,7 @@ stops being shown at once. While an ability cools down its icon is dark,
 a dark layer over it shrinks clockwise and ends at the top, and the seconds are written at the bottom of the slot, centered
 across it (tenths under 10 s). The locked ultimate has a dark icon with a padlock, and "Mastery 4" in its label row in
 place of its key. When the ultimate becomes ready its border pulses and a sound plays once, but not when joining a world
-in which it is already ready. The attunement bar and its "Attuning" text are in the status row, and while swap-locked the
-icons are dark and the seconds left are shown in the status row. Only the Crimson Reaper has slots so far, and the
-swap-locked state cannot be seen in the game until a second class exists. A main arm set to left puts the offhand slot
+in which it is already ready. The attunement bar and its "Attuning" text are in the status row. Only the Crimson Reaper has slots so far. A main arm set to left puts the offhand slot
 where this HUD is, which is not handled yet.
 
 **Rules (P for all layout values)**
@@ -710,7 +695,7 @@ where this HUD is, which is not handled yet.
 - Each slot shows an icon and its label: the live key, or "Passive". A cooling-down ability also shows a radial sweep
   with the seconds left.
 - A locked ultimate shows a lock and "Mastery 4". A ready ultimate pulses and plays a sound.
-- An attunement bar shows during the 3 s delay. Inert classes show a gray HUD.
+- An attunement bar shows during the 2 s delay.
 - A combo counter shows the hit number in the string, while a combo is running.
 - The passive slot shows the number of Deep Wounds stacks on the target (for example 4/6). An effect icon with a timer
   shows Crimson Pact's power bonus.
@@ -739,8 +724,7 @@ rows are in the game now; the others are planned.
 | Server | `mastery.baseXp` | 150 | 10 to 10,000 | D |
 | Server | `mastery.exponent` | 1.6 | 0.5 to 3 | D |
 | Server | `mastery.xpMultiplier` | 1.0 | 0 to 10 | P |
-| Server | `classes.attunementSeconds` | 3 | 0 to 60 | D |
-| Server | `classes.swapLockSeconds` | 5 | 0 to 60 | D |
+| Server | `classes.attunementSeconds` | 2 | 0 to 60 | D |
 | Server | `damage.playerMultiplier` | 1.0 | 0 to 10 | P |
 | Server | `damage.mobMultiplier` | 1.0 | 0 to 10 | P |
 | Client | `controls.shiftTapThresholdSeconds` | 0.25 | 0.1 to 1.0 | P |

@@ -120,7 +120,7 @@ public final class ReaperInputGameTests {
     public static void nothingHappensWhileAttuningOrWhenTheWeaponIsPutAwayDuringAHold(GameTestHelper helper) {
         ServerPlayer attuning = GameTestSupport.fakePlayer(helper);
         attuning.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
-        ClassSwitching.update(attuning, 0, new Timings(60, 100));
+        ClassSwitching.update(attuning, 0, new Timings(60));
         Mob first = spawnAt(helper, EntityType.CREEPER, 0, 2);
         hold(attuning, 0, 3);
         hold(attuning, 100, 120);

@@ -33,7 +33,7 @@ final class GameTestSupport {
 
     /** A fake player holding the scythe whose class is already active, made so with made-up times. */
     static ServerPlayer activeReaper(GameTestHelper helper) {
-        Timings timings = new Timings(60, 100);
+        Timings timings = new Timings(60);
         ServerPlayer player = fakePlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
         ClassSwitching.update(player, 0, timings);
@@ -68,7 +68,7 @@ final class GameTestSupport {
 
     /** An active Reaper that can be hurt. See {@link #hurtablePlayer} for what it cannot be used for. */
     static ServerPlayer activeHurtableReaper(GameTestHelper helper) {
-        Timings timings = new Timings(60, 100);
+        Timings timings = new Timings(60);
         ServerPlayer player = hurtablePlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
         ClassSwitching.update(player, 0, timings);

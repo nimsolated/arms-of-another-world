@@ -225,7 +225,7 @@ public final class BloodSiphonGameTests {
 
         ServerPlayer attuning = GameTestSupport.fakePlayer(helper);
         attuning.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
-        ClassSwitching.update(attuning, 0, new Timings(60, 100));
+        ClassSwitching.update(attuning, 0, new Timings(60));
         spawnAt(helper, EntityType.CREEPER, -1, 4);
         ReaperAbilities.cast(attuning, 1, 0);
         helper.assertTrue(!linked(attuning) && cooldownLeft(attuning, 0) == 0, "a class that is still attuning");

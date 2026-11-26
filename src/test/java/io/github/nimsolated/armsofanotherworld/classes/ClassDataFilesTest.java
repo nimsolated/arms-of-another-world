@@ -20,8 +20,7 @@ class ClassDataFilesTest {
             "item." + ModIdentity.MOD_ID + ".crimson_reaper_scythe",
             "itemGroup." + ModIdentity.MOD_ID,
             "message." + ModIdentity.MOD_ID + ".class_attuning",
-            "message." + ModIdentity.MOD_ID + ".class_ready",
-            "message." + ModIdentity.MOD_ID + ".class_locked");
+            "message." + ModIdentity.MOD_ID + ".class_ready");
 
     private static String read(String resourcePath) throws IOException {
         try (InputStream stream = ClassDataFilesTest.class.getResourceAsStream(resourcePath)) {
