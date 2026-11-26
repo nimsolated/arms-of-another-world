@@ -16,9 +16,14 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param phaseEndsAt the tick an attunement or a swap lock ends at, or 0 in the other phases
  * @param phaseTotalTicks how long that attunement or lock lasts in all, or 0 in the other phases
+ * @param pactEndsAt the tick a running Crimson Pact ends at, or 0 when none is running
+ * @param pactTotalTicks how long that pact lasts in all, or 0 when none is running
+ * @param pactPower the Otherworldly Power the running pact gives, rounded, or 0 when none is running
+ * @param xpPermille how far through the current mastery level the player is, in thousandths, and 1000 at the top level
  */
 public record HudState(Phase phase, Optional<ResourceLocation> heldClass, long phaseEndsAt, long phaseTotalTicks,
-        Map<ResourceLocation, AbilityCooldown> cooldowns, int masteryLevel, int ultimateUnlockLevel) {
+        Map<ResourceLocation, AbilityCooldown> cooldowns, int masteryLevel, int ultimateUnlockLevel, long pactEndsAt,
+        long pactTotalTicks, int pactPower, int xpPermille) {
 
     /** At most this many cooldowns are read from a message, so a broken one cannot ask for a huge map. */
     private static final int MAX_COOLDOWNS = 64;
@@ -46,6 +51,10 @@ public record HudState(Phase phase, Optional<ResourceLocation> heldClass, long p
         });
         buffer.writeVarInt(state.masteryLevel);
         buffer.writeVarInt(state.ultimateUnlockLevel);
+        buffer.writeVarLong(state.pactEndsAt);
+        buffer.writeVarLong(state.pactTotalTicks);
+        buffer.writeVarInt(state.pactPower);
+        buffer.writeVarInt(state.xpPermille);
     }
 
     private static HudState read(ByteBuf raw) {
@@ -62,6 +71,7 @@ public record HudState(Phase phase, Optional<ResourceLocation> heldClass, long p
         for (int index = 0; index < count; index++) {
             cooldowns.put(buffer.readResourceLocation(), new AbilityCooldown(buffer.readVarLong(), buffer.readVarLong()));
         }
-        return new HudState(phase, heldClass, phaseEndsAt, phaseTotalTicks, cooldowns, buffer.readVarInt(), buffer.readVarInt());
+        return new HudState(phase, heldClass, phaseEndsAt, phaseTotalTicks, cooldowns, buffer.readVarInt(), buffer.readVarInt(),
+                buffer.readVarLong(), buffer.readVarLong(), buffer.readVarInt(), buffer.readVarInt());
     }
 }

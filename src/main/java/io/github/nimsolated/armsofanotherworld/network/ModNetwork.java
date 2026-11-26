@@ -1,6 +1,7 @@
 package io.github.nimsolated.armsofanotherworld.network;
 
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
+import io.github.nimsolated.armsofanotherworld.hud.ComboHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
@@ -28,6 +29,7 @@ public final class ModNetwork {
                     }
                 })
                 .playToClient(HudStatePayload.TYPE, HudStatePayload.CODEC, (payload, context) -> HudStore.set(payload.state()))
+                .playToClient(ComboStatePayload.TYPE, ComboStatePayload.CODEC, (payload, context) -> ComboHudStore.set(payload.hitNumber(), payload.endsAt()))
                 .playToClient(DeepWoundsStacksPayload.TYPE, DeepWoundsStacksPayload.CODEC, (payload, context) -> DeepWoundsHudStore.record(
                         payload.targetId(), payload.stacks(), payload.max(), payload.expiresAt(), context.player().level().getGameTime()));
     }

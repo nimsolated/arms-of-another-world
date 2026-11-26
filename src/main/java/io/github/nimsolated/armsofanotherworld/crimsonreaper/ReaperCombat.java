@@ -5,6 +5,8 @@ import io.github.nimsolated.armsofanotherworld.classes.ClassWeaponItem;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.combat.Arc;
+import io.github.nimsolated.armsofanotherworld.framework.combat.ComboTracker;
+import io.github.nimsolated.armsofanotherworld.hud.ComboHudSync;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
 import io.github.nimsolated.armsofanotherworld.stats.PowerSources;
 import java.util.LinkedHashSet;
@@ -74,6 +76,8 @@ public final class ReaperCombat {
         if (hit < 0) {
             return;
         }
+        ComboTracker.Timings timings = ServerConfig.reaperComboTimings();
+        ComboHudSync.send(attacker, hit + 1, now + timings.intervalTicks() + timings.windowTicks());
         strike(attacker, clicked, ServerConfig.reaperHitDamage(hit), STACKS_PER_COMBO_HIT, ServerConfig.reaperReachBlocks(),
                 ServerConfig.reaperArcDegrees(), now);
         Vec3 forward = Vec3.directionFromRotation(0, attacker.getYRot());
@@ -88,6 +92,7 @@ public final class ReaperCombat {
         double radius = ServerConfig.reaperChargedRadiusBlocks();
         // The string starts again after a reap, so the next tap is the first hit rather than a stale third one.
         attacker.getData(ReaperAttachments.COMBO).reset();
+        ComboHudSync.send(attacker, 0, 0);
         strike(attacker, null, ServerConfig.reaperChargedDamage(), STACKS_PER_CHARGED_ATTACK, radius, FULL_CIRCLE_DEGREES, now);
 
         ServerLevel level = attacker.serverLevel();

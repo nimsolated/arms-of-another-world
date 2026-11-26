@@ -16,7 +16,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class CrimsonPactCast {
 
     private static final long TICKS_PER_SECOND = 20;
-    private static final ResourceLocation MODIFIER_ID = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "crimson_pact");
+    /** The id of the attribute modifier that carries the power, so the HUD can read how much it gives. */
+    public static final ResourceLocation MODIFIER_ID = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "crimson_pact");
 
     private CrimsonPactCast() {
     }
