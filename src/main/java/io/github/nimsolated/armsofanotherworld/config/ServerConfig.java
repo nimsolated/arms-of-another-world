@@ -42,6 +42,10 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue SIPHON_CAST_RANGE_BLOCKS;
     private static final ModConfigSpec.DoubleValue SIPHON_BREAK_DISTANCE_BLOCKS;
     private static final ModConfigSpec.DoubleValue SIPHON_COOLDOWN_SECONDS;
+    private static final ModConfigSpec.DoubleValue PACT_HEALTH_SHARE;
+    private static final ModConfigSpec.DoubleValue PACT_POWER_PER_HEALTH_LOST;
+    private static final ModConfigSpec.DoubleValue PACT_DURATION_SECONDS;
+    private static final ModConfigSpec.DoubleValue PACT_COOLDOWN_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_BASE_POWER;
     private static final ModConfigSpec.DoubleValue REAPER_POWER_PER_LEVEL;
 
@@ -100,6 +104,14 @@ public final class ServerConfig {
                 .defineInRange("bloodSiphonBreakDistanceBlocks", 18.0, 2.0, 128.0);
         SIPHON_COOLDOWN_SECONDS = builder.comment("Seconds before Blood Siphon can be cast again.")
                 .defineInRange("bloodSiphonCooldownSeconds", 16.0, 1.0, 600.0);
+        PACT_HEALTH_SHARE = builder.comment("The share of current health Crimson Pact takes as Pure Damage.")
+                .defineInRange("crimsonPactHealthShare", 0.25, 0.01, 0.9);
+        PACT_POWER_PER_HEALTH_LOST = builder.comment("Otherworldly Power Crimson Pact gives for each health point it took.")
+                .defineInRange("crimsonPactPowerPerHealthLost", 3.0, 0.0, 10.0);
+        PACT_DURATION_SECONDS = builder.comment("Seconds the power from Crimson Pact lasts.")
+                .defineInRange("crimsonPactDurationSeconds", 9.0, 1.0, 60.0);
+        PACT_COOLDOWN_SECONDS = builder.comment("Seconds before Crimson Pact can be cast again.")
+                .defineInRange("crimsonPactCooldownSeconds", 26.0, 1.0, 600.0);
         REAPER_BASE_POWER = builder.comment("Otherworldly Power the Crimson Reaper has while its class is active.")
                 .defineInRange("basePower", 10.0, 0.0, 10_000.0);
         REAPER_POWER_PER_LEVEL = builder.comment("Otherworldly Power the Crimson Reaper gains for each mastery level.")
@@ -166,6 +178,22 @@ public final class ServerConfig {
 
     public static long bloodSiphonCooldownTicks() {
         return Math.round(SIPHON_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND);
+    }
+
+    public static double crimsonPactHealthShare() {
+        return PACT_HEALTH_SHARE.get();
+    }
+
+    public static double crimsonPactPowerPerHealthLost() {
+        return PACT_POWER_PER_HEALTH_LOST.get();
+    }
+
+    public static long crimsonPactDurationTicks() {
+        return Math.round(PACT_DURATION_SECONDS.get() * TICKS_PER_SECOND);
+    }
+
+    public static long crimsonPactCooldownTicks() {
+        return Math.round(PACT_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND);
     }
 
     public static double reaperChargedDamage() {
