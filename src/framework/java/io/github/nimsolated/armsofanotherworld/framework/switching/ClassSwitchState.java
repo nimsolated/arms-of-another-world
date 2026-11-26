@@ -7,12 +7,8 @@ import java.util.Objects;
  * the game: the caller says every tick which class the main hand holds (or {@code null}) and what time it is, and the
  * phase says whether that class can be used.
  *
- * <ul>
- *   <li>Holding a class starts <b>attunement</b>, and abilities stay locked until it ends.</li>
- *   <li>Entering or leaving a class starts the <b>swap lock</b>. A class weapon selected while the lock runs is
- *       <b>inert</b> until the lock ends, and then it begins attunement.</li>
- *   <li>Leaving an inert weapon never counts as leaving a class, so it changes nothing about the lock.</li>
- * </ul>
+ * <p>Selecting a class weapon always starts <b>attunement</b>, whatever was held before, and abilities stay locked until
+ * it ends. Selecting anything else is neutral.
  *
  * @param <K> the key a class is known by
  */
@@ -24,16 +20,14 @@ public final class ClassSwitchState<K> {
         /** A class weapon is held and is being attuned to. */
         ATTUNING,
         /** The held class can be used. */
-        ACTIVE,
-        /** A class weapon is held but the swap lock has not ended. */
-        INERT
+        ACTIVE
     }
 
-    /** Both are in ticks, and 0 turns that delay off. */
-    public record Timings(long attunementTicks, long swapLockTicks) {
+    /** In ticks, and 0 turns the delay off. */
+    public record Timings(long attunementTicks) {
         public Timings {
-            if (attunementTicks < 0 || swapLockTicks < 0) {
-                throw new IllegalArgumentException("timings cannot be negative: " + attunementTicks + ", " + swapLockTicks);
+            if (attunementTicks < 0) {
+                throw new IllegalArgumentException("attunement cannot be negative: " + attunementTicks);
             }
         }
     }
@@ -41,7 +35,6 @@ public final class ClassSwitchState<K> {
     private K held;
     private Phase phase = Phase.NEUTRAL;
     private long attunementEndsAt;
-    private long lockEndsAt;
     private long lastNow = Long.MIN_VALUE;
 
     /**
@@ -56,36 +49,18 @@ public final class ClassSwitchState<K> {
         lastNow = time;
 
         if (!Objects.equals(heldClass, held)) {
-            select(heldClass, time, timings);
-        }
-        if (phase == Phase.INERT && time >= lockEndsAt) {
-            startAttunement(time, timings);
+            held = heldClass;
+            if (heldClass == null) {
+                phase = Phase.NEUTRAL;
+            } else {
+                phase = Phase.ATTUNING;
+                attunementEndsAt = time + timings.attunementTicks();
+            }
         }
         if (phase == Phase.ATTUNING && time >= attunementEndsAt) {
             phase = Phase.ACTIVE;
         }
         return phase;
-    }
-
-    private void select(K newHeld, long now, Timings timings) {
-        boolean leavesAClass = phase == Phase.ATTUNING || phase == Phase.ACTIVE;
-        held = newHeld;
-        if (leavesAClass) {
-            lockEndsAt = now + timings.swapLockTicks();
-        }
-        if (newHeld == null) {
-            phase = Phase.NEUTRAL;
-        } else if (now < lockEndsAt) {
-            phase = Phase.INERT;
-        } else {
-            startAttunement(now, timings);
-        }
-    }
-
-    private void startAttunement(long now, Timings timings) {
-        phase = Phase.ATTUNING;
-        attunementEndsAt = now + timings.attunementTicks();
-        lockEndsAt = now + timings.swapLockTicks();
     }
 
     public Phase phase() {
@@ -102,22 +77,17 @@ public final class ClassSwitchState<K> {
         return phase == Phase.ACTIVE ? held : null;
     }
 
-    /** Ticks until attunement ends (while attuning) or until the lock ends (while inert); 0 in any other phase. */
+    /** Ticks until attunement ends while attuning; 0 in any other phase. */
     public long ticksRemaining(long now) {
         long time = Math.max(now, lastNow);
-        return switch (phase) {
-            case ATTUNING -> Math.max(0, attunementEndsAt - time);
-            case INERT -> Math.max(0, lockEndsAt - time);
-            case NEUTRAL, ACTIVE -> 0;
-        };
+        return phase == Phase.ATTUNING ? Math.max(0, attunementEndsAt - time) : 0;
     }
 
-    /** A death or a logout clears the class and both timers. */
+    /** A death or a logout clears the class and the timer. */
     public void reset() {
         held = null;
         phase = Phase.NEUTRAL;
         attunementEndsAt = 0;
-        lockEndsAt = 0;
         lastNow = Long.MIN_VALUE;
     }
 }

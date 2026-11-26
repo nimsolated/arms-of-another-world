@@ -174,7 +174,7 @@ public final class CrimsonPactGameTests {
 
         ServerPlayer attuning = GameTestSupport.fakePlayer(helper);
         attuning.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
-        ClassSwitching.update(attuning, 0, new Timings(60, 100));
+        ClassSwitching.update(attuning, 0, new Timings(60));
         ReaperAbilities.cast(attuning, 2, 0);
         helper.assertTrue(cooldownLeft(attuning, 0) == 0 && !attuning.hasData(ReaperAttachments.PACT_BUFF), "a class that is still attuning");
         helper.succeed();

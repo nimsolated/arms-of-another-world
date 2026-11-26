@@ -48,7 +48,7 @@ public final class XpEventsGameTests {
 
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation REAPER = ModClasses.CRIMSON_REAPER;
-    private static final Timings TIMINGS = new Timings(60, 100);
+    private static final Timings TIMINGS = new Timings(60);
     private static final double TOLERANCE = 1e-9;
 
     private XpEventsGameTests() {
@@ -117,14 +117,14 @@ public final class XpEventsGameTests {
         hurt(spawn(helper, EntityType.CREEPER), hitBy(helper, attuning), 8);
         expectXp(helper, attuning, 0, "a player still attuning");
 
-        ServerPlayer inert = activePlayer(helper);
-        inert.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        ClassSwitching.update(inert, 70, TIMINGS);
-        inert.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
-        ClassSwitching.update(inert, 80, TIMINGS);
-        helper.assertTrue(ClassSwitching.activeClass(inert) == null, "the player should be inert");
-        hurt(spawn(helper, EntityType.CREEPER), hitBy(helper, inert), 8);
-        expectXp(helper, inert, 0, "a player whose class is locked");
+        ServerPlayer reselected = activePlayer(helper);
+        reselected.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        ClassSwitching.update(reselected, 70, TIMINGS);
+        reselected.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
+        ClassSwitching.update(reselected, 80, TIMINGS);
+        helper.assertTrue(ClassSwitching.activeClass(reselected) == null, "the player should be attuning again");
+        hurt(spawn(helper, EntityType.CREEPER), hitBy(helper, reselected), 8);
+        expectXp(helper, reselected, 0, "a player who just selected the class again");
         helper.succeed();
     }
 

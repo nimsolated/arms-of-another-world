@@ -68,7 +68,7 @@ public final class HudStateGameTests {
     public static void anAttuningPlayersStateKeepsTheSameEndTickWhileItCountsDown(GameTestHelper helper) {
         ServerPlayer player = GameTestSupport.fakePlayer(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
-        ClassSwitching.update(player, 0, new Timings(60, 100));
+        ClassSwitching.update(player, 0, new Timings(60));
 
         HudState early = HudStateBuilder.of(player, 10);
         HudState late = HudStateBuilder.of(player, 40);
@@ -81,17 +81,17 @@ public final class HudStateGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void aSwapLockedPlayersStateCarriesTheLockAndAPlayerWithNoClassHasNoState(GameTestHelper helper) {
+    public static void aPlayerWhoSwitchesClassAttunesAtOnceAndAPlayerWithNoClassHasNoState(GameTestHelper helper) {
         ServerPlayer player = GameTestSupport.activeReaper(helper);
         ResourceLocation other = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "another_class");
-        Timings timings = new Timings(60, 100);
+        Timings timings = new Timings(60);
         player.getData(ClassAttachments.CLASS_STATE).update(other, 61, timings);
 
-        HudState locked = HudStateBuilder.of(player, 62);
+        HudState switched = HudStateBuilder.of(player, 62);
 
-        helper.assertValueEqual(locked.phase(), Phase.INERT, "the new class is inert while the lock lasts");
-        helper.assertTrue(locked.phaseEndsAt() > 62, "and the lock ends in the future");
-        helper.assertValueEqual(locked.phaseTotalTicks(), ServerConfig.classSwitchTimings().swapLockTicks(), "and lasts the configured time");
+        helper.assertValueEqual(switched.phase(), Phase.ATTUNING, "the new class attunes at once, with no lock before it");
+        helper.assertValueEqual(switched.phaseEndsAt(), 121L, "attunement ends 60 ticks after the switch at tick 61");
+        helper.assertValueEqual(switched.phaseTotalTicks(), ServerConfig.classSwitchTimings().attunementTicks(), "and lasts the configured time");
 
         ServerPlayer nobody = GameTestSupport.fakePlayer(helper);
         helper.assertTrue(HudStateBuilder.of(nobody, 0) == null, "a player who never held a class weapon has no state");

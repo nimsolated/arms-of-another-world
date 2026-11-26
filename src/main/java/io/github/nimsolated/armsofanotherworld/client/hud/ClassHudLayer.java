@@ -52,7 +52,6 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
     private static final int BOTTOM_MARGIN = 2;
     /** Room kept free at the right edge of the screen. */
     private static final int RIGHT_MARGIN = 2;
-    private static final int TICKS_PER_SECOND = 20;
     /** Every icon is this many pixels square, and is drawn at that size. */
     private static final int ICON_SIZE = 32;
     private static final int TIMER_STRIP_HEIGHT = 10;
@@ -62,11 +61,9 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
     private static final float MIN_TEXT_SCALE = 0.5f;
     private static final float COOLDOWN_BRIGHTNESS = 0.4f;
     private static final float LOCKED_BRIGHTNESS = 0.3f;
-    private static final float INERT_BRIGHTNESS = 0.5f;
     private static final float NO_STACKS_BRIGHTNESS = 0.45f;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int LIGHT_GRAY = 0xFFCCCCCC;
-    private static final int GRAY = 0xFF888888;
     private static final int GOLD = 0xFFFFD54A;
     private static final int DARK_GOLD = 0xFF8A6A1F;
     private static final int SWEEP_ALPHA = 110;
@@ -106,7 +103,6 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         }
 
         long now = minecraft.level.getGameTime();
-        boolean inert = state.phase() == Phase.INERT;
         Font font = minecraft.font;
 
         int originX = graphics.guiWidth() / 2 + 91 + GAP_FROM_HOTBAR;
@@ -128,10 +124,10 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
             HudState.AbilityCooldown cooldown = state.cooldowns().get(slot.id());
             long remaining = cooldown == null ? 0 : cooldown.readyAt() - now;
 
-            drawSlot(graphics, font, slot, slotRect, cooldown, remaining, locked, inert, stacks);
+            drawSlot(graphics, font, slot, slotRect, cooldown, remaining, locked, stacks);
 
             String label;
-            int labelColor = inert ? GRAY : WHITE;
+            int labelColor = WHITE;
             if (slot.kind() == ClassHudSlots.Kind.PASSIVE) {
                 label = Component.translatable("hud.armsofanotherworld.passive").getString();
             } else if (locked) {
@@ -143,7 +139,7 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
             drawFitted(graphics, font, label, labelRect.x() + labelRect.width() / 2f, labelRect.y(), labelRect.width(), labelColor, labelRect.height());
 
             if (ultimate) {
-                playSoundWhenItBecomesReady(!locked && !inert && remaining <= 0);
+                playSoundWhenItBecomesReady(!locked && remaining <= 0);
             }
         }
 
@@ -155,12 +151,8 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
             graphics.fill(status.x() - 1, status.y() + BAR_TOP_IN_STATUS - 1, status.right() + 1, status.y() + BAR_TOP_IN_STATUS + BAR_HEIGHT + 1, 0xCC000000);
             graphics.fill(status.x(), status.y() + BAR_TOP_IN_STATUS, status.x() + (int) (status.width() * progress),
                     status.y() + BAR_TOP_IN_STATUS + BAR_HEIGHT, GOLD);
-        } else if (inert) {
-            long seconds = Math.max(0, (state.phaseEndsAt() - now + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND);
-            drawFitted(graphics, font, Component.translatable("hud.armsofanotherworld.swap_locked", seconds).getString(),
-                    status.x() + status.width() / 2f, status.y() + BAR_TOP_IN_STATUS, status.width(), GRAY, 0);
         } else {
-            // No ability can be used while attuning or swap-locked, so this row is free for these two the rest of the time.
+            // No ability can be used while attuning, so this row is free for these two the rest of the time.
             List<Rect> halves = LAYOUT.statusHalves(HudLayout.STATUS_HALVES_GAP);
             drawCombo(graphics, font, halves.get(0), now);
             drawPact(graphics, font, halves.get(1), state, now);
@@ -222,7 +214,7 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
     }
 
     private void drawSlot(GuiGraphics graphics, Font font, ClassHudSlots.Slot slot, Rect slotRect, HudState.AbilityCooldown cooldown,
-            long remaining, boolean locked, boolean inert, Optional<StackDisplay.Entry> stacks) {
+            long remaining, boolean locked, Optional<StackDisplay.Entry> stacks) {
         boolean passive = slot.kind() == ClassHudSlots.Kind.PASSIVE;
         boolean ultimate = slot.kind() == ClassHudSlots.Kind.ULTIMATE;
         // The icon has its own frame, and a slot that is larger than the icon keeps it in the middle.
@@ -238,8 +230,8 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
             graphics.fill(iconX - 1, iconY - 1, iconX + ICON_SIZE + 1, iconY + ICON_SIZE + 1, 0xCC000000);
         }
 
-        // A dark icon says "not usable now": cooling down, locked, swap-locked, or a passive with nothing to show.
-        float brightness = locked ? LOCKED_BRIGHTNESS : inert ? INERT_BRIGHTNESS
+        // A dark icon says "not usable now": cooling down, locked, or a passive with nothing to show.
+        float brightness = locked ? LOCKED_BRIGHTNESS
                 : passive ? (stacks.isPresent() ? 1.0f : NO_STACKS_BRIGHTNESS) : coolingDown ? COOLDOWN_BRIGHTNESS : 1.0f;
         graphics.setColor(brightness, brightness, brightness, 1.0f);
         graphics.blit(slot.icon(), iconX, iconY, 0.0f, 0.0f, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
@@ -256,7 +248,7 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         if (ultimate) {
             if (locked) {
                 drawPadlock(graphics, iconX + ICON_SIZE / 2, iconY + ICON_SIZE / 2);
-            } else if (!inert && !coolingDown) {
+            } else if (!coolingDown) {
                 float pulse = 0.5f + 0.5f * (float) Math.sin(Util.getMillis() / 200.0);
                 int alpha = (int) (80 + 175 * pulse);
                 drawBorder(graphics, slotRect, (alpha << 24) | (GOLD & 0xFFFFFF));

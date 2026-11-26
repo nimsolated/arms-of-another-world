@@ -37,10 +37,9 @@ public final class HudStateBuilder {
         Phase phase = classState.phase();
         long phaseEndsAt = 0;
         long phaseTotalTicks = 0;
-        if (phase == Phase.ATTUNING || phase == Phase.INERT) {
+        if (phase == Phase.ATTUNING) {
             phaseEndsAt = now + classState.ticksRemaining(now);
-            ClassSwitchState.Timings timings = ServerConfig.classSwitchTimings();
-            phaseTotalTicks = phase == Phase.ATTUNING ? timings.attunementTicks() : timings.swapLockTicks();
+            phaseTotalTicks = ServerConfig.classSwitchTimings().attunementTicks();
         }
 
         Map<ResourceLocation, HudState.AbilityCooldown> cooldowns = new HashMap<>();
