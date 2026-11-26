@@ -29,11 +29,6 @@ class ScytheAnimationsTest {
     }
 
     @Test
-    void theFileNameOfAnAnimationIsItsTriggerUnderTheModelsName() {
-        assertEquals("animation.crimson_reaper_scythe.reap", ScytheAnimations.animationName(ScytheAnimations.REAP));
-    }
-
-    @Test
     void onlyTheChargeStaysRaisedUntilAnotherAnimationStarts() {
         for (String trigger : ScytheAnimations.ALL) {
             assertEquals(ScytheAnimations.CHARGE.equals(trigger), ScytheAnimations.holdsLastPose(trigger), trigger);

@@ -1,0 +1,84 @@
+package io.github.nimsolated.armsofanotherworld.crimsonreaper;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * How the scythe moves in each of its animations, as a few numbers that both the arms (third person) and the whole hold (first
+ * person) are built from. Every animation starts and ends at the ready stance, which is all zeros, and is made of keyframes
+ * eased in and out. Nothing here touches the game.
+ *
+ * <p>Yaw is a sweep toward the player's left when positive and toward the right when negative; pitch lowers the scythe in
+ * front of the player when positive and raises it when negative; roll twists it; lunge pushes it forward, in blocks.
+ */
+public final class ScytheSwing {
+
+    /** The numbers of one moment of one animation. Angles are in degrees. */
+    public record Params(double yawDegrees, double pitchDegrees, double rollDegrees, double lungeBlocks) {
+    }
+
+    private record Key(double seconds, Params params) {
+    }
+
+    /** The ready stance: the scythe held across the body, not moving. */
+    public static final Params REST = new Params(0, 0, 0, 0);
+
+    private static Key key(double seconds, double yaw, double pitch, double roll, double lunge) {
+        return new Key(seconds, new Params(yaw, pitch, roll, lunge));
+    }
+
+    private static final Key START = new Key(0, REST);
+
+    // Hit 1 winds up to the right and sweeps across to the left. Hit 2 is its mirror. Hit 3 comes down from overhead.
+    private static final Map<String, List<Key>> TRACKS = Map.of(
+            ScytheAnimations.COMBO_1, List.of(START, key(0.10, -50, 6, -8, 0), key(0.24, 70, -4, 8, 0.12), key(0.50, 0, 0, 0, 0)),
+            ScytheAnimations.COMBO_2, List.of(START, key(0.10, 50, 6, 8, 0), key(0.24, -70, -4, -8, 0.12), key(0.50, 0, 0, 0, 0)),
+            ScytheAnimations.COMBO_3, List.of(START, key(0.18, 0, -55, 0, -0.04), key(0.30, 0, 30, 0, 0.20), key(0.60, 0, 0, 0, 0)),
+            // The charge draws back to the right and up, fully there by the time the charge is ready, and then holds.
+            ScytheAnimations.CHARGE, List.of(START, key(0.50, -35, -30, -12, -0.04)),
+            ScytheAnimations.REAP, List.of(START, key(0.15, -70, -8, -15, 0), key(0.50, 110, 0, 15, 0.10), key(0.85, 0, 0, 0, 0)));
+
+    private ScytheSwing() {
+    }
+
+    /** How long an animation takes to reach its last pose, which for the charge is where it stays. 0 for a name that is unknown. */
+    public static double lengthSeconds(String animation) {
+        List<Key> keys = TRACKS.get(animation);
+        return keys == null ? 0 : keys.get(keys.size() - 1).seconds();
+    }
+
+    /** Whether the animation is finished at this age: the ones that hold their last pose never are. */
+    public static boolean finished(String animation, double ageSeconds) {
+        return !ScytheAnimations.holdsLastPose(animation) && ageSeconds >= lengthSeconds(animation);
+    }
+
+    /** The numbers at this age. An unknown animation, a negative age or a finished animation gives the ready stance. */
+    public static Params at(String animation, double ageSeconds) {
+        List<Key> keys = TRACKS.get(animation);
+        if (keys == null || !(ageSeconds > 0)) {
+            return REST;
+        }
+        Key last = keys.get(keys.size() - 1);
+        if (ageSeconds >= last.seconds()) {
+            return last.params();
+        }
+        for (int index = 1; index < keys.size(); index++) {
+            Key to = keys.get(index);
+            if (ageSeconds <= to.seconds()) {
+                Key from = keys.get(index - 1);
+                double share = (ageSeconds - from.seconds()) / (to.seconds() - from.seconds());
+                double eased = share * share * (3 - 2 * share);
+                return new Params(
+                        lerp(from.params().yawDegrees(), to.params().yawDegrees(), eased),
+                        lerp(from.params().pitchDegrees(), to.params().pitchDegrees(), eased),
+                        lerp(from.params().rollDegrees(), to.params().rollDegrees(), eased),
+                        lerp(from.params().lungeBlocks(), to.params().lungeBlocks(), eased));
+            }
+        }
+        return last.params();
+    }
+
+    private static double lerp(double from, double to, double share) {
+        return from + (to - from) * share;
+    }
+}

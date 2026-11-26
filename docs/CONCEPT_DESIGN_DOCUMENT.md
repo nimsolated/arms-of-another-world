@@ -74,7 +74,7 @@ and blocks.
   the passive builds. The model ships with its own swing animation for each hit of the combo, a charge pose and a reap
   spin, its own swing and reap sounds and crimson blood particles. The swing and reap sounds and the blood sweep particle
   are in the game (generated sounds and pixel art that can be replaced by final ones). The model is built in code as cubes
-  and has a first version of each animation, both still to be refined in Blockbench.
+  and is held in two hands, with a first version of each swing motion, both still to be refined.
 
 ## 7. Narrative premise and worlds
 

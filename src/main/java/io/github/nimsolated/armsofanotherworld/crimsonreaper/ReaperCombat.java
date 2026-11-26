@@ -15,7 +15,6 @@ import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -77,7 +76,7 @@ public final class ReaperCombat {
         ComboHudSync.send(attacker, hit + 1, now + timings.intervalTicks() + timings.windowTicks());
         strike(attacker, clicked, ServerConfig.reaperHitDamage(hit), STACKS_PER_COMBO_HIT, ServerConfig.reaperReachBlocks(),
                 ServerConfig.reaperArcDegrees(), now);
-        ScytheAnimationSync.play(attacker, ScytheAnimations.forComboHit(hit));
+        ScytheSwingSync.play(attacker, ScytheAnimations.forComboHit(hit));
         ServerLevel level = attacker.serverLevel();
         level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), ModSounds.REAPER_SWING.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         level.sendParticles(comboSweep(attacker), attacker.getX(), attacker.getY(0.5), attacker.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
@@ -101,7 +100,7 @@ public final class ReaperCombat {
         ComboHudSync.send(attacker, 0, 0);
         strike(attacker, null, ServerConfig.reaperChargedDamage(), STACKS_PER_CHARGED_ATTACK, radius, FULL_CIRCLE_DEGREES, now);
 
-        ScytheAnimationSync.play(attacker, ScytheAnimations.REAP);
+        ScytheSwingSync.play(attacker, ScytheAnimations.REAP);
         ServerLevel level = attacker.serverLevel();
         level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), ModSounds.REAPER_REAP.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         level.sendParticles(reapSweep(attacker), attacker.getX(), attacker.getY(0.5), attacker.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
@@ -110,8 +109,6 @@ public final class ReaperCombat {
     private static void strike(ServerPlayer attacker, @Nullable Entity clicked, double damage, int stacks, double reach,
             double arcDegrees, long now) {
         ServerLevel level = attacker.serverLevel();
-        // The arm swing comes from the server, because the client cancels its own to leave the timing to the server.
-        attacker.swing(InteractionHand.MAIN_HAND, true);
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.WEAPON_DAMAGE, attacker);
         double opSnapshot = PowerSources.of(attacker, ModClasses.CRIMSON_REAPER);
 

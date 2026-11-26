@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "ARMSOFANOTHERWORLD_SCYTHE",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "io/github/nimsolated/armsofanotherworld/client/ScytheArmPose",
+        "field": "PROXY"
+      }
+    }
+  ]
+}

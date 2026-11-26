@@ -17,13 +17,12 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The scythe's model is found by file name, and a missing or wrong file shows as nothing or a purple and black cube, with only a
- * line in the log. These tests read the same files the game does and tie them to the names in the code.
+ * line in the log. These tests read the same files the game does.
  */
 class ScytheModelFilesTest {
 
     private static final String ASSETS = "/assets/armsofanotherworld/";
     private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-    private static final String ANIMATION_PREFIX = "animation.crimson_reaper_scythe.";
 
     private static byte[] readBytes(String path) throws IOException {
         try (InputStream stream = ScytheModelFilesTest.class.getResourceAsStream(ASSETS + path)) {
@@ -40,38 +39,6 @@ class ScytheModelFilesTest {
         Matcher matcher = Pattern.compile("\"" + key + "\"\\s*:\\s*(\\d+)").matcher(json);
         assertTrue(matcher.find(), key + " is missing");
         return Integer.parseInt(matcher.group(1));
-    }
-
-    @Test
-    void theAnimationFileHasExactlyTheAnimationsTheCodeTriggers() throws IOException {
-        String animations = read("animations/item/crimson_reaper_scythe.animation.json");
-
-        Matcher names = Pattern.compile("\"(animation\\.[a-z0-9_.]+)\"\\s*:").matcher(animations);
-        int found = 0;
-        while (names.find()) {
-            found++;
-            String trigger = names.group(1).substring(ANIMATION_PREFIX.length());
-            assertTrue(names.group(1).startsWith(ANIMATION_PREFIX) && ScytheAnimations.ALL.contains(trigger), names.group(1) + " is not one the code plays");
-        }
-        assertEquals(ScytheAnimations.ALL.size(), found, "every trigger needs an animation, and no animation may be left over");
-        for (String trigger : ScytheAnimations.ALL) {
-            assertTrue(animations.contains("\"" + ScytheAnimations.animationName(trigger) + "\""), trigger + " has no animation");
-        }
-    }
-
-    @Test
-    void everyAnimationHasALengthAndMovesTheScytheBone() throws IOException {
-        String animations = read("animations/item/crimson_reaper_scythe.animation.json");
-
-        Matcher lengths = Pattern.compile("\"animation_length\"\\s*:\\s*([0-9.]+)").matcher(animations);
-        int counted = 0;
-        while (lengths.find()) {
-            counted++;
-            assertTrue(Double.parseDouble(lengths.group(1)) > 0, "an animation with no length never plays");
-        }
-        assertEquals(ScytheAnimations.ALL.size(), counted);
-        assertEquals(ScytheAnimations.ALL.size(), animations.split("\"scythe\"", -1).length - 1, "each animation moves the scythe bone");
-        assertTrue(animations.contains("\"rotation\""), "there is something to see");
     }
 
     @Test

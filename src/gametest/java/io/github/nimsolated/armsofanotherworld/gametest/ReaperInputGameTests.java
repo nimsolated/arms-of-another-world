@@ -84,8 +84,8 @@ public final class ReaperInputGameTests {
         ServerPlayer attacker = attackerFacingSouth(helper);
         Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
 
-        hold(attacker, 0, 12);
-        expectLost(helper, target, 0, "released after 12 ticks");
+        hold(attacker, 0, 7);
+        expectLost(helper, target, 0, "released after 7 ticks, between a tap and a charge");
 
         ReaperInput.onAction(attacker, Action.PRESS, 100);
         ReaperInput.onAction(attacker, Action.CANCEL, 110);

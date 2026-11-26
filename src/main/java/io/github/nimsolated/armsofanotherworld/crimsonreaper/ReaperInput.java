@@ -30,17 +30,17 @@ public final class ReaperInput {
         switch (action) {
             case PRESS -> {
                 hold.press(now);
-                ScytheAnimationSync.play(player, ScytheAnimations.CHARGE);
+                ScytheSwingSync.play(player, ScytheAnimations.CHARGE);
             }
             case CANCEL -> {
                 hold.cancel();
-                ScytheAnimationSync.stop(player, ScytheAnimations.CHARGE);
+                ScytheSwingSync.stop(player);
             }
             case RELEASE -> {
                 switch (hold.release(now, ServerConfig.reaperHoldTimings())) {
                     case TAP -> ReaperCombat.comboHit(player, ReaperCombat.pickTarget(player), now);
                     case CHARGED -> ReaperCombat.reap(player, now);
-                    case NONE -> ScytheAnimationSync.stop(player, ScytheAnimations.CHARGE);
+                    case NONE -> ScytheSwingSync.stop(player);
                 }
             }
         }
