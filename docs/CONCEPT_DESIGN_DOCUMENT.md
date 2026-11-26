@@ -216,6 +216,7 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 | Ability cost | Cooldowns only | [Scope](GAME_DESIGN_DOCUMENT.md#mvp-scope) |
 | Damage model | Weapon, ability and resistance-ignoring damage, with their resistances | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
 | Vanilla defences | Armor, enchantments, the Resistance effect, shields and the hurt cooldown do not apply to the mod's damage. Absorption applies to all of it except the resistance-ignoring type | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
+| Knockback | Weapon Damage always knocks back unless the class kit says otherwise, Otherworldly Damage never does unless the ability says so | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
 | Basic attack and charged attack | Custom combo on attack, charged on hold, weapons never mine | [4](GAME_DESIGN_DOCUMENT.md#4-lmb-combo-and-charged-attack) |
 | Class change rule | Delay and lock together, cooldowns keep running | [3](GAME_DESIGN_DOCUMENT.md#3-class-switching) |
 | Mastery model | Per player per class, choices plus scaling, ultimate unlock, free respec with a cooldown | [10](GAME_DESIGN_DOCUMENT.md#10-mastery) |

@@ -49,6 +49,12 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
 - **Otherworldly Damage** is the damage of abilities. All of the Reaper's abilities and Deep Wounds use it.
 - **Pure Damage** ignores all resistances, absorption hearts and shields, and deals its full amount.
 - **Weapon Resistance (WR)** and **Otherworldly Resistance (OR)** reduce their damage type.
+- **Knockback (D, decided by the owner):** Weapon Damage always knocks its target back, away from the attacker, unless a
+  class kit says otherwise. Otherworldly Damage never knocks back, unless the ability says so. Pure Damage has no rule
+  of its own, and Crimson Pact's self-damage has no causing entity, so it pushes nobody. In the game this is the vanilla
+  tag `minecraft:no_knockback`, which holds Otherworldly Damage and not Weapon Damage. An ability that wants knockback
+  applies it explicitly after its hit, and a kit that wants Weapon Damage without knockback gives that attack a damage
+  type of its own in the tag. Neither exists yet. A target's own knockback resistance still applies.
 - **Vanilla armor, armor toughness and Protection enchantments do not reduce** Weapon, Otherworldly or Pure Damage.
   Vanilla damage (fall, fire, plain mob hits) still uses them.
 - **OP snapshot:** every effect that depends on OP stores the OP value at the moment it was applied and ignores later
@@ -741,4 +747,4 @@ The following numbers are asserted in unit tests and must change together with t
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
 `DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests` and `HudStateGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests` and `DamageKnockbackGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
