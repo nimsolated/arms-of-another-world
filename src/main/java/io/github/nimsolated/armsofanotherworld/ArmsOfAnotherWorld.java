@@ -9,6 +9,8 @@ import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWounds;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperCombat;
+import io.github.nimsolated.armsofanotherworld.hud.HudAttachments;
+import io.github.nimsolated.armsofanotherworld.hud.HudSync;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryCommand;
 import io.github.nimsolated.armsofanotherworld.mastery.ModAttachments;
 import io.github.nimsolated.armsofanotherworld.mastery.XpAttachments;
@@ -35,6 +37,7 @@ public final class ArmsOfAnotherWorld {
         ClassAttachments.REGISTER.register(modEventBus);
         XpAttachments.REGISTER.register(modEventBus);
         ReaperAttachments.REGISTER.register(modEventBus);
+        HudAttachments.REGISTER.register(modEventBus);
         ModEntities.REGISTER.register(modEventBus);
         ModItems.REGISTER.register(modEventBus);
         ModCreativeTabs.REGISTER.register(modEventBus);
@@ -49,6 +52,7 @@ public final class ArmsOfAnotherWorld {
         NeoForge.EVENT_BUS.addListener(ReaperCombat::onAttackEntity);
         NeoForge.EVENT_BUS.addListener(DeepWounds::onEntityTick);
         NeoForge.EVENT_BUS.addListener(BloodSiphonCast::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(HudSync::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(CrimsonPactCast::onPlayerTick);
         // Mastery pacing and the class timings are server decisions, so the config is per world and synced to clients.
         modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);

@@ -10,6 +10,7 @@ public final class ClientConfig {
     private static final int TICKS_PER_SECOND = 20;
 
     private static final ModConfigSpec.DoubleValue SHIFT_TAP_THRESHOLD_SECONDS;
+    private static final ModConfigSpec.DoubleValue HUD_SCALE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -20,10 +21,19 @@ public final class ClientConfig {
                 .defineInRange("shiftTapThresholdSeconds", 0.25, 0.1, 1.0);
         builder.pop();
 
+        builder.push("hud");
+        HUD_SCALE = builder.comment("How big the class HUD is drawn, as a multiple of its normal size.")
+                .defineInRange("scale", 1.0, 0.5, 2.0);
+        builder.pop();
+
         SPEC = builder.build();
     }
 
     private ClientConfig() {
+    }
+
+    public static float hudScale() {
+        return HUD_SCALE.get().floatValue();
     }
 
     /** At least one tick, so a tap can always be told from a hold. */
