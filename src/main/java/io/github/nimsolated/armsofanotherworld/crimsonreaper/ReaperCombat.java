@@ -12,7 +12,6 @@ import io.github.nimsolated.armsofanotherworld.stats.PowerSources;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import javax.annotation.Nullable;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -83,7 +82,7 @@ public final class ReaperCombat {
         Vec3 forward = Vec3.directionFromRotation(0, attacker.getYRot());
         ServerLevel level = attacker.serverLevel();
         level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 1.0f);
-        level.sendParticles(ParticleTypes.SWEEP_ATTACK, attacker.getX() + forward.x * 1.5, attacker.getY(0.5),
+        level.sendParticles(ModParticles.BLOOD_SWEEP.get(), attacker.getX() + forward.x * 1.5, attacker.getY(0.5),
                 attacker.getZ() + forward.z * 1.5, 1, 0.0, 0.0, 0.0, 0.0);
     }
 
@@ -99,7 +98,7 @@ public final class ReaperCombat {
         level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 0.7f);
         for (int index = 0; index < REAP_PARTICLES; index++) {
             double angle = index * (2 * Math.PI / REAP_PARTICLES);
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, attacker.getX() + Math.cos(angle) * radius * 0.6, attacker.getY(0.5),
+            level.sendParticles(ModParticles.BLOOD_SWEEP.get(), attacker.getX() + Math.cos(angle) * radius * 0.6, attacker.getY(0.5),
                     attacker.getZ() + Math.sin(angle) * radius * 0.6, 1, 0.0, 0.0, 0.0, 0.0);
         }
     }

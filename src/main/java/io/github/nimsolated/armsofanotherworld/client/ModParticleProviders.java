@@ -1,0 +1,20 @@
+package io.github.nimsolated.armsofanotherworld.client;
+
+import io.github.nimsolated.armsofanotherworld.ModIdentity;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ModParticles;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+
+@EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
+public final class ModParticleProviders {
+
+    private ModParticleProviders() {
+    }
+
+    @SubscribeEvent
+    public static void onRegisterParticleProviders(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(ModParticles.BLOOD_SWEEP.get(), BloodSweepParticle.Provider::new);
+    }
+}
