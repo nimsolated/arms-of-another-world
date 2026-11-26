@@ -73,12 +73,13 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
     private static final int COMBO_LABEL_WIDTH = 50;
     private static final int PIP_SIZE = 8;
     private static final int PIP_GAP = 3;
+    /** The Crimson Pact effect icon is a 16 by 16 texture of its own, drawn at that size. */
     private static final int PACT_ICON_SIZE = 16;
     private static final int LEVEL_TEXT_WIDTH = 30;
     private static final int XP_BAR_HEIGHT = 4;
     private static final int XP_COLOR = 0xFFD6546C;
     private static final int UNLIT_PIP = 0xFF444444;
-    private static final ResourceLocation PACT_ICON = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "textures/gui/ability/crimson_pact.png");
+    private static final ResourceLocation PACT_ICON = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "textures/gui/effect/crimson_pact.png");
 
     /** Whether the ultimate was ready the last time it was drawn, to play a sound once when it becomes ready. */
     private static boolean ultimateWasReady;
@@ -184,14 +185,14 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         }
     }
 
-    /** The Crimson Pact's icon at half size, the power it gives and the seconds left, only while it runs. */
+    /** The Crimson Pact's own small icon, the power it gives and the seconds left, only while it runs. */
     private static void drawPact(GuiGraphics graphics, Font font, Rect area, HudState state, long now) {
         long remaining = state.pactEndsAt() - now;
         if (state.pactEndsAt() == 0 || remaining <= 0) {
             return;
         }
         int iconTop = area.y() + (area.height() - PACT_ICON_SIZE) / 2;
-        graphics.blit(PACT_ICON, area.x(), iconTop, PACT_ICON_SIZE, PACT_ICON_SIZE, 0.0f, 0.0f, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
+        graphics.blit(PACT_ICON, area.x(), iconTop, 0.0f, 0.0f, PACT_ICON_SIZE, PACT_ICON_SIZE, PACT_ICON_SIZE, PACT_ICON_SIZE);
         int textWidth = area.width() - PACT_ICON_SIZE - 3;
         drawFitted(graphics, font, Component.translatable("hud.armsofanotherworld.pact_power", state.pactPower()).getString() + "  " + CooldownText.of(remaining),
                 area.x() + PACT_ICON_SIZE + 3 + textWidth / 2f, area.y(), textWidth, GOLD, area.height());

@@ -16,16 +16,20 @@ import org.junit.jupiter.api.Test;
  */
 class AbilityIconFilesTest {
 
-    private static final String FOLDER = "/assets/armsofanotherworld/textures/gui/ability/";
+    private static final String FOLDER = "/assets/armsofanotherworld/textures/gui/";
     private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
 
-    /** The icon file of each ability and of the passive. They are 32 by 32 and drawn at that size, with their own frame. */
+    /**
+     * The icon file of each ability and of the passive, which are 32 by 32 with their own frame, and of the Crimson Pact's
+     * effect, which is 16 by 16. Each is drawn at the size it has.
+     */
     private static final Map<String, Integer> ICONS = Map.of(
-            "deep_wounds.png", 32,
-            "blood_siphon.png", 32,
-            "crimson_pact.png", 32,
-            "crimson_flower.png", 32,
-            "verdict_of_the_blood_god.png", 32);
+            "ability/deep_wounds.png", 32,
+            "ability/blood_siphon.png", 32,
+            "ability/crimson_pact.png", 32,
+            "ability/crimson_flower.png", 32,
+            "ability/verdict_of_the_blood_god.png", 32,
+            "effect/crimson_pact.png", 16);
 
     @Test
     void everyAbilityHasAPngIconOfTheSizeItIsDrawnAt() throws IOException {
