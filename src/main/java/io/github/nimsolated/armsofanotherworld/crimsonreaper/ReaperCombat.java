@@ -12,10 +12,8 @@ import io.github.nimsolated.armsofanotherworld.stats.PowerSources;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import javax.annotation.Nullable;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -36,7 +34,6 @@ public final class ReaperCombat {
     private static final double FULL_CIRCLE_DEGREES = 360.0;
     private static final int STACKS_PER_COMBO_HIT = 1;
     private static final int STACKS_PER_CHARGED_ATTACK = 2;
-    private static final int REAP_PARTICLES = 8;
 
     private ReaperCombat() {
     }
@@ -80,11 +77,19 @@ public final class ReaperCombat {
         ComboHudSync.send(attacker, hit + 1, now + timings.intervalTicks() + timings.windowTicks());
         strike(attacker, clicked, ServerConfig.reaperHitDamage(hit), STACKS_PER_COMBO_HIT, ServerConfig.reaperReachBlocks(),
                 ServerConfig.reaperArcDegrees(), now);
-        Vec3 forward = Vec3.directionFromRotation(0, attacker.getYRot());
         ServerLevel level = attacker.serverLevel();
-        level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 1.0f);
-        level.sendParticles(ParticleTypes.SWEEP_ATTACK, attacker.getX() + forward.x * 1.5, attacker.getY(0.5),
-                attacker.getZ() + forward.z * 1.5, 1, 0.0, 0.0, 0.0, 0.0);
+        level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), ModSounds.REAPER_SWING.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        level.sendParticles(comboSweep(attacker), attacker.getX(), attacker.getY(0.5), attacker.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+    }
+
+    /** The slash of a combo hit: the arc the hit covers, at the reach it has, so the picture is the hit area. */
+    public static BloodSweepOptions comboSweep(ServerPlayer attacker) {
+        return new BloodSweepOptions(attacker.getYRot(), (float) ServerConfig.reaperReachBlocks(), (float) ServerConfig.reaperArcDegrees());
+    }
+
+    /** The slash of the charged attack: a whole circle out to the charged radius. */
+    public static BloodSweepOptions reapSweep(ServerPlayer attacker) {
+        return new BloodSweepOptions(attacker.getYRot(), (float) ServerConfig.reaperChargedRadiusBlocks(), (float) FULL_CIRCLE_DEGREES);
     }
 
     /** The charged attack: a full circle around the player for more damage, with two stacks on everything it hits. */
@@ -96,12 +101,8 @@ public final class ReaperCombat {
         strike(attacker, null, ServerConfig.reaperChargedDamage(), STACKS_PER_CHARGED_ATTACK, radius, FULL_CIRCLE_DEGREES, now);
 
         ServerLevel level = attacker.serverLevel();
-        level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 0.7f);
-        for (int index = 0; index < REAP_PARTICLES; index++) {
-            double angle = index * (2 * Math.PI / REAP_PARTICLES);
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, attacker.getX() + Math.cos(angle) * radius * 0.6, attacker.getY(0.5),
-                    attacker.getZ() + Math.sin(angle) * radius * 0.6, 1, 0.0, 0.0, 0.0, 0.0);
-        }
+        level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), ModSounds.REAPER_REAP.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        level.sendParticles(reapSweep(attacker), attacker.getX(), attacker.getY(0.5), attacker.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
     }
 
     private static void strike(ServerPlayer attacker, @Nullable Entity clicked, double damage, int stacks, double reach,

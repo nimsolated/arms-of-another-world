@@ -1,0 +1,16 @@
+{
+  "reaper_swing": {
+    "subtitle": "subtitles.armsofanotherworld.reaper_swing",
+    "sounds": [
+      "armsofanotherworld:reaper_swing_1",
+      "armsofanotherworld:reaper_swing_2",
+      "armsofanotherworld:reaper_swing_3"
+    ]
+  },
+  "reaper_reap": {
+    "subtitle": "subtitles.armsofanotherworld.reaper_reap",
+    "sounds": [
+      "armsofanotherworld:reaper_reap"
+    ]
+  }
+}
