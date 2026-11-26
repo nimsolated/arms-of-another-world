@@ -193,7 +193,7 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         int iconTop = area.y() + (area.height() - PACT_ICON_SIZE) / 2;
         graphics.blit(PACT_ICON, area.x(), iconTop, PACT_ICON_SIZE, PACT_ICON_SIZE, 0.0f, 0.0f, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
         int textWidth = area.width() - PACT_ICON_SIZE - 3;
-        drawFitted(graphics, font, "+" + state.pactPower() + "  " + CooldownText.of(remaining),
+        drawFitted(graphics, font, Component.translatable("hud.armsofanotherworld.pact_power", state.pactPower()).getString() + "  " + CooldownText.of(remaining),
                 area.x() + PACT_ICON_SIZE + 3 + textWidth / 2f, area.y(), textWidth, GOLD, area.height());
     }
 

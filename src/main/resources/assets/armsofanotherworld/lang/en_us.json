@@ -17,6 +17,7 @@
   "hud.armsofanotherworld.attuning": "Attuning",
   "hud.armsofanotherworld.passive": "Passive",
   "hud.armsofanotherworld.combo": "Combo",
+  "hud.armsofanotherworld.pact_power": "+%1$s OP",
   "hud.armsofanotherworld.level": "Lv %1$s",
   "hud.armsofanotherworld.level_max": "Max",
   "hud.armsofanotherworld.swap_locked": "Locked %1$s s",
