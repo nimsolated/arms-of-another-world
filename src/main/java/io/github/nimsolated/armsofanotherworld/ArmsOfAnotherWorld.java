@@ -19,6 +19,7 @@ import io.github.nimsolated.armsofanotherworld.crimsonreaper.BloodSiphonCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonPactCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ModEntities;
 import io.github.nimsolated.armsofanotherworld.network.ModNetwork;
+import io.github.nimsolated.armsofanotherworld.stats.DamageNumberSync;
 import io.github.nimsolated.armsofanotherworld.stats.DamageStatsHandler;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import net.neoforged.bus.api.EventPriority;
@@ -44,6 +45,7 @@ public final class ArmsOfAnotherWorld {
         modEventBus.addListener(ModAttributes::addToEveryLivingEntity);
         modEventBus.addListener(ModNetwork::register);
         NeoForge.EVENT_BUS.addListener(DamageStatsHandler::onIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(DamageNumberSync::onDamage);
         NeoForge.EVENT_BUS.addListener(MasteryCommand::register);
         NeoForge.EVENT_BUS.addListener(ClassSwitching::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(XpEvents::onFinalizeSpawn);
