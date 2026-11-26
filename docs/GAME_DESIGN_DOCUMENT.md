@@ -656,7 +656,23 @@ the curve in the config recomputes levels from stored XP at load. Huge curve val
 
 ## 11. HUD
 
-Until the HUD exists, an ability on cooldown shows the seconds left on the action bar when it is cast.
+The HUD is built in two parts. **Part 1 is in the game:** the four ability slots with key labels and cooldown sweeps,
+the ultimate's lock and ready pulse, the attunement bar, the gray swap-locked state and the `hud.scale` setting. **Part 2
+is not:** the combo counter, the Deep Wounds count, the Crimson Pact timer and the XP bar with the level. An ability on
+cooldown still shows the seconds left on the action bar when it is cast, and a locked ultimate still says what it needs
+there, as a fallback.
+
+**Part 1 as built:** the server sends the client one small message with the class phase, the running cooldowns and the
+unlock level, and sends it again only when one of them changes (a relog, a respawn or a dimension change sends it
+afresh). The client draws nothing until it has a state, and nothing unless a class weapon is held. The slots start 10
+pixels to the right of the hotbar, 20 pixels wide and the ultimate 26, with the key above each slot taken from the key
+binding as it is now and shortened (RMB, LShift, E, R). The icons are placeholders, a colored square with the ability's
+initial, until the art exists. A cooldown darkens the slot with a fan that shrinks clockwise and ends at the top, with
+the seconds left in the middle (tenths under 10 s). The locked ultimate is dark with a padlock, and "Mastery 4" instead
+of its key. When the ultimate becomes ready its border pulses and a sound plays once, but not when joining a world in
+which it is already ready. The attunement bar fills above the slots, and while swap-locked the slots are gray with the
+seconds left. Only the Crimson Reaper has slots so far, and the swap-locked state cannot be seen in the game until a
+second class exists.
 
 **Rules (P for all layout values)**
 - While a class weapon is held, four slots show to the right of the hotbar: ability 1, 2, 3 and the ultimate, which
@@ -704,7 +720,7 @@ The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, ta
 damage, charged radius, charged cooldown, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
 health share, power per health lost, duration and cooldown, Crimson Flower's cast range, fuse, burst radius, damage
 share and cooldown, Verdict's unlock level, cast range, delay, power share, missing health share and cooldown, base power and power per mastery level) are in the game
-now, with the defaults and ranges of sections 1, 4, 6 and 7, and so is the client row below.
+now, with the defaults and ranges of sections 1, 4, 6, 7 and 9, and so are the two client rows below (`controls.shiftTapThresholdSeconds` and `hud.scale`).
 
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
 
@@ -719,5 +735,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests` and `VerdictGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests` and `HudStateGameTests` check the in-game behavior of sections 1, 4, 5 and 10.

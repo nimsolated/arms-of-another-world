@@ -1,6 +1,7 @@
 package io.github.nimsolated.armsofanotherworld.network;
 
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
+import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -24,6 +25,7 @@ public final class ModNetwork {
                     if (context.player() instanceof ServerPlayer player) {
                         ReaperAbilities.cast(player, payload.slot(), player.level().getGameTime());
                     }
-                });
+                })
+                .playToClient(HudStatePayload.TYPE, HudStatePayload.CODEC, (payload, context) -> HudStore.set(payload.state()));
     }
 }
