@@ -46,6 +46,11 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue PACT_POWER_PER_HEALTH_LOST;
     private static final ModConfigSpec.DoubleValue PACT_DURATION_SECONDS;
     private static final ModConfigSpec.DoubleValue PACT_COOLDOWN_SECONDS;
+    private static final ModConfigSpec.DoubleValue FLOWER_CAST_RANGE_BLOCKS;
+    private static final ModConfigSpec.DoubleValue FLOWER_FUSE_SECONDS;
+    private static final ModConfigSpec.DoubleValue FLOWER_BURST_RADIUS_BLOCKS;
+    private static final ModConfigSpec.DoubleValue FLOWER_DAMAGE_SHARE;
+    private static final ModConfigSpec.DoubleValue FLOWER_COOLDOWN_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_BASE_POWER;
     private static final ModConfigSpec.DoubleValue REAPER_POWER_PER_LEVEL;
 
@@ -112,6 +117,16 @@ public final class ServerConfig {
                 .defineInRange("crimsonPactDurationSeconds", 9.0, 1.0, 60.0);
         PACT_COOLDOWN_SECONDS = builder.comment("Seconds before Crimson Pact can be cast again.")
                 .defineInRange("crimsonPactCooldownSeconds", 26.0, 1.0, 600.0);
+        FLOWER_CAST_RANGE_BLOCKS = builder.comment("How far away Crimson Flower can be planted, in blocks.")
+                .defineInRange("crimsonFlowerCastRangeBlocks", 21.0, 1.0, 64.0);
+        FLOWER_FUSE_SECONDS = builder.comment("Seconds between planting a Crimson Flower and its burst.")
+                .defineInRange("crimsonFlowerFuseSeconds", 3.0, 0.5, 30.0);
+        FLOWER_BURST_RADIUS_BLOCKS = builder.comment("How far around the flower its burst reaches, in blocks.")
+                .defineInRange("crimsonFlowerBurstRadiusBlocks", 6.0, 1.0, 32.0);
+        FLOWER_DAMAGE_SHARE = builder.comment("The burst's Otherworldly Damage as a multiple of the Otherworldly Power stored when it was planted.")
+                .defineInRange("crimsonFlowerDamageShare", 2.6, 0.0, 10.0);
+        FLOWER_COOLDOWN_SECONDS = builder.comment("Seconds before Crimson Flower can be cast again.")
+                .defineInRange("crimsonFlowerCooldownSeconds", 33.0, 1.0, 600.0);
         REAPER_BASE_POWER = builder.comment("Otherworldly Power the Crimson Reaper has while its class is active.")
                 .defineInRange("basePower", 10.0, 0.0, 10_000.0);
         REAPER_POWER_PER_LEVEL = builder.comment("Otherworldly Power the Crimson Reaper gains for each mastery level.")
@@ -194,6 +209,26 @@ public final class ServerConfig {
 
     public static long crimsonPactCooldownTicks() {
         return Math.round(PACT_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND);
+    }
+
+    public static double crimsonFlowerCastRangeBlocks() {
+        return FLOWER_CAST_RANGE_BLOCKS.get();
+    }
+
+    public static int crimsonFlowerFuseTicks() {
+        return (int) Math.round(FLOWER_FUSE_SECONDS.get() * TICKS_PER_SECOND);
+    }
+
+    public static double crimsonFlowerBurstRadiusBlocks() {
+        return FLOWER_BURST_RADIUS_BLOCKS.get();
+    }
+
+    public static double crimsonFlowerDamageShare() {
+        return FLOWER_DAMAGE_SHARE.get();
+    }
+
+    public static long crimsonFlowerCooldownTicks() {
+        return Math.round(FLOWER_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND);
     }
 
     public static double reaperChargedDamage() {
