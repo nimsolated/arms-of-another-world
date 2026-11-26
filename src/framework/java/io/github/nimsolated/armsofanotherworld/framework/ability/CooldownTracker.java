@@ -35,6 +35,13 @@ public final class CooldownTracker<K> {
         return new CooldownTracker<>(updated);
     }
 
+    /** Ready at once, for an ability whose cooldown is given back. */
+    public CooldownTracker<K> cleared(K ability) {
+        Map<K, Long> updated = new HashMap<>(readyAt);
+        updated.remove(ability);
+        return new CooldownTracker<>(updated);
+    }
+
     public long remainingTicks(K ability, long now) {
         Long ready = readyAt.get(ability);
         return ready == null ? 0 : Math.max(0, ready - now);

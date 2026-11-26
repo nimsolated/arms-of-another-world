@@ -68,6 +68,18 @@ class CooldownTrackerTest {
     }
 
     @Test
+    void clearingACooldownMakesThatAbilityReadyAndLeavesTheOthersAlone() {
+        CooldownTracker<String> tracker = CooldownTracker.<String>empty().started("siphon", 0, 100).started("verdict", 0, 2600);
+
+        CooldownTracker<String> cleared = tracker.cleared("verdict");
+
+        assertTrue(cleared.isReady("verdict", 10));
+        assertEquals(90, cleared.remainingTicks("siphon", 10));
+        assertEquals(2590, tracker.remainingTicks("verdict", 10), "the original is untouched");
+        assertTrue(cleared.cleared("never used").entries().equals(cleared.entries()), "clearing an unused ability changes nothing");
+    }
+
+    @Test
     void anInvalidDurationIsRejected() {
         CooldownTracker<String> tracker = CooldownTracker.empty();
 

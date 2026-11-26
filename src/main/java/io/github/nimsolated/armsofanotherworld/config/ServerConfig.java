@@ -51,6 +51,12 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue FLOWER_BURST_RADIUS_BLOCKS;
     private static final ModConfigSpec.DoubleValue FLOWER_DAMAGE_SHARE;
     private static final ModConfigSpec.DoubleValue FLOWER_COOLDOWN_SECONDS;
+    private static final ModConfigSpec.IntValue VERDICT_UNLOCK_LEVEL;
+    private static final ModConfigSpec.DoubleValue VERDICT_CAST_RANGE_BLOCKS;
+    private static final ModConfigSpec.DoubleValue VERDICT_DELAY_SECONDS;
+    private static final ModConfigSpec.DoubleValue VERDICT_OP_SHARE;
+    private static final ModConfigSpec.DoubleValue VERDICT_MISSING_HEALTH_SHARE;
+    private static final ModConfigSpec.DoubleValue VERDICT_COOLDOWN_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_BASE_POWER;
     private static final ModConfigSpec.DoubleValue REAPER_POWER_PER_LEVEL;
 
@@ -127,6 +133,18 @@ public final class ServerConfig {
                 .defineInRange("crimsonFlowerDamageShare", 2.6, 0.0, 10.0);
         FLOWER_COOLDOWN_SECONDS = builder.comment("Seconds before Crimson Flower can be cast again.")
                 .defineInRange("crimsonFlowerCooldownSeconds", 33.0, 1.0, 600.0);
+        VERDICT_UNLOCK_LEVEL = builder.comment("The mastery level at which the Crimson Reaper's ultimate unlocks.")
+                .defineInRange("verdictUnlockLevel", 4, 0, 10);
+        VERDICT_CAST_RANGE_BLOCKS = builder.comment("How far away Verdict of the Blood God can pick its target, in blocks.")
+                .defineInRange("verdictCastRangeBlocks", 6.0, 1.0, 64.0);
+        VERDICT_DELAY_SECONDS = builder.comment("Seconds between casting Verdict of the Blood God and the scythe landing.")
+                .defineInRange("verdictDelaySeconds", 3.0, 0.5, 30.0);
+        VERDICT_OP_SHARE = builder.comment("The part of the Otherworldly Power stored at the cast that Verdict deals, as a multiple.")
+                .defineInRange("verdictOpShare", 1.0, 0.0, 10.0);
+        VERDICT_MISSING_HEALTH_SHARE = builder.comment("The part of the target's missing health, read at landing, that Verdict adds.")
+                .defineInRange("verdictMissingHealthShare", 0.3, 0.0, 1.0);
+        VERDICT_COOLDOWN_SECONDS = builder.comment("Seconds before Verdict of the Blood God can be cast again.")
+                .defineInRange("verdictCooldownSeconds", 130.0, 1.0, 3600.0);
         REAPER_BASE_POWER = builder.comment("Otherworldly Power the Crimson Reaper has while its class is active.")
                 .defineInRange("basePower", 10.0, 0.0, 10_000.0);
         REAPER_POWER_PER_LEVEL = builder.comment("Otherworldly Power the Crimson Reaper gains for each mastery level.")
@@ -229,6 +247,30 @@ public final class ServerConfig {
 
     public static long crimsonFlowerCooldownTicks() {
         return Math.round(FLOWER_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND);
+    }
+
+    public static int verdictUnlockLevel() {
+        return VERDICT_UNLOCK_LEVEL.get();
+    }
+
+    public static double verdictCastRangeBlocks() {
+        return VERDICT_CAST_RANGE_BLOCKS.get();
+    }
+
+    public static int verdictDelayTicks() {
+        return (int) Math.round(VERDICT_DELAY_SECONDS.get() * TICKS_PER_SECOND);
+    }
+
+    public static double verdictOpShare() {
+        return VERDICT_OP_SHARE.get();
+    }
+
+    public static double verdictMissingHealthShare() {
+        return VERDICT_MISSING_HEALTH_SHARE.get();
+    }
+
+    public static long verdictCooldownTicks() {
+        return Math.round(VERDICT_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND);
     }
 
     public static double reaperChargedDamage() {
