@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 final class GameTestSupport {
@@ -21,4 +22,16 @@ final class GameTestSupport {
      */
     static ServerPlayer fakePlayer(GameTestHelper helper) {
         return FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), TEST_PLAYER_NAME));
+    }
+
+    /**
+     * A player that can be hurt, which a fake player cannot (it is invulnerable to everything). Its connection never
+     * negotiated channels, so use it only where no synced data changes on it. The method is marked for removal; this
+     * is the one place that suppresses the warning.
+     */
+    @SuppressWarnings("removal")
+    static ServerPlayer hurtablePlayer(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        return player;
     }}
