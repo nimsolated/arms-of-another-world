@@ -12,6 +12,7 @@ import io.github.nimsolated.armsofanotherworld.mastery.MasteryCommand;
 import io.github.nimsolated.armsofanotherworld.mastery.ModAttachments;
 import io.github.nimsolated.armsofanotherworld.mastery.XpAttachments;
 import io.github.nimsolated.armsofanotherworld.mastery.XpEvents;
+import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload;
 import io.github.nimsolated.armsofanotherworld.stats.DamageStatsHandler;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import net.neoforged.bus.api.EventPriority;
@@ -33,6 +34,7 @@ public final class ArmsOfAnotherWorld {
         ModItems.REGISTER.register(modEventBus);
         ModCreativeTabs.REGISTER.register(modEventBus);
         modEventBus.addListener(ModAttributes::addToEveryLivingEntity);
+        modEventBus.addListener(AttackInputPayload::register);
         NeoForge.EVENT_BUS.addListener(DamageStatsHandler::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(MasteryCommand::register);
         NeoForge.EVENT_BUS.addListener(ClassSwitching::onPlayerTick);
