@@ -69,7 +69,9 @@ public final class DamageNumbersClient {
             pose.pushPose();
             pose.translate(x - eye.x, y - eye.y, z - eye.z);
             pose.mulPose(camera.rotation());
-            pose.scale(-scale, -scale, scale);
+            // Like a name tag: only y is flipped. Mirroring x as well turns every glyph away from the camera, and the
+            // see-through text type culls back faces, so nothing would be drawn.
+            pose.scale(scale, -scale, scale);
             font.drawInBatch(number.text(), -font.width(number.text()) / 2f, -font.lineHeight / 2f, (alpha << 24) | number.rgb(), true,
                     pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
             pose.popPose();
