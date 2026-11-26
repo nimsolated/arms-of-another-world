@@ -13,6 +13,8 @@ public final class ReaperAbilities {
 
     public static final ResourceLocation CRIMSON_FLOWER = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "crimson_flower");
 
+    public static final ResourceLocation VERDICT_OF_THE_BLOOD_GOD = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "verdict_of_the_blood_god");
+
     private ReaperAbilities() {
     }
 
@@ -25,6 +27,7 @@ public final class ReaperAbilities {
             case 1 -> BloodSiphonCast.cast(player, now);
             case 2 -> CrimsonPactCast.cast(player, now);
             case 3 -> CrimsonFlowerCast.cast(player, now);
+            case 4 -> VerdictCast.cast(player, now);
             default -> {
             }
         }

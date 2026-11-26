@@ -220,6 +220,7 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 | Class change rule | Delay and lock together, cooldowns keep running | [3](GAME_DESIGN_DOCUMENT.md#3-class-switching) |
 | Mastery model | Per player per class, choices plus scaling, ultimate unlock, free respec with a cooldown | [10](GAME_DESIGN_DOCUMENT.md#10-mastery) |
 | Terrain destruction | Real, with a per-class toggle for destructive classes only, no restore mode | [Scope](GAME_DESIGN_DOCUMENT.md#mvp-scope) |
+| Verdict when its target dies or leaves before it lands | The scythe vanishes and the cooldown is refunded | [9](GAME_DESIGN_DOCUMENT.md#9-verdict-of-the-blood-god) |
 | Kit snapshots | Power-based values use the value at application | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
 | Crimson Reaper kit | Deep Wounds, Blood Siphon, Crimson Pact, Crimson Flower, Verdict of the Blood God | [5](GAME_DESIGN_DOCUMENT.md#5-deep-wounds) to [9](GAME_DESIGN_DOCUMENT.md#9-verdict-of-the-blood-god) |
 | Mob resistances | Vanilla mobs have none (open to debate), mod mobs may | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
@@ -230,7 +231,6 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 
 | Question | Options | GDD default |
 |---|---|---|
-| What happens to Verdict if its target dies or leaves before it lands | Cooldown refunded, partly refunded, or not | [9](GAME_DESIGN_DOCUMENT.md#9-verdict-of-the-blood-god) |
 | Does Blood Siphon heal from the damage before or after resistance | Before, or after | [6](GAME_DESIGN_DOCUMENT.md#6-blood-siphon) |
 | Do stacks of one effect from two players on one target stay separate | Separate per owner, or shared | [5](GAME_DESIGN_DOCUMENT.md#5-deep-wounds) |
 | Which vanilla mobs are bloodless | A list, extendable by data | [5](GAME_DESIGN_DOCUMENT.md#5-deep-wounds) |

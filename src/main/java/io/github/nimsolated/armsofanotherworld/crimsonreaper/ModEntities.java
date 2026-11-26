@@ -20,6 +20,16 @@ public final class ModEntities {
                     .clientTrackingRange(10)
                     .build("crimson_flower"));
 
+    /** Follows its target for the whole delay, so it is updated every tick. */
+    public static final DeferredHolder<EntityType<?>, EntityType<VerdictScytheEntity>> VERDICT_SCYTHE =
+            REGISTER.register("verdict_scythe", () -> EntityType.Builder.<VerdictScytheEntity>of(VerdictScytheEntity::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f)
+                    .fireImmune()
+                    .noSummon()
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build("verdict_scythe"));
+
     private ModEntities() {
     }
 }

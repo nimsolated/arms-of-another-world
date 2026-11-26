@@ -16,5 +16,6 @@ public final class ModRenderers {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.CRIMSON_FLOWER.get(), CrimsonFlowerRenderer::new);
+        event.registerEntityRenderer(ModEntities.VERDICT_SCYTHE.get(), VerdictScytheRenderer::new);
     }
 }

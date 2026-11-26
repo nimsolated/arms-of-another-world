@@ -522,7 +522,7 @@ destroy blocks. Only one can be planted per cooldown.
   and **tracks them** during the delay (D).
 - It deals Otherworldly Damage of `100% of OP + 30% of the target's missing health` (D). The OP is stored at the
   cast. The missing health is read when the scythe lands (P).
-- Cooldown **130 s** (D).
+- Cooldown **130 s** (D), **refunded** when the scythe vanishes because its target died or left (D, decided by the owner).
 
 | Variable | Symbol | Default | Range | Unit | Status |
 |---|---|---|---|---|---|
@@ -538,8 +538,18 @@ destroy blocks. Only one can be planted per cooldown.
 **Worked example:** at ML 4 (OP 12) against a target at 10 of 40 HP: `12 + 0.3 * 30 = 21`. Cast during Crimson Pact
 (OP 27): `27 + 9 = 36`. At full health the missing term is 0, so only the OP share counts.
 
-**Edge cases (P):** if the target dies, leaves the dimension or disconnects before the scythe lands, it vanishes, no
-damage is dealt and the cooldown is not refunded. After the cast the target can move out of range and the scythe still
+**As built:** the scythe is an invulnerable entity that is saved with the world and follows the target every tick,
+hovering high at first and lower as the delay runs out. It stores the Otherworldly Power at the cast (so a Crimson Pact
+that is running counts, even if it ends before the landing) and reads the target's health when it lands. It lands as
+Otherworldly Damage caused by the owner when the owner is in the world, and with no cause when they are not. Below the
+unlock level the cast does nothing and shows "Verdict of the Blood God needs mastery level 4" on the action bar, until
+the HUD shows the lock. A cast with no target within the cast range, or on cooldown, costs no cooldown. Every number
+except the delay's meaning is in the server config (section 12). Until the real look exists the scythe is drawn as the
+scythe item at four times its size, with a ring of crimson spores at the target's feet.
+
+**Edge cases:** if the target dies, leaves the dimension or disconnects before the scythe lands, it vanishes, no damage
+is dealt and the cooldown is refunded (D). The refund needs the owner to be online, since the cooldown is kept on them;
+an owner who is away when it vanishes cannot be refunded (P). After the cast the target can move out of range and the scythe still
 follows. Only the target is hit. The impact destroys no blocks. A bloodless target is a valid target. Bosses take it
 normally.
 
@@ -547,7 +557,7 @@ normally.
 - Below level 4, the ultimate key does nothing and the HUD shows the lock.
 - The scythe lands 3 s after the cast on the target's current position, even if they ran.
 - Damage matches the formula, including the missing health term.
-- Killing the target during the delay prevents the damage.
+- Killing the target during the delay prevents the damage and gives the cooldown back.
 
 ## 10. Mastery
 
@@ -693,7 +703,7 @@ rows are in the game now; the others are planned.
 The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, tap threshold, charge time, charged
 damage, charged radius, charged cooldown, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
 health share, power per health lost, duration and cooldown, Crimson Flower's cast range, fuse, burst radius, damage
-share and cooldown, base power and power per mastery level) are in the game
+share and cooldown, Verdict's unlock level, cast range, delay, power share, missing health share and cooldown, base power and power per mastery level) are in the game
 now, with the defaults and ranges of sections 1, 4, 6 and 7, and so is the client row below.
 
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
@@ -709,5 +719,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests` and `CrimsonFlowerGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests` and `VerdictGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
