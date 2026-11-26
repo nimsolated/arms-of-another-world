@@ -56,12 +56,14 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
 - **Mobs:** vanilla mobs get no resistances (open to debate). Mobs added by this mod may.
 - Health values: 1 OP is worth 1 HP of damage when an ability says 100% of OP.
 
-**Sources of OP**
+**Sources of OP.** The game adds them where OP is read (`PowerSources.of`): the Otherworldly Power attribute, which
+carries gear, potions and effects, plus the class base and the mastery bonus. The last two are not attribute modifiers,
+so `/attribute` shows only the first part.
 
 | Source | In the MVP | Status |
 |---|---|---|
-| Class base power | The Reaper has 10 | P |
-| Mastery level | +0.5 OP per level, so +5 at level 10 | P |
+| Class base power | The Reaper has 10 (`crimsonReaper.basePower`) | P |
+| Mastery level | +0.5 OP per level, so +5 at level 10 (`crimsonReaper.powerPerMasteryLevel`) | P |
 | Potions and effects | Crimson Pact; others by command | D (sources), P (values) |
 | Gear and enchantments | Out of scope | D (source) |
 
@@ -232,6 +234,9 @@ both timers. A class change in the off-hand never counts.
 
 ## 4. LMB combo and charged attack
 
+**In the game now:** the three-hit combo, started by attacking an entity. The charged attack, swinging at empty air and
+the client input message are the next slice, so they are not in the game yet.
+
 **Rules**
 - Each press of the attack button within the combo window of the last hit continues the **three-hit combo**: a
   horizontal sweep, a reverse sweep and an overhead slam. After the third hit, or when the window runs out, the combo
@@ -263,6 +268,13 @@ both timers. A class change in the off-hand never counts.
 
 **Worked example:** a full combo on a zombie (20 HP, WR 0) deals `6 + 6 + 9 = 21`, killing it on the third hit, and
 leaves 3 Deep Wounds stacks. Against a target with 50 WR, the combo deals `21 * 0.667 = 14`.
+
+**As built:** a press before the hit interval ends is ignored. A press up to interval + window after the last hit
+continues the combo, a later one starts again at hit 1. The hits reach 3.5 blocks from the player's eyes, in the frontal
+arc, and need line of sight. The clicked target is always hit. The attack skips the user, spectators, teammates and the
+user's own tamed pets. While the class is still attuning, the attack does nothing, not even a punch. Damage is Weapon
+Damage caused by the player, so kills, XP and PvP rules apply. Hit damage, interval, window, arc and reach are in the
+server config (section 12).
 
 **Edge cases:** hitting a bloodless mob deals damage but applies no stack. The combo resets when the class is
 switched away, when the weapon is dropped and on death. A target at the edge of the arc counts. Hits are
@@ -306,6 +318,11 @@ server-authoritative.
 **Worked example (ML 10, OP 15):** two charged attacks and a combo put 6 stacks on a boss. The boss takes
 `6 * 4.5 = 27` per second while the stacks last. If Crimson Pact is cast afterwards, those stacks stay at 4.5 each
 because they stored OP 15, and only stacks applied during the Pact use OP 30 (9 each).
+
+**As built:** the stacks are a transient attachment on the target, so a death, a reload or a logout clears them. Each
+second the target is hurt once per Reaper with the sum of that Reaper's stacks as Otherworldly Damage caused by them.
+A Reaper who is offline or dead loses their stacks on that target. A late tick does not make up for missed ones. The
+share uses the mastery level at the tick.
 
 **Edge cases (P):** stacks vanish when the target dies, when the Reaper dies, or on a dimension change of the target.
 Each Reaper has their own stacks on a target, with their own cap. Ticks ignore the hurt cooldown so none is lost.
@@ -596,8 +613,8 @@ the curve in the config recomputes levels from stored XP at load. Huge curve val
 
 ## 12. Config
 
-The server file is `serverconfig/armsofanotherworld-server.toml` in the world folder. The `mastery` and `classes` rows
-are in the game now; the others are planned.
+The server file is `serverconfig/armsofanotherworld-server.toml` in the world folder. The `mastery`, `classes` and `crimsonReaper`
+rows are in the game now; the others are planned.
 
 | File | Setting | Default | Range | Status |
 |---|---|---|---|---|
@@ -611,6 +628,9 @@ are in the game now; the others are planned.
 | Client | `hud.scale` | 1.0 | 0.5 to 2.0 | P |
 | Client | `hud.damageNumbers` | true | true or false | P |
 
+The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, base power and power per mastery level)
+are in the game now, with the defaults and ranges of sections 1 and 4.
+
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
 
 **Acceptance criteria**
@@ -623,6 +643,6 @@ The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
 The following numbers are asserted in unit tests and must change together with them: the resistance table
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
-list (`XpBossesTest`). `DamageTypeGameTests`, `MasteryGameTests` and `XpEventsGameTests` check the in-game behavior of
-sections 1
-and 10.
+list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
+`DeepWoundsStacksTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests` and `ReaperCombatGameTests`
+check the in-game behavior of sections 1, 4, 5 and 10.

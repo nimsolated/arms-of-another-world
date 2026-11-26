@@ -1,8 +1,11 @@
 package io.github.nimsolated.armsofanotherworld.config;
 
+import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
+import io.github.nimsolated.armsofanotherworld.framework.combat.ComboTracker;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.MasteryCurve;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Timings;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryCurves;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -21,9 +24,17 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue XP_MULTIPLIER;
     private static final ModConfigSpec.IntValue ATTUNEMENT_SECONDS;
     private static final ModConfigSpec.IntValue SWAP_LOCK_SECONDS;
+    private static final ModConfigSpec.DoubleValue[] REAPER_HIT_DAMAGE = new ModConfigSpec.DoubleValue[3];
+    private static final ModConfigSpec.DoubleValue REAPER_HIT_INTERVAL_SECONDS;
+    private static final ModConfigSpec.DoubleValue REAPER_COMBO_WINDOW_SECONDS;
+    private static final ModConfigSpec.DoubleValue REAPER_ARC_DEGREES;
+    private static final ModConfigSpec.DoubleValue REAPER_REACH_BLOCKS;
+    private static final ModConfigSpec.DoubleValue REAPER_BASE_POWER;
+    private static final ModConfigSpec.DoubleValue REAPER_POWER_PER_LEVEL;
 
     /** Asked for every tick for every player, so the same settings return the same object instead of a new one. */
     private static volatile Timings cachedTimings;
+    private static volatile ComboTracker.Timings cachedComboTimings;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -44,6 +55,27 @@ public final class ServerConfig {
                 .defineInRange("swapLockSeconds", 5, 0, 60);
         builder.pop();
 
+        builder.push("crimsonReaper");
+        REAPER_HIT_DAMAGE[0] = builder.comment("Weapon Damage of the first hit of the combo.")
+                .defineInRange("hitDamage1", 6.0, 0.0, 1000.0);
+        REAPER_HIT_DAMAGE[1] = builder.comment("Weapon Damage of the second hit of the combo.")
+                .defineInRange("hitDamage2", 6.0, 0.0, 1000.0);
+        REAPER_HIT_DAMAGE[2] = builder.comment("Weapon Damage of the third hit of the combo, the overhead slam.")
+                .defineInRange("hitDamage3", 9.0, 0.0, 1000.0);
+        REAPER_HIT_INTERVAL_SECONDS = builder.comment("Seconds after a hit before the next attack button press counts.")
+                .defineInRange("hitIntervalSeconds", 0.8, 0.2, 3.0);
+        REAPER_COMBO_WINDOW_SECONDS = builder.comment("Seconds after the hit interval during which the combo still continues.")
+                .defineInRange("comboWindowSeconds", 0.8, 0.2, 3.0);
+        REAPER_ARC_DEGREES = builder.comment("Width of the frontal arc the combo hits, in degrees.")
+                .defineInRange("arcDegrees", 120.0, 30.0, 360.0);
+        REAPER_REACH_BLOCKS = builder.comment("How far in front of the player the combo reaches, in blocks.")
+                .defineInRange("reachBlocks", 3.5, 1.0, 8.0);
+        REAPER_BASE_POWER = builder.comment("Otherworldly Power the Crimson Reaper has while its class is active.")
+                .defineInRange("basePower", 10.0, 0.0, 10_000.0);
+        REAPER_POWER_PER_LEVEL = builder.comment("Otherworldly Power the Crimson Reaper gains for each mastery level.")
+                .defineInRange("powerPerMasteryLevel", 0.5, 0.0, 10.0);
+        builder.pop();
+
         SPEC = builder.build();
     }
 
@@ -56,6 +88,39 @@ public final class ServerConfig {
 
     public static double xpMultiplier() {
         return XP_MULTIPLIER.get();
+    }
+
+    /** The Weapon Damage of the Crimson Reaper's combo hit, counting from 0. */
+    public static double reaperHitDamage(int hitIndex) {
+        return REAPER_HIT_DAMAGE[hitIndex].get();
+    }
+
+    public static ComboTracker.Timings reaperComboTimings() {
+        long intervalTicks = Math.round(REAPER_HIT_INTERVAL_SECONDS.get() * TICKS_PER_SECOND);
+        long windowTicks = Math.round(REAPER_COMBO_WINDOW_SECONDS.get() * TICKS_PER_SECOND);
+        ComboTracker.Timings snapshot = cachedComboTimings;
+        if (snapshot == null || snapshot.intervalTicks() != intervalTicks || snapshot.windowTicks() != windowTicks) {
+            snapshot = new ComboTracker.Timings(intervalTicks, windowTicks);
+            cachedComboTimings = snapshot;
+        }
+        return snapshot;
+    }
+
+    public static double reaperArcDegrees() {
+        return REAPER_ARC_DEGREES.get();
+    }
+
+    public static double reaperReachBlocks() {
+        return REAPER_REACH_BLOCKS.get();
+    }
+
+    /** Power a class gives while it is active. Only the Crimson Reaper exists, so any other class gives none. */
+    public static double classBasePower(ResourceLocation classId) {
+        return ModClasses.CRIMSON_REAPER.equals(classId) ? REAPER_BASE_POWER.get() : 0.0;
+    }
+
+    public static double classPowerPerMasteryLevel(ResourceLocation classId) {
+        return ModClasses.CRIMSON_REAPER.equals(classId) ? REAPER_POWER_PER_LEVEL.get() : 0.0;
     }
 
     public static Timings classSwitchTimings() {

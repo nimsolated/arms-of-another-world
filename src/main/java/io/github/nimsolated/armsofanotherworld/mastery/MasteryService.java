@@ -22,8 +22,10 @@ public final class MasteryService {
     private MasteryService() {
     }
 
+    /** Reading never creates the attachment, so asking about a player who has no mastery syncs nothing. */
     public static double xpOf(Player player, ResourceLocation classId) {
-        return player.getData(ModAttachments.MASTERY).xp(classId);
+        MasteryData data = player.getExistingDataOrNull(ModAttachments.MASTERY);
+        return data == null ? 0.0 : data.xp(classId);
     }
 
     public static int levelOf(Player player, ResourceLocation classId) {
