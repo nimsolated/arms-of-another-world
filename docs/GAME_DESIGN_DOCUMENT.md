@@ -662,7 +662,28 @@ the curve in the config recomputes levels from stored XP at load. Huge curve val
 
 ## 11. HUD
 
-Until the HUD exists, an ability on cooldown shows the seconds left on the action bar when it is cast.
+The HUD is built in two parts. **Part 1 is in the game:** the four ability slots with key labels and cooldown sweeps,
+the ultimate's lock and ready pulse, the attunement bar, the gray swap-locked state and the `hud.scale` setting. **Part 2
+is not:** the combo counter, the Deep Wounds count, the Crimson Pact timer and the XP bar with the level. An ability on
+cooldown still shows the seconds left on the action bar when it is cast, and a locked ultimate still says what it needs
+there, as a fallback.
+
+**Part 1 as built:** the server sends the client one small message with the class phase, the running cooldowns and the
+unlock level, and sends it again only when one of them changes (a relog, a respawn or a dimension change sends it
+afresh). The client draws nothing until it has a state, and nothing unless a class weapon is held. The layout is worked
+out from the sizes alone (`HudLayout`) and tested so that nothing overlaps. It starts 10 pixels to the right of the
+hotbar and, from the bottom up, has a row of slots (three of 24 pixels and the ultimate of 30, 4 pixels apart, 114 in
+all), a label row above each slot that stays inside that slot's own columns, and one status row above the highest label.
+Each slot has its own icon, drawn 1:1 inside the slot's frame (20 pixels, and 26 for the ultimate), until the real art
+exists. The key label above a slot is taken from the key binding as it is now and shortened (RMB, LShift, E, R); a long
+name is shrunk to fit its column, down to half size, and clipped to it. While an ability cools down its icon is dark,
+a dark layer over it shrinks clockwise and ends at the top, and the seconds are written at the bottom of the slot, centered
+across it (tenths under 10 s). The locked ultimate has a dark icon with a padlock, and "Mastery 4" in its label row in
+place of its key. When the ultimate becomes ready its border pulses and a sound plays once, but not when joining a world
+in which it is already ready. The attunement bar and its "Attuning" text are in the status row, and while swap-locked the
+icons are dark and the seconds left are shown in the status row. Only the Crimson Reaper has slots so far, and the
+swap-locked state cannot be seen in the game until a second class exists. A main arm set to left puts the offhand slot
+where this HUD is, which is not handled yet.
 
 **Rules (P for all layout values)**
 - While a class weapon is held, four slots show to the right of the hotbar: ability 1, 2, 3 and the ultimate, which
@@ -710,7 +731,7 @@ The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, ta
 damage, charged radius, charged cooldown, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
 health share, power per health lost, duration and cooldown, Crimson Flower's cast range, fuse, burst radius, damage
 share and cooldown, Verdict's unlock level, cast range, delay, power share, missing health share and cooldown, base power and power per mastery level) are in the game
-now, with the defaults and ranges of sections 1, 4, 6 and 7, and so is the client row below.
+now, with the defaults and ranges of sections 1, 4, 6, 7 and 9, and so are the two client rows below (`controls.shiftTapThresholdSeconds` and `hud.scale`).
 
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
 
@@ -725,5 +746,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests` and `DamageKnockbackGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests` and `DamageKnockbackGameTests` check the in-game behavior of sections 1, 4, 5 and 10.

@@ -1,6 +1,7 @@
 package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
+import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -16,6 +17,23 @@ public final class ReaperAbilities {
     public static final ResourceLocation VERDICT_OF_THE_BLOOD_GOD = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "verdict_of_the_blood_god");
 
     private ReaperAbilities() {
+    }
+
+    /** How long an ability's cooldown is in all, in ticks, or 0 for an id that is not one of the Reaper's abilities. */
+    public static long cooldownTicks(ResourceLocation ability) {
+        if (BLOOD_SIPHON.equals(ability)) {
+            return ServerConfig.bloodSiphonCooldownTicks();
+        }
+        if (CRIMSON_PACT.equals(ability)) {
+            return ServerConfig.crimsonPactCooldownTicks();
+        }
+        if (CRIMSON_FLOWER.equals(ability)) {
+            return ServerConfig.crimsonFlowerCooldownTicks();
+        }
+        if (VERDICT_OF_THE_BLOOD_GOD.equals(ability)) {
+            return ServerConfig.verdictCooldownTicks();
+        }
+        return 0;
     }
 
     /** Does nothing for a slot that has no ability yet, and for a player who is not the active Reaper. */

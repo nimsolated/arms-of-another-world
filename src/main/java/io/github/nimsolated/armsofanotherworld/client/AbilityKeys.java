@@ -25,7 +25,7 @@ public final class AbilityKeys {
     public static final KeyMapping OPEN_INVENTORY = keyboardKey("open_inventory", GLFW.GLFW_KEY_TAB);
 
     /** In slot order, so a key's index plus one is the slot the server is told about. */
-    static final KeyMapping[] BY_SLOT = {ABILITY_1, ABILITY_2, ABILITY_3, ABILITY_4};
+    public static final KeyMapping[] BY_SLOT = {ABILITY_1, ABILITY_2, ABILITY_3, ABILITY_4};
 
     private AbilityKeys() {
     }
