@@ -55,12 +55,7 @@ public final class XpEventsGameTests {
     }
 
     private static ServerPlayer activePlayer(GameTestHelper helper) {
-        ServerPlayer player = GameTestSupport.fakePlayer(helper);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
-        ClassSwitching.update(player, 0, TIMINGS);
-        ClassSwitching.update(player, TIMINGS.attunementTicks(), TIMINGS);
-        helper.assertTrue(ModClasses.CRIMSON_REAPER.equals(ClassSwitching.activeClass(player)), "the attacker should be active");
-        return player;
+        return GameTestSupport.activeReaper(helper);
     }
 
     private static Mob spawn(GameTestHelper helper, EntityType<? extends Mob> type) {

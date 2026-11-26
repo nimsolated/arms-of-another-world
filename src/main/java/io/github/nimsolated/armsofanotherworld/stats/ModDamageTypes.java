@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 
 /** The three damage types. Their definitions and the tags that make them skip vanilla defences are data files. */
@@ -27,5 +28,10 @@ public final class ModDamageTypes {
 
     public static DamageSource source(Level level, ResourceKey<DamageType> type) {
         return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type));
+    }
+
+    /** Damage with someone behind it, so kills are credited, experience is earned and teams and PvP rules apply. */
+    public static DamageSource source(Level level, ResourceKey<DamageType> type, Entity cause) {
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), cause);
     }
 }
