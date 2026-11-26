@@ -1,10 +1,16 @@
 package io.github.nimsolated.armsofanotherworld.network;
 
+import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
+import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberKind;
+import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberText;
+import io.github.nimsolated.armsofanotherworld.hud.DamageNumberStore;
 import io.github.nimsolated.armsofanotherworld.hud.ComboHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
+import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
@@ -12,8 +18,21 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class ModNetwork {
 
     private static final String PROTOCOL_VERSION = "1";
+    private static final double SIDEWAYS_SPREAD_BLOCKS = 0.5;
 
     private ModNetwork() {
+    }
+
+    /** A number from a kind this version does not know is ignored, and so is every number while the setting is off. */
+    private static void showDamageNumber(DamageNumberPayload payload, long now) {
+        Optional<DamageNumberKind> kind = DamageNumberKind.byId(payload.kind());
+        String text = DamageNumberText.format(payload.amount());
+        if (kind.isEmpty() || text.isEmpty() || !ClientConfig.damageNumbersEnabled()) {
+            return;
+        }
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        DamageNumberStore.add(new DamageNumberStore.Number(payload.x(), payload.y(), payload.z(), text, kind.get().rgb(), now,
+                (random.nextDouble() - 0.5) * SIDEWAYS_SPREAD_BLOCKS, (random.nextDouble() - 0.5) * SIDEWAYS_SPREAD_BLOCKS));
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -29,6 +48,7 @@ public final class ModNetwork {
                     }
                 })
                 .playToClient(HudStatePayload.TYPE, HudStatePayload.CODEC, (payload, context) -> HudStore.set(payload.state()))
+                .playToClient(DamageNumberPayload.TYPE, DamageNumberPayload.CODEC, (payload, context) -> showDamageNumber(payload, context.player().level().getGameTime()))
                 .playToClient(ComboStatePayload.TYPE, ComboStatePayload.CODEC, (payload, context) -> ComboHudStore.set(payload.hitNumber(), payload.endsAt()))
                 .playToClient(DeepWoundsStacksPayload.TYPE, DeepWoundsStacksPayload.CODEC, (payload, context) -> DeepWoundsHudStore.record(
                         payload.targetId(), payload.stacks(), payload.max(), payload.expiresAt(), context.player().level().getGameTime()));
