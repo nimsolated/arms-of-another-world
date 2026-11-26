@@ -1,6 +1,7 @@
 package io.github.nimsolated.armsofanotherworld.client.hud;
 
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
+import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -25,6 +26,7 @@ public final class HudClientEvents {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         HudStore.clear();
+        DeepWoundsHudStore.clear();
         ClassHudLayer.reset();
     }
 }
