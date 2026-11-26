@@ -1,7 +1,9 @@
 package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
+import io.github.nimsolated.armsofanotherworld.hud.Connections;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
+import io.github.nimsolated.armsofanotherworld.network.DeepWoundsStacksPayload;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
 import java.util.UUID;
 import java.util.function.Function;
@@ -11,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The Crimson Reaper's passive: a bleed that deals Otherworldly Damage to its target once a second. */
 public final class DeepWounds {
@@ -20,8 +23,21 @@ public final class DeepWounds {
 
     /** Adds stacks with the Reaper's power as it is now, which is all those stacks will ever use. */
     public static void apply(ServerPlayer owner, LivingEntity target, int stacks, long now, double opSnapshot) {
-        target.setData(ReaperAttachments.DEEP_WOUNDS,
-                target.getData(ReaperAttachments.DEEP_WOUNDS).hit(owner.getUUID(), opSnapshot, stacks, now));
+        DeepWoundsStacks updated = target.getData(ReaperAttachments.DEEP_WOUNDS).hit(owner.getUUID(), opSnapshot, stacks, now);
+        target.setData(ReaperAttachments.DEEP_WOUNDS, updated);
+        tellOwner(owner, target, updated);
+    }
+
+    /** The HUD's passive slot shows the Reaper's own stacks, so the Reaper's client is told when they change. */
+    private static void tellOwner(ServerPlayer owner, LivingEntity target, DeepWoundsStacks state) {
+        if (!Connections.canReceive(owner, DeepWoundsStacksPayload.TYPE)) {
+            return;
+        }
+        DeepWoundsStacks.OwnerStacks own = state.owners().get(owner.getUUID());
+        if (own != null) {
+            PacketDistributor.sendToPlayer(owner, new DeepWoundsStacksPayload(target.getId(), own.opSnapshots().size(),
+                    DeepWoundsStacks.MAX_STACKS, own.expiresAt()));
+        }
     }
 
     /** Runs for every entity every tick, so an entity that is not bleeding must cost next to nothing. */

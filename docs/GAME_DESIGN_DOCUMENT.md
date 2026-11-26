@@ -662,9 +662,9 @@ the curve in the config recomputes levels from stored XP at load. Huge curve val
 
 ## 11. HUD
 
-The HUD is built in two parts. **Part 1 is in the game:** the four ability slots with key labels and cooldown sweeps,
-the ultimate's lock and ready pulse, the attunement bar, the gray swap-locked state and the `hud.scale` setting. **Part 2
-is not:** the combo counter, the Deep Wounds count, the Crimson Pact timer and the XP bar with the level. An ability on
+The HUD is built in parts. **In the game:** the passive slot with its Deep Wounds count, the four ability slots with
+key labels and cooldown sweeps, the ultimate's lock and ready pulse, the attunement bar, the gray swap-locked state and
+the `hud.scale` setting. **Still to come:** the combo counter, the Crimson Pact timer and the XP bar with the level. An ability on
 cooldown still shows the seconds left on the action bar when it is cast, and a locked ultimate still says what it needs
 there, as a fallback.
 
@@ -672,11 +672,18 @@ there, as a fallback.
 unlock level, and sends it again only when one of them changes (a relog, a respawn or a dimension change sends it
 afresh). The client draws nothing until it has a state, and nothing unless a class weapon is held. The layout is worked
 out from the sizes alone (`HudLayout`) and tested so that nothing overlaps. It starts 10 pixels to the right of the
-hotbar and, from the bottom up, has a row of slots (three of 24 pixels and the ultimate of 30, 4 pixels apart, 114 in
-all), a label row above each slot that stays inside that slot's own columns, and one status row above the highest label.
-Each slot has its own icon, drawn 1:1 inside the slot's frame (20 pixels, and 26 for the ultimate), until the real art
-exists. The key label above a slot is taken from the key binding as it is now and shortened (RMB, LShift, E, R); a long
-name is shrunk to fit its column, down to half size, and clipped to it. While an ability cools down its icon is dark,
+hotbar and, from the bottom up, has a row of slots (the passive and three abilities of 32 pixels and the ultimate of 40,
+3 pixels apart, 180 in all), a label row above each slot that stays inside that slot's own columns, and one status row
+above the highest label. Each slot has its own icon, which is 32 by 32 pixels with its own frame and is drawn at that size;
+the larger ultimate slot keeps its icon in the middle with a border around it. If the HUD would not fit between the hotbar
+and the right edge of the screen, as at a large GUI scale, it is drawn smaller to fit, on top of `hud.scale`, and never
+below a quarter size. The key label above a slot is taken from the key binding as it is now and shortened (RMB, LShift, E, R); a long
+name is shrunk to fit its column, down to half size, and clipped to it. **The passive slot** is the first slot, left of ability 1, with the label "Passive" in place of a key. It shows how many
+Deep Wounds stacks of the player's own are on a target, as "n/6" on the bottom of its icon: the target under the
+crosshair when it has stacks that are still running, otherwise the target hit most recently that still has some, and a dark
+icon with no number when there is none. The server tells the player's client when one of their hits adds or refreshes
+stacks, with the tick they run out at, so the client works out the expiry by itself. A target that dies or leaves the world
+stops being shown at once. While an ability cools down its icon is dark,
 a dark layer over it shrinks clockwise and ends at the top, and the seconds are written at the bottom of the slot, centered
 across it (tenths under 10 s). The locked ultimate has a dark icon with a padlock, and "Mastery 4" in its label row in
 place of its key. When the ultimate becomes ready its border pulses and a sound plays once, but not when joining a world
@@ -686,13 +693,14 @@ swap-locked state cannot be seen in the game until a second class exists. A main
 where this HUD is, which is not handled yet.
 
 **Rules (P for all layout values)**
-- While a class weapon is held, four slots show to the right of the hotbar: ability 1, 2, 3 and the ultimate, which
-  is larger.
-- Each slot shows an icon, a radial cooldown sweep with the seconds left, and the live key label.
+- While a class weapon is held, five slots show to the right of the hotbar: the passive, ability 1, 2, 3 and the
+  ultimate, which is larger.
+- Each slot shows an icon and its label: the live key, or "Passive". A cooling-down ability also shows a radial sweep
+  with the seconds left.
 - A locked ultimate shows a lock and "Mastery 4". A ready ultimate pulses and plays a sound.
 - An attunement bar shows during the 3 s delay. Inert classes show a gray HUD.
 - A combo counter shows the hit number in the string.
-- A passive icon shows the number of Deep Wounds stacks on the target (for example 4/6). An effect icon with a timer
+- The passive slot shows the number of Deep Wounds stacks on the target (for example 4/6). An effect icon with a timer
   shows Crimson Pact's power bonus.
 - A small XP bar and the level show under the slots.
 - Floating damage numbers use the type colors: Weapon Damage orange `#FF8A3D`, Otherworldly Damage lime `#A3E635`
@@ -746,5 +754,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests` and `DamageKnockbackGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests` and `DeepWoundsHudGameTests` check the in-game behavior of sections 1, 4, 5 and 10.

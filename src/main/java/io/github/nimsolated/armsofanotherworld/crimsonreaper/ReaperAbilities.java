@@ -8,6 +8,8 @@ import net.minecraft.server.level.ServerPlayer;
 /** The Crimson Reaper's ability keys. The client only says which key was pressed, and the server decides what it does. */
 public final class ReaperAbilities {
 
+    /** The id of the passive, which has no cooldown and is only used to name its icon. */
+    public static final ResourceLocation DEEP_WOUNDS = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "deep_wounds");
     public static final ResourceLocation BLOOD_SIPHON = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "blood_siphon");
 
     public static final ResourceLocation CRIMSON_PACT = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "crimson_pact");

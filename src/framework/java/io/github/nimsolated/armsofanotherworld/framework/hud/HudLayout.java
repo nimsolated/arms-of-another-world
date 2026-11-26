@@ -10,9 +10,9 @@ import java.util.List;
  */
 public record HudLayout(List<Rect> slots, List<Rect> labels, Rect status, int totalWidth) {
 
-    private static final int SLOT_SIZE = 24;
-    private static final int ULTIMATE_SIZE = 30;
-    private static final int SLOT_GAP = 4;
+    private static final int SLOT_SIZE = 32;
+    private static final int ULTIMATE_SIZE = 40;
+    private static final int SLOT_GAP = 3;
     private static final int LABEL_HEIGHT = 9;
     private static final int LABEL_GAP = 1;
     private static final int STATUS_HEIGHT = 16;
@@ -40,9 +40,9 @@ public record HudLayout(List<Rect> slots, List<Rect> labels, Rect status, int to
         labels = List.copyOf(labels);
     }
 
-    /** Three ability slots and a larger ultimate, the layout of every class for now. */
+    /** A passive, three abilities and a larger ultimate, the layout of every class for now. */
     public static HudLayout standard() {
-        return compute(List.of(SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, ULTIMATE_SIZE), SLOT_GAP, LABEL_HEIGHT, LABEL_GAP, STATUS_HEIGHT, STATUS_GAP);
+        return compute(List.of(SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, ULTIMATE_SIZE), SLOT_GAP, LABEL_HEIGHT, LABEL_GAP, STATUS_HEIGHT, STATUS_GAP);
     }
 
     /**

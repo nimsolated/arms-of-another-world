@@ -32,14 +32,15 @@ class HudLayoutTest {
     void theStandardLayoutHasTheDocumentedNumbers() {
         HudLayout layout = HudLayout.standard();
 
-        assertEquals(114, layout.totalWidth(), "3 * 24 + 30 + 3 * 4");
-        assertEquals(List.of(0, 28, 56, 84), layout.slots().stream().map(Rect::x).toList());
-        assertEquals(List.of(24, 24, 24, 30), layout.slots().stream().map(Rect::width).toList());
-        assertEquals(List.of(-24, -24, -24, -30), layout.slots().stream().map(Rect::y).toList(), "slots grow up from the baseline");
-        assertEquals(-34, layout.labels().get(0).y(), "a label is 9 tall with a 1 pixel gap above its slot");
-        assertEquals(-40, layout.labels().get(3).y(), "the ultimate's label is higher, over its taller slot");
-        assertEquals(-59, layout.status().y(), "above the highest label with a 3 pixel gap, 16 tall");
-        assertEquals(114, layout.status().width());
+        assertEquals(180, layout.totalWidth(), "4 * 32 + 40 + 4 * 3");
+        assertEquals(5, layout.slots().size(), "the passive, three abilities and the ultimate");
+        assertEquals(List.of(0, 35, 70, 105, 140), layout.slots().stream().map(Rect::x).toList());
+        assertEquals(List.of(32, 32, 32, 32, 40), layout.slots().stream().map(Rect::width).toList());
+        assertEquals(List.of(-32, -32, -32, -32, -40), layout.slots().stream().map(Rect::y).toList(), "slots grow up from the baseline");
+        assertEquals(-42, layout.labels().get(0).y(), "a label is 9 tall with a 1 pixel gap above its slot");
+        assertEquals(-50, layout.labels().get(4).y(), "the ultimate's label is higher, over its taller slot");
+        assertEquals(-69, layout.status().y(), "above the highest label with a 3 pixel gap, 16 tall");
+        assertEquals(180, layout.status().width());
     }
 
     @Test

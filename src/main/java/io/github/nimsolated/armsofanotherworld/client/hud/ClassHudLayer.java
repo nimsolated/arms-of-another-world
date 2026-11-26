@@ -4,15 +4,19 @@ import io.github.nimsolated.armsofanotherworld.classes.ClassWeaponItem;
 import io.github.nimsolated.armsofanotherworld.client.AbilityKeys;
 import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
 import io.github.nimsolated.armsofanotherworld.framework.hud.CooldownText;
+import io.github.nimsolated.armsofanotherworld.framework.hud.HudFit;
 import io.github.nimsolated.armsofanotherworld.framework.hud.HudLayout;
 import io.github.nimsolated.armsofanotherworld.framework.hud.HudLayout.Rect;
 import io.github.nimsolated.armsofanotherworld.framework.hud.KeyLabel;
 import io.github.nimsolated.armsofanotherworld.framework.hud.LabelFit;
 import io.github.nimsolated.armsofanotherworld.framework.hud.RadialSweep;
+import io.github.nimsolated.armsofanotherworld.framework.hud.StackDisplay;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Phase;
+import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudState;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -24,12 +28,14 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 
 /**
- * The class HUD: four ability slots to the right of the hotbar, each with its icon, its key label above it and, while it
- * cools down, a darkened icon, a clockwise sweep and the seconds at the bottom. It also draws the ultimate's lock and the
- * attunement bar. Where everything goes comes from {@link HudLayout}, which is tested so that nothing overlaps. It draws
- * nothing unless a class weapon is held and the server has sent a state.
+ * The class HUD: slots to the right of the hotbar, left to right the passive, three abilities and the ultimate, each with
+ * its icon at the icon's own size and its label above it. An ability that cools down gets a darkened icon, a clockwise
+ * sweep and the seconds at the bottom. The passive shows how many Deep Wounds stacks the target has. It also draws the
+ * ultimate's lock and the attunement bar. Where everything goes comes from {@link HudLayout}, which is tested so that
+ * nothing overlaps. It draws nothing unless a class weapon is held and the server has sent a state.
  */
 public final class ClassHudLayer implements LayeredDraw.Layer {
 
@@ -37,9 +43,11 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
 
     private static final int GAP_FROM_HOTBAR = 10;
     private static final int BOTTOM_MARGIN = 3;
+    /** Room kept free at the right edge of the screen. */
+    private static final int RIGHT_MARGIN = 2;
     private static final int TICKS_PER_SECOND = 20;
-    /** The icon is drawn this far inside its slot, which is what the slot's frame takes. */
-    private static final int ICON_INSET = 2;
+    /** Every icon is this many pixels square, and is drawn at that size. */
+    private static final int ICON_SIZE = 32;
     private static final int TIMER_STRIP_HEIGHT = 10;
     private static final int BAR_TOP_IN_STATUS = 10;
     private static final int BAR_HEIGHT = 5;
@@ -48,10 +56,12 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
     private static final float COOLDOWN_BRIGHTNESS = 0.4f;
     private static final float LOCKED_BRIGHTNESS = 0.3f;
     private static final float INERT_BRIGHTNESS = 0.5f;
+    private static final float NO_STACKS_BRIGHTNESS = 0.45f;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int LIGHT_GRAY = 0xFFCCCCCC;
     private static final int GRAY = 0xFF888888;
     private static final int GOLD = 0xFFFFD54A;
+    private static final int DARK_GOLD = 0xFF8A6A1F;
     private static final int SWEEP_ALPHA = 110;
 
     /** Whether the ultimate was ready the last time it was drawn, to play a sound once when it becomes ready. */
@@ -82,26 +92,40 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         boolean inert = state.phase() == Phase.INERT;
         Font font = minecraft.font;
 
+        int originX = graphics.guiWidth() / 2 + 91 + GAP_FROM_HOTBAR;
+        // The player's scale, made smaller if the HUD would not fit in the room to the right of the hotbar.
+        float scale = (float) HudFit.scale(ClientConfig.hudScale(), graphics.guiWidth() - originX - RIGHT_MARGIN, LAYOUT.totalWidth());
+
         graphics.pose().pushPose();
         // The layout is measured from the bottom left corner of the first slot, so scaling grows the HUD up and to the right.
-        graphics.pose().translate(graphics.guiWidth() / 2 + 91 + GAP_FROM_HOTBAR, graphics.guiHeight() - BOTTOM_MARGIN, 0);
-        float scale = ClientConfig.hudScale();
+        graphics.pose().translate(originX, graphics.guiHeight() - BOTTOM_MARGIN, 0);
         graphics.pose().scale(scale, scale, 1.0f);
 
+        Optional<StackDisplay.Entry> stacks = chooseStacks(minecraft, now);
         for (int index = 0; index < slots.size(); index++) {
             ClassHudSlots.Slot slot = slots.get(index);
             Rect slotRect = LAYOUT.slots().get(index);
             Rect labelRect = LAYOUT.labels().get(index);
-            boolean locked = slot.ultimate() && state.masteryLevel() < state.ultimateUnlockLevel();
-            HudState.AbilityCooldown cooldown = state.cooldowns().get(slot.ability());
+            boolean ultimate = slot.kind() == ClassHudSlots.Kind.ULTIMATE;
+            boolean locked = ultimate && state.masteryLevel() < state.ultimateUnlockLevel();
+            HudState.AbilityCooldown cooldown = state.cooldowns().get(slot.id());
             long remaining = cooldown == null ? 0 : cooldown.readyAt() - now;
 
-            drawSlot(graphics, font, slot, slotRect, cooldown, remaining, locked, inert);
-            drawLabel(graphics, font, labelRect, locked
-                    ? Component.translatable("hud.armsofanotherworld.mastery_required", state.ultimateUnlockLevel()).getString()
-                    : KeyLabel.shorten(AbilityKeys.BY_SLOT[index].getTranslatedKeyMessage().getString()),
-                    locked ? LIGHT_GRAY : inert ? GRAY : WHITE);
-            if (slot.ultimate()) {
+            drawSlot(graphics, font, slot, slotRect, cooldown, remaining, locked, inert, stacks);
+
+            String label;
+            int labelColor = inert ? GRAY : WHITE;
+            if (slot.kind() == ClassHudSlots.Kind.PASSIVE) {
+                label = Component.translatable("hud.armsofanotherworld.passive").getString();
+            } else if (locked) {
+                label = Component.translatable("hud.armsofanotherworld.mastery_required", state.ultimateUnlockLevel()).getString();
+                labelColor = LIGHT_GRAY;
+            } else {
+                label = KeyLabel.shorten(AbilityKeys.BY_SLOT[slot.keyIndex()].getTranslatedKeyMessage().getString());
+            }
+            drawFitted(graphics, font, label, labelRect.x() + labelRect.width() / 2f, labelRect.y(), labelRect.width(), labelColor, labelRect.height());
+
+            if (ultimate) {
                 playSoundWhenItBecomesReady(!locked && !inert && remaining <= 0);
             }
         }
@@ -110,45 +134,64 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         if (state.phase() == Phase.ATTUNING && state.phaseTotalTicks() > 0) {
             float progress = 1.0f - Mth.clamp((state.phaseEndsAt() - now) / (float) state.phaseTotalTicks(), 0.0f, 1.0f);
             drawFitted(graphics, font, Component.translatable("hud.armsofanotherworld.attuning").getString(), status.x() + status.width() / 2f,
-                    status.y(), status.width(), WHITE);
+                    status.y(), status.width(), WHITE, 0);
             graphics.fill(status.x() - 1, status.y() + BAR_TOP_IN_STATUS - 1, status.right() + 1, status.y() + BAR_TOP_IN_STATUS + BAR_HEIGHT + 1, 0xCC000000);
             graphics.fill(status.x(), status.y() + BAR_TOP_IN_STATUS, status.x() + (int) (status.width() * progress),
                     status.y() + BAR_TOP_IN_STATUS + BAR_HEIGHT, GOLD);
         } else if (inert) {
             long seconds = Math.max(0, (state.phaseEndsAt() - now + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND);
             drawFitted(graphics, font, Component.translatable("hud.armsofanotherworld.swap_locked", seconds).getString(),
-                    status.x() + status.width() / 2f, status.y() + BAR_TOP_IN_STATUS, status.width(), GRAY);
+                    status.x() + status.width() / 2f, status.y() + BAR_TOP_IN_STATUS, status.width(), GRAY, 0);
         }
         graphics.pose().popPose();
     }
 
+    /** The target whose Deep Wounds the passive slot shows: the one under the crosshair, or else the one hit last. */
+    private static Optional<StackDisplay.Entry> chooseStacks(Minecraft minecraft, long now) {
+        // A target that died or left the world has nothing left to show, whatever time its stacks had left.
+        DeepWoundsHudStore.prune(id -> {
+            Entity entity = minecraft.level.getEntity(id);
+            return entity != null && entity.isAlive();
+        });
+        Entity aimedAt = minecraft.crosshairPickEntity;
+        return StackDisplay.choose(DeepWoundsHudStore.entries(), aimedAt == null ? null : aimedAt.getId(), now);
+    }
+
     private void drawSlot(GuiGraphics graphics, Font font, ClassHudSlots.Slot slot, Rect slotRect, HudState.AbilityCooldown cooldown,
-            long remaining, boolean locked, boolean inert) {
-        int iconSize = slotRect.width() - 2 * ICON_INSET;
-        int iconX = slotRect.x() + ICON_INSET;
-        int iconY = slotRect.y() + ICON_INSET;
-        boolean coolingDown = remaining > 0 && cooldown != null;
+            long remaining, boolean locked, boolean inert, Optional<StackDisplay.Entry> stacks) {
+        boolean passive = slot.kind() == ClassHudSlots.Kind.PASSIVE;
+        boolean ultimate = slot.kind() == ClassHudSlots.Kind.ULTIMATE;
+        // The icon has its own frame, and a slot that is larger than the icon keeps it in the middle.
+        int iconX = slotRect.x() + (slotRect.width() - ICON_SIZE) / 2;
+        int iconY = slotRect.y() + (slotRect.height() - ICON_SIZE) / 2;
+        boolean coolingDown = !passive && remaining > 0 && cooldown != null;
 
-        graphics.fill(slotRect.x(), slotRect.y(), slotRect.right(), slotRect.bottom(), 0xCC000000);
+        // A dark backing, one pixel wider than the icon, or the whole slot for the larger ultimate with a gold edge.
+        if (ultimate) {
+            graphics.fill(slotRect.x(), slotRect.y(), slotRect.right(), slotRect.bottom(), 0xCC000000);
+            drawBorder(graphics, slotRect, DARK_GOLD);
+        } else {
+            graphics.fill(iconX - 1, iconY - 1, iconX + ICON_SIZE + 1, iconY + ICON_SIZE + 1, 0xCC000000);
+        }
 
-        // A dark icon says "not usable now": cooling down, locked or swap-locked.
-        float brightness = locked ? LOCKED_BRIGHTNESS : inert ? INERT_BRIGHTNESS : coolingDown ? COOLDOWN_BRIGHTNESS : 1.0f;
+        // A dark icon says "not usable now": cooling down, locked, swap-locked, or a passive with nothing to show.
+        float brightness = locked ? LOCKED_BRIGHTNESS : inert ? INERT_BRIGHTNESS
+                : passive ? (stacks.isPresent() ? 1.0f : NO_STACKS_BRIGHTNESS) : coolingDown ? COOLDOWN_BRIGHTNESS : 1.0f;
         graphics.setColor(brightness, brightness, brightness, 1.0f);
-        graphics.blit(slot.icon(), iconX, iconY, 0.0f, 0.0f, iconSize, iconSize, iconSize, iconSize);
+        graphics.blit(slot.icon(), iconX, iconY, 0.0f, 0.0f, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
         graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
 
         if (coolingDown) {
             float left = Mth.clamp(remaining / (float) Math.max(1, cooldown.totalTicks()), 0.0f, 1.0f);
-            drawSweep(graphics, iconX, iconY, iconSize, 1.0f - left);
-            // The seconds sit on a dark strip along the bottom of the icon, centered across it.
-            graphics.fill(iconX, iconY + iconSize - TIMER_STRIP_HEIGHT, iconX + iconSize, iconY + iconSize, 0xAA000000);
-            drawFitted(graphics, font, CooldownText.of(remaining), iconX + iconSize / 2f,
-                    iconY + iconSize - TIMER_STRIP_HEIGHT + (TIMER_STRIP_HEIGHT - FONT_HEIGHT) / 2f, iconSize - 2, WHITE);
+            drawSweep(graphics, iconX, iconY, ICON_SIZE, 1.0f - left);
+            drawBottomText(graphics, font, CooldownText.of(remaining), iconX, iconY);
+        } else if (passive && stacks.isPresent()) {
+            drawBottomText(graphics, font, stacks.get().stacks() + "/" + stacks.get().max(), iconX, iconY);
         }
 
-        if (slot.ultimate()) {
+        if (ultimate) {
             if (locked) {
-                drawPadlock(graphics, iconX + iconSize / 2, iconY + iconSize / 2);
+                drawPadlock(graphics, iconX + ICON_SIZE / 2, iconY + ICON_SIZE / 2);
             } else if (!inert && !coolingDown) {
                 float pulse = 0.5f + 0.5f * (float) Math.sin(Util.getMillis() / 200.0);
                 int alpha = (int) (80 + 175 * pulse);
@@ -157,18 +200,17 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         }
     }
 
-    /** The label is drawn shrunk to fit its own column, and cut short if it still does not fit, so it can never reach a neighbor. */
-    private void drawLabel(GuiGraphics graphics, Font font, Rect labelRect, String text, int color) {
-        drawFitted(graphics, font, text, labelRect.x() + labelRect.width() / 2f, labelRect.y(), labelRect.width(), color, labelRect.height());
-    }
-
-    private static void drawFitted(GuiGraphics graphics, Font font, String text, float centerX, float top, float maxWidth, int color) {
-        drawFitted(graphics, font, text, centerX, top, maxWidth, color, 0);
+    /** A line of text on a dark strip along the bottom of an icon, centered across it. */
+    private static void drawBottomText(GuiGraphics graphics, Font font, String text, int iconX, int iconY) {
+        int stripTop = iconY + ICON_SIZE - TIMER_STRIP_HEIGHT;
+        graphics.fill(iconX, stripTop, iconX + ICON_SIZE, iconY + ICON_SIZE, 0xAA000000);
+        drawFitted(graphics, font, text, iconX + ICON_SIZE / 2f, stripTop + (TIMER_STRIP_HEIGHT - FONT_HEIGHT) / 2f, ICON_SIZE - 2, WHITE, 0);
     }
 
     /**
-     * Draws a text centered on {@code centerX}, shrunk if it is wider than {@code maxWidth}. With a {@code rowHeight} above
-     * 0 the text is also centered vertically in a row of that height that starts at {@code top}.
+     * Draws a text centered on {@code centerX}, shrunk if it is wider than {@code maxWidth}, and cut short if it still does
+     * not fit at the smallest size. With a {@code rowHeight} above 0 the text is also centered vertically in a row of that
+     * height that starts at {@code top}.
      */
     private static void drawFitted(GuiGraphics graphics, Font font, String text, float centerX, float top, float maxWidth, int color,
             int rowHeight) {
@@ -215,10 +257,10 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
 
     private static void drawPadlock(GuiGraphics graphics, int centerX, int centerY) {
         int color = 0xFFDDDDDD;
-        graphics.fill(centerX - 5, centerY - 1, centerX + 5, centerY + 6, color);
-        graphics.fill(centerX - 3, centerY - 6, centerX + 3, centerY - 5, color);
-        graphics.fill(centerX - 3, centerY - 6, centerX - 2, centerY - 1, color);
-        graphics.fill(centerX + 2, centerY - 6, centerX + 3, centerY - 1, color);
+        graphics.fill(centerX - 6, centerY - 1, centerX + 6, centerY + 8, color);
+        graphics.fill(centerX - 4, centerY - 8, centerX + 4, centerY - 6, color);
+        graphics.fill(centerX - 4, centerY - 8, centerX - 2, centerY - 1, color);
+        graphics.fill(centerX + 2, centerY - 8, centerX + 4, centerY - 1, color);
     }
 
     private static void drawBorder(GuiGraphics graphics, Rect rect, int color) {

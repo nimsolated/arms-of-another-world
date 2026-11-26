@@ -25,19 +25,11 @@ public final class HudSync {
         if (state == null || state.equals(player.getExistingDataOrNull(HudAttachments.LAST_SENT))) {
             return false;
         }
-        if (!canReceive(player)) {
+        if (!Connections.canReceive(player, HudStatePayload.TYPE)) {
             return false;
         }
         PacketDistributor.sendToPlayer(player, new HudStatePayload(state));
         player.setData(HudAttachments.LAST_SENT, state);
         return true;
-    }
-
-    /**
-     * A fake player or a test's mock player has a connection with no network channel behind it, and asking such a
-     * connection about channels fails, so it is skipped. So is a real connection that never agreed to the message.
-     */
-    private static boolean canReceive(ServerPlayer player) {
-        return player.connection.getConnection().channel() != null && player.connection.hasChannel(HudStatePayload.TYPE);
     }
 }

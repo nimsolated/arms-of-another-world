@@ -7,34 +7,42 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
-/** What each class's HUD slots show. One place per class, so a new class only adds a list here. */
+/** What each class's HUD slots show, left to right. One place per class, so a new class only adds a list here. */
 final class ClassHudSlots {
 
+    enum Kind {
+        /** Has no key and no cooldown. Its slot shows a count. */
+        PASSIVE,
+        ABILITY,
+        /** Drawn larger and locked until the unlock level. */
+        ULTIMATE
+    }
+
     /**
-     * @param ability the id its cooldown is kept under
-     * @param nameKey the translation key of its name
-     * @param icon the texture it is drawn with, sized to fit its slot exactly
-     * @param ultimate whether it is drawn larger and locked until the unlock level
+     * @param id the id its cooldown is kept under, and its icon is named after
+     * @param icon the texture it is drawn with, at its own size
+     * @param keyIndex which of the four ability keys casts it, or -1 for the passive
      */
-    record Slot(ResourceLocation ability, String nameKey, ResourceLocation icon, boolean ultimate) {
+    record Slot(ResourceLocation id, ResourceLocation icon, Kind kind, int keyIndex) {
 
         /** The icon is named after the ability, in the mod's ability icon folder. */
-        static Slot of(ResourceLocation ability, String nameKey, boolean ultimate) {
-            ResourceLocation icon = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "textures/gui/ability/" + ability.getPath() + ".png");
-            return new Slot(ability, nameKey, icon, ultimate);
+        static Slot of(ResourceLocation id, Kind kind, int keyIndex) {
+            ResourceLocation icon = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "textures/gui/ability/" + id.getPath() + ".png");
+            return new Slot(id, icon, kind, keyIndex);
         }
     }
 
     private static final List<Slot> CRIMSON_REAPER = List.of(
-            Slot.of(ReaperAbilities.BLOOD_SIPHON, "ability.armsofanotherworld.blood_siphon", false),
-            Slot.of(ReaperAbilities.CRIMSON_PACT, "ability.armsofanotherworld.crimson_pact", false),
-            Slot.of(ReaperAbilities.CRIMSON_FLOWER, "ability.armsofanotherworld.crimson_flower", false),
-            Slot.of(ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD, "ability.armsofanotherworld.verdict_of_the_blood_god", true));
+            Slot.of(ReaperAbilities.DEEP_WOUNDS, Kind.PASSIVE, -1),
+            Slot.of(ReaperAbilities.BLOOD_SIPHON, Kind.ABILITY, 0),
+            Slot.of(ReaperAbilities.CRIMSON_PACT, Kind.ABILITY, 1),
+            Slot.of(ReaperAbilities.CRIMSON_FLOWER, Kind.ABILITY, 2),
+            Slot.of(ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD, Kind.ULTIMATE, 3));
 
     private ClassHudSlots() {
     }
 
-    /** The four slots of a class in key order, or null for a class with no HUD yet. */
+    /** The slots of a class from left to right, or null for a class with no HUD yet. */
     @Nullable
     static List<Slot> of(ResourceLocation classId) {
         return ModClasses.CRIMSON_REAPER.equals(classId) ? CRIMSON_REAPER : null;
