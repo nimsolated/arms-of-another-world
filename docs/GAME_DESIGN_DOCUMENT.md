@@ -157,6 +157,14 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 | Ultimate | R | Yes | D |
 | Open inventory while a class weapon is held | Tab | Yes | P |
 
+**As built:** the four keys are in the controls menu under "Arms of Another World" and can be rebound. A press while a
+class weapon is held and no screen is open is sent to the server, which casts the ability only while the Reaper is the
+active class (the client never decides). Only ability 1, Blood Siphon, exists so far, and the other keys do nothing
+yet. Right click is already overridden: while a class weapon is held it stops using items and placing blocks, and with
+them opening doors and chests and trading, until the weapon is put away. The overrides for Shift and E come with
+Crimson Pact and Crimson Flower, so for now they still sneak and open the inventory. Cooldowns are saved with the player
+and kept through death and logout, as the tick they are ready at, so they also run while the weapon is put away.
+
 **Handling of the vanilla clashes (P):** while a class weapon is active, right click does not use items or place
 blocks, E does not open the inventory (Tab does), and left shift sneaks only when held longer than 0.25 s. A tap
 shorter than that casts Crimson Pact instead.
@@ -390,6 +398,14 @@ shulker, vex and wither, in the tag `armsofanotherworld:bloodless`, which data p
 **Worked example:** at ML 4 the drain is `10 * 19 / 96 = 1.979` HP per second, 11.875 HP in total. Against a target
 with OR 100, the drain halves to 0.99 per second, and the Reaper heals 0.99 per second, 5.9 in total.
 
+**As built:** the target is what the server finds under the crosshair within the cast range, with line of sight, and
+never a teammate or the Reaper's own pet. A cast on cooldown shows the seconds left on the action bar, a cast with no
+target shows "No target", and neither starts a cooldown. A link that is running blocks another cast. Each drain is
+Otherworldly Damage caused by the Reaper, so mastery XP, kill credit and the Reaper's own resistance rules apply, and
+the heal is the amount dealt after the target's resistance, up to maximum health. The drain is not capped by the
+target's remaining health, so a drain that kills still heals in full. Duration and the number of instances are fixed at
+6 s and 6; cast range, break distance and cooldown are in the server config (section 12).
+
 **Edge cases:** a target that dies mid-cast ends the link, and remaining instances do not occur. The Reaper switching
 class or dying ends it. Blood Siphon is not scaled by OP. A bloodless target can be drained.
 
@@ -602,6 +618,8 @@ the curve in the config recomputes levels from stored XP at load. Huge curve val
 
 ## 11. HUD
 
+Until the HUD exists, an ability on cooldown shows the seconds left on the action bar when it is cast.
+
 **Rules (P for all layout values)**
 - While a class weapon is held, four slots show to the right of the hotbar: ability 1, 2, 3 and the ultimate, which
   is larger.
@@ -643,8 +661,8 @@ rows are in the game now; the others are planned.
 | Client | `hud.damageNumbers` | true | true or false | P |
 
 The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, tap threshold, charge time, charged
-damage, charged radius, charged cooldown, base power and power per mastery level)
-are in the game now, with the defaults and ranges of sections 1 and 4.
+damage, charged radius, charged cooldown, Blood Siphon's cast range, break distance and cooldown, base power and
+power per mastery level) are in the game now, with the defaults and ranges of sections 1, 4 and 6.
 
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
 
@@ -659,5 +677,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests` and `ReaperInputGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`ReaperCombatGameTests`, `ReaperInputGameTests` and `BloodSiphonGameTests` check the in-game behavior of sections 1, 4, 5 and 10.

@@ -39,6 +39,9 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue REAPER_CHARGED_DAMAGE;
     private static final ModConfigSpec.DoubleValue REAPER_CHARGED_RADIUS_BLOCKS;
     private static final ModConfigSpec.DoubleValue REAPER_CHARGED_COOLDOWN_SECONDS;
+    private static final ModConfigSpec.DoubleValue SIPHON_CAST_RANGE_BLOCKS;
+    private static final ModConfigSpec.DoubleValue SIPHON_BREAK_DISTANCE_BLOCKS;
+    private static final ModConfigSpec.DoubleValue SIPHON_COOLDOWN_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_BASE_POWER;
     private static final ModConfigSpec.DoubleValue REAPER_POWER_PER_LEVEL;
 
@@ -91,6 +94,12 @@ public final class ServerConfig {
                 .defineInRange("chargedRadiusBlocks", 3.5, 1.0, 8.0);
         REAPER_CHARGED_COOLDOWN_SECONDS = builder.comment("Seconds after a charged attack before the next one can be released.")
                 .defineInRange("chargedCooldownSeconds", 1.5, 0.0, 10.0);
+        SIPHON_CAST_RANGE_BLOCKS = builder.comment("How far away Blood Siphon can pick its target, in blocks.")
+                .defineInRange("bloodSiphonCastRangeBlocks", 9.0, 1.0, 64.0);
+        SIPHON_BREAK_DISTANCE_BLOCKS = builder.comment("How far the target can get from the Reaper before Blood Siphon breaks, in blocks.")
+                .defineInRange("bloodSiphonBreakDistanceBlocks", 18.0, 2.0, 128.0);
+        SIPHON_COOLDOWN_SECONDS = builder.comment("Seconds before Blood Siphon can be cast again.")
+                .defineInRange("bloodSiphonCooldownSeconds", 16.0, 1.0, 600.0);
         REAPER_BASE_POWER = builder.comment("Otherworldly Power the Crimson Reaper has while its class is active.")
                 .defineInRange("basePower", 10.0, 0.0, 10_000.0);
         REAPER_POWER_PER_LEVEL = builder.comment("Otherworldly Power the Crimson Reaper gains for each mastery level.")
@@ -144,6 +153,19 @@ public final class ServerConfig {
             cachedHoldTimings = snapshot;
         }
         return snapshot;
+    }
+
+    public static double bloodSiphonCastRangeBlocks() {
+        return SIPHON_CAST_RANGE_BLOCKS.get();
+    }
+
+    /** Never shorter than the cast range, or a link would break the moment it started. */
+    public static double bloodSiphonBreakDistanceBlocks() {
+        return Math.max(SIPHON_BREAK_DISTANCE_BLOCKS.get(), SIPHON_CAST_RANGE_BLOCKS.get());
+    }
+
+    public static long bloodSiphonCooldownTicks() {
+        return Math.round(SIPHON_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND);
     }
 
     public static double reaperChargedDamage() {

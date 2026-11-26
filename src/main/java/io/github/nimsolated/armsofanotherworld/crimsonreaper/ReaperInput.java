@@ -18,7 +18,7 @@ public final class ReaperInput {
     }
 
     public static void onAction(ServerPlayer player, Action action, long now) {
-        if (!canAttack(player)) {
+        if (!isActiveReaper(player)) {
             // Putting the weapon away or still attuning ends a hold. Nothing is created for a player who never held one.
             AttackHold existing = player.getExistingDataOrNull(ReaperAttachments.ATTACK_HOLD);
             if (existing != null) {
@@ -41,7 +41,8 @@ public final class ReaperInput {
         }
     }
 
-    private static boolean canAttack(ServerPlayer player) {
+    /** Holding the scythe with the Reaper class active, which every Reaper input needs. */
+    static boolean isActiveReaper(ServerPlayer player) {
         return player.isAlive()
                 && !player.isSpectator()
                 && player.getMainHandItem().getItem() instanceof ClassWeaponItem

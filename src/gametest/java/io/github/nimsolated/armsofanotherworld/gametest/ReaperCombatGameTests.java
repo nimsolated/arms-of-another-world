@@ -52,6 +52,8 @@ public final class ReaperCombatGameTests {
         ServerPlayer attacker = GameTestSupport.activeReaper(helper);
         Vec3 at = helper.absoluteVec(ATTACKER_AT);
         attacker.moveTo(at.x, at.y, at.z, 0f, 0f);
+        // The view direction comes from the head, which moveTo does not set, so it would be left at a random angle.
+        attacker.setYHeadRot(0f);
         return attacker;
     }
 
