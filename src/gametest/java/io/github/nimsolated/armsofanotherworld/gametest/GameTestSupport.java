@@ -5,6 +5,7 @@ import io.github.nimsolated.armsofanotherworld.classes.ClassSwitching;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Timings;
+import java.lang.reflect.Field;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,5 +51,30 @@ final class GameTestSupport {
     static ServerPlayer hurtablePlayer(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.setGameMode(GameType.SURVIVAL);
+        endSpawnProtection(player);
         return player;
-    }}
+    }
+
+    /** A player who just joined shrugs off all damage that is not a kill command, which would hide what a test checks. */
+    private static void endSpawnProtection(ServerPlayer player) {
+        try {
+            Field protection = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            protection.setAccessible(true);
+            protection.setInt(player, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("the spawn protection field of ServerPlayer is gone", e);
+        }
+    }
+
+    /** An active Reaper that can be hurt. See {@link #hurtablePlayer} for what it cannot be used for. */
+    static ServerPlayer activeHurtableReaper(GameTestHelper helper) {
+        Timings timings = new Timings(60, 100);
+        ServerPlayer player = hurtablePlayer(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
+        ClassSwitching.update(player, 0, timings);
+        ClassSwitching.update(player, timings.attunementTicks(), timings);
+        helper.assertTrue(ModClasses.CRIMSON_REAPER.equals(ClassSwitching.activeClass(player)), "the player should be active");
+        player.invulnerableTime = 0;
+        return player;
+    }
+}

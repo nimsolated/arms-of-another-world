@@ -1,0 +1,68 @@
+package io.github.nimsolated.armsofanotherworld.crimsonreaper;
+
+import io.github.nimsolated.armsofanotherworld.ModIdentity;
+import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
+import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
+import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
+import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/** Ability 2: trades a share of the Reaper's current health for Otherworldly Power for a while. */
+public final class CrimsonPactCast {
+
+    private static final long TICKS_PER_SECOND = 20;
+    private static final ResourceLocation MODIFIER_ID = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "crimson_pact");
+
+    private CrimsonPactCast() {
+    }
+
+    /** A cast that is still cooling down changes nothing and starts no new cooldown. */
+    public static void cast(ServerPlayer reaper, long now) {
+        CooldownTracker<ResourceLocation> cooldowns = reaper.getData(ReaperAttachments.ABILITY_COOLDOWNS);
+        long remaining = cooldowns.remainingTicks(ReaperAbilities.CRIMSON_PACT, now);
+        if (remaining > 0) {
+            long seconds = (remaining + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND;
+            reaper.displayClientMessage(Component.translatable("message.armsofanotherworld.ability_cooldown",
+                    Component.translatable("ability.armsofanotherworld.crimson_pact"), seconds), true);
+            return;
+        }
+
+        double lost = CrimsonPactMath.healthLost(reaper.getHealth(), ServerConfig.crimsonPactHealthShare());
+        double gained = CrimsonPactMath.powerGained(lost, ServerConfig.crimsonPactPowerPerHealthLost());
+
+        // Pure Damage has no cause, so the Reaper earns no XP or kill credit from hurting themself. A creative player
+        // takes nothing here but still gets the power, worked out from what the cast would have taken.
+        reaper.hurt(ModDamageTypes.source(reaper.serverLevel(), ModDamageTypes.PURE_DAMAGE), (float) lost);
+
+        // The power is an attribute modifier, so everything that reads Otherworldly Power sees it, including the snapshots
+        // that stacks and flowers take while it lasts.
+        AttributeInstance power = reaper.getAttribute(ModAttributes.OTHERWORLDLY_POWER);
+        power.removeModifier(MODIFIER_ID);
+        power.addTransientModifier(new AttributeModifier(MODIFIER_ID, gained, AttributeModifier.Operation.ADD_VALUE));
+        reaper.setData(ReaperAttachments.PACT_BUFF, PactBuff.startedAt(now, ServerConfig.crimsonPactDurationTicks()));
+
+        reaper.setData(ReaperAttachments.ABILITY_COOLDOWNS,
+                cooldowns.pruned(now).started(ReaperAbilities.CRIMSON_PACT, now, ServerConfig.crimsonPactCooldownTicks()));
+    }
+
+    /** Runs for every player every tick, so a player with no buff must cost next to nothing. */
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer reaper && reaper.hasData(ReaperAttachments.PACT_BUFF)) {
+            tick(reaper, reaper.level().getGameTime());
+        }
+    }
+
+    /** Ends the power when it has run out or the Reaper has died. */
+    public static void tick(ServerPlayer reaper, long now) {
+        PactBuff buff = reaper.getExistingDataOrNull(ReaperAttachments.PACT_BUFF);
+        if (buff != null && (buff.expired(now) || !reaper.isAlive())) {
+            reaper.getAttribute(ModAttributes.OTHERWORLDLY_POWER).removeModifier(MODIFIER_ID);
+            reaper.removeData(ReaperAttachments.PACT_BUFF);
+        }
+    }
+}

@@ -1,0 +1,33 @@
+package io.github.nimsolated.armsofanotherworld.config;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** Settings that only one player's own game needs, because the server never sees what they are about. */
+public final class ClientConfig {
+
+    public static final ModConfigSpec SPEC;
+
+    private static final int TICKS_PER_SECOND = 20;
+
+    private static final ModConfigSpec.DoubleValue SHIFT_TAP_THRESHOLD_SECONDS;
+
+    static {
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+
+        builder.push("controls");
+        SHIFT_TAP_THRESHOLD_SECONDS = builder
+                .comment("While a class weapon is held, a press of the sneak key shorter than this casts ability 2 instead of sneaking.")
+                .defineInRange("shiftTapThresholdSeconds", 0.25, 0.1, 1.0);
+        builder.pop();
+
+        SPEC = builder.build();
+    }
+
+    private ClientConfig() {
+    }
+
+    /** At least one tick, so a tap can always be told from a hold. */
+    public static int shiftTapThresholdTicks() {
+        return Math.max(1, (int) Math.round(SHIFT_TAP_THRESHOLD_SECONDS.get() * TICKS_PER_SECOND));
+    }
+}

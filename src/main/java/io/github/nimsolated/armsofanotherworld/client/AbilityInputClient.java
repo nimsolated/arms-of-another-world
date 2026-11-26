@@ -43,7 +43,9 @@ public final class AbilityInputClient {
             KeyMapping key = AbilityKeys.BY_SLOT[index];
             // Presses are always used up, so ones from before the weapon was held do not fire later.
             while (key.consumeClick()) {
-                if (canCast) {
+                // Ability 2 on the sneak key is cast by a tap of it instead, which ShiftTapClient sends on release.
+                boolean castOnRelease = key == AbilityKeys.ABILITY_2 && ShiftTapClient.abilityTwoIsOnTheSneakKey(minecraft);
+                if (canCast && !castOnRelease) {
                     PacketDistributor.sendToServer(new AbilityCastPayload(index + AbilityCastPayload.FIRST_SLOT));
                 }
             }

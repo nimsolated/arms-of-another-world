@@ -42,6 +42,10 @@ public final class ReaperAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<SiphonLink>> SIPHON_LINK =
             REGISTER.register("siphon_link", () -> AttachmentType.<SiphonLink>builder(() -> null).build());
 
+    /** On the Reaper: the Crimson Pact that is running, if any. Gone with a logout or a death, like the power it gave. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<PactBuff>> PACT_BUFF =
+            REGISTER.register("pact_buff", () -> AttachmentType.<PactBuff>builder(() -> null).build());
+
     /** On whatever is bleeding. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<DeepWoundsStacks>> DEEP_WOUNDS =
             REGISTER.register("deep_wounds", () -> AttachmentType.builder(() -> DeepWoundsStacks.EMPTY).build());

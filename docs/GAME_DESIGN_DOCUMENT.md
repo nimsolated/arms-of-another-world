@@ -64,7 +64,7 @@ so `/attribute` shows only the first part.
 |---|---|---|
 | Class base power | The Reaper has 10 (`crimsonReaper.basePower`) | P |
 | Mastery level | +0.5 OP per level, so +5 at level 10 (`crimsonReaper.powerPerMasteryLevel`) | P |
-| Potions and effects | Crimson Pact; others by command | D (sources), P (values) |
+| Potions and effects | Crimson Pact (in the game, as an attribute modifier); others by command | D (sources), P (values) |
 | Gear and enchantments | Out of scope | D (source) |
 
 **Formulas**
@@ -161,9 +161,16 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 class weapon is held and no screen is open is sent to the server, which casts the ability only while the Reaper is the
 active class (the client never decides). Only ability 1, Blood Siphon, exists so far, and the other keys do nothing
 yet. Right click is already overridden: while a class weapon is held it stops using items and placing blocks, and with
-them opening doors and chests and trading, until the weapon is put away. The overrides for Shift and E come with
-Crimson Pact and Crimson Flower, so for now they still sneak and open the inventory. Cooldowns are saved with the player
+them opening doors and chests and trading, until the weapon is put away. The override for E comes with Crimson
+Flower, so for now it still opens the inventory. Cooldowns are saved with the player
 and kept through death and logout, as the tick they are ready at, so they also run while the weapon is put away.
+
+**Shift as built:** while a class weapon is held, no screen is open and ability 2 is on the same key as sneak (the
+default), a tap of that key shorter than the tap threshold casts ability 2, and holding it longer sneaks, a moment late.
+The sneak is held back on the client for that moment, and the cast is sent when the key is let go. The tap threshold is
+a client setting (`controls.shiftTapThresholdSeconds`, section 12), because the server never sees the key. The key is
+checked once a tick, so a tap shorter than a tick can be missed. When ability 2 is bound to another key, sneak works at
+once and that key casts on press, like the other abilities.
 
 **Handling of the vanilla clashes (P):** while a class weapon is active, right click does not use items or place
 blocks, E does not open the inventory (Tab does), and left shift sneaks only when held longer than 0.25 s. A tap
@@ -437,6 +444,15 @@ class or dying ends it. Blood Siphon is not scaled by OP. A bloodless target can
 **Worked example:** at 20 HP the Reaper loses 5 HP and gains 15 OP. At ML 0 their OP goes from 10 to 25 for 9 s. At
 8 HP they lose 2 and gain 6, so more health is worth more power. At ML 10, 15 becomes 30.
 
+**As built:** the power is a transient attribute modifier on Otherworldly Power (`armsofanotherworld:crimson_pact`), so
+everything that reads OP sees it, including every snapshot taken while it lasts. The loss is Pure Damage with no causing
+entity, so the Reaper earns no XP or kill credit from it. A running buff is a transient state, so a logout or a death
+ends it, and the cooldown (saved with the player) keeps running. A cast on cooldown shows the seconds left on the
+action bar and changes nothing. A creative player takes no damage but still gets the power, worked out from the health
+the cast would have taken. A player who has just joined or respawned is protected for 3 s and takes no loss from it
+either, but still gets the power (accepted, P). Health share, power ratio, duration and cooldown are in the server
+config (section 12).
+
 **Edge cases:** healing during the buff does not remove it. Casting at very low health still works and costs a tiny
 amount. Dying removes the effect. The buff is not extended by a recast, since the cooldown is longer than it.
 
@@ -657,12 +673,14 @@ rows are in the game now; the others are planned.
 | Server | `classes.swapLockSeconds` | 5 | 0 to 60 | D |
 | Server | `damage.playerMultiplier` | 1.0 | 0 to 10 | P |
 | Server | `damage.mobMultiplier` | 1.0 | 0 to 10 | P |
+| Client | `controls.shiftTapThresholdSeconds` | 0.25 | 0.1 to 1.0 | P |
 | Client | `hud.scale` | 1.0 | 0.5 to 2.0 | P |
 | Client | `hud.damageNumbers` | true | true or false | P |
 
 The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, tap threshold, charge time, charged
-damage, charged radius, charged cooldown, Blood Siphon's cast range, break distance and cooldown, base power and
-power per mastery level) are in the game now, with the defaults and ranges of sections 1, 4 and 6.
+damage, charged radius, charged cooldown, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
+health share, power per health lost, duration and cooldown, base power and power per mastery level) are in the game
+now, with the defaults and ranges of sections 1, 4, 6 and 7, and so is the client row below.
 
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
 
@@ -677,5 +695,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests`, `ReaperInputGameTests` and `BloodSiphonGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests` and `CrimsonPactGameTests` check the in-game behavior of sections 1, 4, 5 and 10.

@@ -9,6 +9,8 @@ public final class ReaperAbilities {
 
     public static final ResourceLocation BLOOD_SIPHON = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "blood_siphon");
 
+    public static final ResourceLocation CRIMSON_PACT = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "crimson_pact");
+
     private ReaperAbilities() {
     }
 
@@ -17,8 +19,11 @@ public final class ReaperAbilities {
         if (!ReaperInput.isActiveReaper(player)) {
             return;
         }
-        if (slot == 1) {
-            BloodSiphonCast.cast(player, now);
+        switch (slot) {
+            case 1 -> BloodSiphonCast.cast(player, now);
+            case 2 -> CrimsonPactCast.cast(player, now);
+            default -> {
+            }
         }
     }
 }
