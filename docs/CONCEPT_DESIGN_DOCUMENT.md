@@ -66,8 +66,8 @@ and blocks.
   the ultimate is cast.
 - **HUD:** ability slots next to the hotbar with an icon, a cooldown sweep and a live key label. The ultimate slot is
   larger and glows when ready.
-- **Damage type colors:** orange for weapon damage, lime for ability damage and gold for damage that ignores
-  resistance, used for floating numbers, tooltips and particles.
+- **Damage type colors:** orange for weapon damage, lime for ability damage and light gold for damage that
+  ignores resistance, used for floating numbers, tooltips and particles.
 - **Audio:** distinct sounds for every cast and a musical sting for each ultimate.
 - **Crimson Reaper look:** a great scythe with a crimson stem shaft wrapped in weeping vines, a dark red blade with
   glowing blood veins, and a shroomlight pommel. The sound is wet and visceral, with a heartbeat that speeds up as

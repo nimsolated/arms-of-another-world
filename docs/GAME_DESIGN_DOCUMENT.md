@@ -647,7 +647,8 @@ Until the HUD exists, an ability on cooldown shows the seconds left on the actio
   shows Crimson Pact's power bonus.
 - A small XP bar and the level show under the slots.
 - Floating damage numbers use the type colors: Weapon Damage orange `#FF8A3D`, Otherworldly Damage lime `#A3E635`
-  and Pure Damage gold `#FFD54A` (D). They can be turned off in the client config.
+  and Pure Damage light gold `#FFEAA5` (D), the midpoint between white and gold `#FFD54A`. They can be turned off in
+  the client config. They are built after the Reaper's kit and the rest of this HUD are finished, not before.
 
 | Variable | Default | Range | Unit | Status |
 |---|---|---|---|---|
