@@ -21,10 +21,12 @@ class ParticleFilesTest {
 
     private static final String ASSETS = "/assets/armsofanotherworld/";
     private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-    private static final int FRAME_SIZE = 16;
+    /** Each frame is the slash unrolled into a strip, which the particle bends along the arc of the sweep. */
+    private static final int FRAME_WIDTH = 64;
+    private static final int FRAME_HEIGHT = 16;
 
     @Test
-    void theBloodSweepNamesEveryFrameItPlaysAndEachIsA16By16Png() throws IOException {
+    void theBloodSweepNamesEveryFrameItPlaysAndEachIsA64By16Png() throws IOException {
         String definition;
         try (InputStream stream = ParticleFilesTest.class.getResourceAsStream(ASSETS + "particles/blood_sweep.json")) {
             assertNotNull(stream, "particles/blood_sweep.json is missing");
@@ -46,8 +48,8 @@ class ParticleFilesTest {
                 byte[] header = stream.readNBytes(24);
                 assertArrayEquals(PNG_SIGNATURE, Arrays.copyOf(header, 8), path + " is not a PNG file");
                 ByteBuffer size = ByteBuffer.wrap(header, 16, 8);
-                assertEquals(FRAME_SIZE, size.getInt(), path + " has the wrong width");
-                assertEquals(FRAME_SIZE, size.getInt(), path + " has the wrong height");
+                assertEquals(FRAME_WIDTH, size.getInt(), path + " has the wrong width");
+                assertEquals(FRAME_HEIGHT, size.getInt(), path + " has the wrong height");
             }
         }
     }

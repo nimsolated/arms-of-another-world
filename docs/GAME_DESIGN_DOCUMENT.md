@@ -294,10 +294,16 @@ under the crosshair within reach, and it can be nothing, which is a swing at emp
 advances the combo. A reap needs a hold of at least the charge time, resets the combo and plays a ring of particles.
 
 **Sounds and particles as built:** each hit of the combo plays the Reaper's own swing sound (one of three variants, picked at
-random) and leaves a crimson crescent (the `blood_sweep` particle: six 16x16 frames played over 6 ticks) in front of the
-player. A reap plays its own longer, deeper sound with a ring of the same crescents around the player. The sounds are
-generated and the particle is pixel art, both stand-ins for final audio that can replace the files without any code change.
-The model and its animations are not built yet.
+random). A dark red crescent (the `blood_sweep` particle, six frames played once over 6 ticks) lies flat in the horizontal
+plane at waist height around the player, and it is the hit area: its outer edge is at the reach (`crimsonReaper.reachBlocks`,
+3.5), its two ends are the two edges of the frontal arc (`crimsonReaper.arcDegrees`, 120) centered on the way the player faces,
+and its concave side is toward the player. It sweeps in from the player's right to the left and fades, and it follows the config
+values. A reap plays its own longer, deeper sound and the same slash as a whole ring out to `chargedRadiusBlocks` (360 degrees),
+whose bright head sweeps around once. The slash is a strip texture (64x16) that the client bends along the arc in pieces, with
+the geometry (segments, edge angles, offsets) tested against the same `Arc` the hit uses (`SweepBandTest`). The sounds are
+generated and the particle is pixel art, both stand-ins for final art and audio that can replace the files without any code
+change. The combo's reverse sweep (hit 2) and overhead slam (hit 3) use the same flat crescent for now. The model and its
+animations are not built yet.
 
 **As built:** a press before the hit interval ends is ignored. A press up to interval + window after the last hit
 continues the combo, a later one starts again at hit 1. The hits reach 3.5 blocks from the player's eyes, in the frontal
@@ -768,5 +774,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `ParticleFilesTest`, `SoundFilesTest`, `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `SweepBandTest`, `ParticleFilesTest`, `SoundFilesTest` `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
 `ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests`, `HudPartTwoGameTests`, `DamageNumberGameTests` and `ReaperEffectsGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
