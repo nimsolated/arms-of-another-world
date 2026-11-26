@@ -8,6 +8,8 @@
   "death.attack.armsofanotherworld.otherworldly_damage.player": "%1$s was undone by %2$s's otherworldly power",
   "death.attack.armsofanotherworld.pure_damage": "%1$s was unmade",
   "death.attack.armsofanotherworld.pure_damage.player": "%1$s was unmade by %2$s",
+  "subtitles.armsofanotherworld.reaper_swing": "Scythe swings",
+  "subtitles.armsofanotherworld.reaper_reap": "Scythe reaps",
   "item.armsofanotherworld.crimson_reaper_scythe": "Crimson Reaper's Scythe",
   "itemGroup.armsofanotherworld": "Arms of Another World",
   "message.armsofanotherworld.class_attuning": "%1$s: attuning (%2$s s)",

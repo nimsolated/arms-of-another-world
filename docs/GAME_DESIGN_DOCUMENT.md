@@ -293,6 +293,12 @@ cancelled on the client, and the arm swing is played by the server. The target o
 under the crosshair within reach, and it can be nothing, which is a swing at empty air that still hits the arc and
 advances the combo. A reap needs a hold of at least the charge time, resets the combo and plays a ring of particles.
 
+**Sounds and particles as built:** each hit of the combo plays the Reaper's own swing sound (one of three variants, picked at
+random) and leaves a crimson crescent (the `blood_sweep` particle: six 16x16 frames played over 6 ticks) in front of the
+player. A reap plays its own longer, deeper sound with a ring of the same crescents around the player. The sounds are
+generated and the particle is pixel art, both stand-ins for final audio that can replace the files without any code change.
+The model and its animations are not built yet.
+
 **As built:** a press before the hit interval ends is ignored. A press up to interval + window after the last hit
 continues the combo, a later one starts again at hit 1. The hits reach 3.5 blocks from the player's eyes, in the frontal
 arc, and need line of sight. The clicked target is always hit. The attack skips the user, spectators, teammates and the
@@ -762,5 +768,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests`, `HudPartTwoGameTests` and `DamageNumberGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `ParticleFilesTest`, `SoundFilesTest`, `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests`, `HudPartTwoGameTests`, `DamageNumberGameTests` and `ReaperEffectsGameTests` check the in-game behavior of sections 1, 4, 5 and 10.

@@ -19,6 +19,7 @@ import io.github.nimsolated.armsofanotherworld.crimsonreaper.BloodSiphonCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonPactCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ModEntities;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ModParticles;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ModSounds;
 import io.github.nimsolated.armsofanotherworld.network.ModNetwork;
 import io.github.nimsolated.armsofanotherworld.stats.DamageNumberSync;
 import io.github.nimsolated.armsofanotherworld.stats.DamageStatsHandler;
@@ -42,6 +43,7 @@ public final class ArmsOfAnotherWorld {
         HudAttachments.REGISTER.register(modEventBus);
         ModEntities.REGISTER.register(modEventBus);
         ModParticles.REGISTER.register(modEventBus);
+        ModSounds.REGISTER.register(modEventBus);
         ModItems.REGISTER.register(modEventBus);
         ModCreativeTabs.REGISTER.register(modEventBus);
         modEventBus.addListener(ModAttributes::addToEveryLivingEntity);

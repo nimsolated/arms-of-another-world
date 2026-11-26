@@ -14,7 +14,6 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
@@ -81,7 +80,7 @@ public final class ReaperCombat {
                 ServerConfig.reaperArcDegrees(), now);
         Vec3 forward = Vec3.directionFromRotation(0, attacker.getYRot());
         ServerLevel level = attacker.serverLevel();
-        level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 1.0f);
+        level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), ModSounds.REAPER_SWING.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         level.sendParticles(ModParticles.BLOOD_SWEEP.get(), attacker.getX() + forward.x * 1.5, attacker.getY(0.5),
                 attacker.getZ() + forward.z * 1.5, 1, 0.0, 0.0, 0.0, 0.0);
     }
@@ -95,7 +94,7 @@ public final class ReaperCombat {
         strike(attacker, null, ServerConfig.reaperChargedDamage(), STACKS_PER_CHARGED_ATTACK, radius, FULL_CIRCLE_DEGREES, now);
 
         ServerLevel level = attacker.serverLevel();
-        level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0f, 0.7f);
+        level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), ModSounds.REAPER_REAP.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         for (int index = 0; index < REAP_PARTICLES; index++) {
             double angle = index * (2 * Math.PI / REAP_PARTICLES);
             level.sendParticles(ModParticles.BLOOD_SWEEP.get(), attacker.getX() + Math.cos(angle) * radius * 0.6, attacker.getY(0.5),
