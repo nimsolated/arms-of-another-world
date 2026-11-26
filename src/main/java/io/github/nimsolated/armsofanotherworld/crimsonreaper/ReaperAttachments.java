@@ -1,8 +1,11 @@
 package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
+import com.mojang.serialization.Codec;
+import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
 import io.github.nimsolated.armsofanotherworld.framework.combat.AttackHold;
 import io.github.nimsolated.armsofanotherworld.framework.combat.ComboTracker;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -21,6 +24,23 @@ public final class ReaperAttachments {
     /** On the Reaper: the attack button's press, for telling a tap from a charge. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<AttackHold>> ATTACK_HOLD =
             REGISTER.register("attack_hold", () -> AttachmentType.builder(AttackHold::new).build());
+
+    public static final Codec<CooldownTracker<ResourceLocation>> COOLDOWNS_CODEC =
+            Codec.unboundedMap(ResourceLocation.CODEC, Codec.LONG).xmap(CooldownTracker::new, CooldownTracker::entries);
+
+    /**
+     * Kept through logout and death, so neither resets a cooldown. Ready-at ticks of the world's clock keep running while
+     * the player is away, because the clock only moves while the world is loaded and ticking.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CooldownTracker<ResourceLocation>>> ABILITY_COOLDOWNS =
+            REGISTER.register("ability_cooldowns", () -> AttachmentType.builder(() -> CooldownTracker.<ResourceLocation>empty())
+                    .serialize(COOLDOWNS_CODEC, tracker -> !tracker.entries().isEmpty())
+                    .copyOnDeath()
+                    .build());
+
+    /** On the Reaper: the Blood Siphon that is draining someone, if any. Gone with a logout or a death. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<SiphonLink>> SIPHON_LINK =
+            REGISTER.register("siphon_link", () -> AttachmentType.<SiphonLink>builder(() -> null).build());
 
     /** On whatever is bleeding. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<DeepWoundsStacks>> DEEP_WOUNDS =

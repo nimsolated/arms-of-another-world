@@ -1,14 +1,11 @@
 package io.github.nimsolated.armsofanotherworld.network;
 
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
-import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
  * What the client tells the server about the attack button. Only the edges are sent, never a time, so the server is the
@@ -38,14 +35,5 @@ public record AttackInputPayload(Action action) implements CustomPacketPayload {
     @Override
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;
-    }
-
-    /** The handler runs on the server's main thread, which is the registrar's default. */
-    public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(TYPE, CODEC, (payload, context) -> {
-            if (context.player() instanceof ServerPlayer player) {
-                ReaperInput.onAction(player, payload.action(), player.level().getGameTime());
-            }
-        });
     }
 }

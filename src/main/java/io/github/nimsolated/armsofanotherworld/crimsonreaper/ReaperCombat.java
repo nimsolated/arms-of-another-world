@@ -52,7 +52,11 @@ public final class ReaperCombat {
     /** What the player is looking at within reach, or null, found by the server and not taken from the client. */
     @Nullable
     public static LivingEntity pickTarget(ServerPlayer attacker) {
-        double reach = ServerConfig.reaperReachBlocks();
+        return pickTarget(attacker, ServerConfig.reaperReachBlocks());
+    }
+
+    @Nullable
+    public static LivingEntity pickTarget(ServerPlayer attacker, double reach) {
         Vec3 eye = attacker.getEyePosition();
         Vec3 end = eye.add(attacker.getViewVector(1.0f).scale(reach));
         AABB box = attacker.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1.0);
