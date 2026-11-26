@@ -1,12 +1,15 @@
 package io.github.nimsolated.armsofanotherworld.config;
 
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
+import com.mojang.logging.LogUtils;
+import io.github.nimsolated.armsofanotherworld.framework.combat.AttackHold;
 import io.github.nimsolated.armsofanotherworld.framework.combat.ComboTracker;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.MasteryCurve;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Timings;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryCurves;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import org.slf4j.Logger;
 
 /**
  * The server settings, in one file per world. The ranges keep a bad edit from breaking the game (a mastery curve that
@@ -16,6 +19,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class ServerConfig {
 
     public static final ModConfigSpec SPEC;
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private static final int TICKS_PER_SECOND = 20;
 
@@ -29,12 +34,18 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue REAPER_COMBO_WINDOW_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_ARC_DEGREES;
     private static final ModConfigSpec.DoubleValue REAPER_REACH_BLOCKS;
+    private static final ModConfigSpec.DoubleValue REAPER_TAP_THRESHOLD_SECONDS;
+    private static final ModConfigSpec.DoubleValue REAPER_CHARGE_SECONDS;
+    private static final ModConfigSpec.DoubleValue REAPER_CHARGED_DAMAGE;
+    private static final ModConfigSpec.DoubleValue REAPER_CHARGED_RADIUS_BLOCKS;
+    private static final ModConfigSpec.DoubleValue REAPER_CHARGED_COOLDOWN_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_BASE_POWER;
     private static final ModConfigSpec.DoubleValue REAPER_POWER_PER_LEVEL;
 
     /** Asked for every tick for every player, so the same settings return the same object instead of a new one. */
     private static volatile Timings cachedTimings;
     private static volatile ComboTracker.Timings cachedComboTimings;
+    private static volatile AttackHold.Timings cachedHoldTimings;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -70,6 +81,16 @@ public final class ServerConfig {
                 .defineInRange("arcDegrees", 120.0, 30.0, 360.0);
         REAPER_REACH_BLOCKS = builder.comment("How far in front of the player the combo reaches, in blocks.")
                 .defineInRange("reachBlocks", 3.5, 1.0, 8.0);
+        REAPER_TAP_THRESHOLD_SECONDS = builder.comment("Seconds the attack button can be held and still count as one swing of the combo.")
+                .defineInRange("tapThresholdSeconds", 0.25, 0.1, 1.0);
+        REAPER_CHARGE_SECONDS = builder.comment("Seconds the attack button must be held for the charged attack. Must be longer than the tap threshold.")
+                .defineInRange("chargeSeconds", 1.0, 0.3, 5.0);
+        REAPER_CHARGED_DAMAGE = builder.comment("Weapon Damage of the charged attack.")
+                .defineInRange("chargedDamage", 12.0, 0.0, 1000.0);
+        REAPER_CHARGED_RADIUS_BLOCKS = builder.comment("How far around the player the charged attack reaches, in blocks.")
+                .defineInRange("chargedRadiusBlocks", 3.5, 1.0, 8.0);
+        REAPER_CHARGED_COOLDOWN_SECONDS = builder.comment("Seconds after a charged attack before the next one can be released.")
+                .defineInRange("chargedCooldownSeconds", 1.5, 0.0, 10.0);
         REAPER_BASE_POWER = builder.comment("Otherworldly Power the Crimson Reaper has while its class is active.")
                 .defineInRange("basePower", 10.0, 0.0, 10_000.0);
         REAPER_POWER_PER_LEVEL = builder.comment("Otherworldly Power the Crimson Reaper gains for each mastery level.")
@@ -104,6 +125,33 @@ public final class ServerConfig {
             cachedComboTimings = snapshot;
         }
         return snapshot;
+    }
+
+    /** Falls back to the defaults, and says so, when the tap threshold is not shorter than the charge time. */
+    public static AttackHold.Timings reaperHoldTimings() {
+        long tapTicks = Math.round(REAPER_TAP_THRESHOLD_SECONDS.get() * TICKS_PER_SECOND);
+        long chargeTicks = Math.round(REAPER_CHARGE_SECONDS.get() * TICKS_PER_SECOND);
+        long cooldownTicks = Math.round(REAPER_CHARGED_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND);
+        AttackHold.Timings snapshot = cachedHoldTimings;
+        if (snapshot == null || snapshot.tapTicks() != tapTicks || snapshot.chargeTicks() != chargeTicks
+                || snapshot.chargedCooldownTicks() != cooldownTicks) {
+            if (tapTicks >= chargeTicks) {
+                LOGGER.warn("crimsonReaper.tapThresholdSeconds must be shorter than chargeSeconds; using 0.25 and 1.0");
+                tapTicks = 5;
+                chargeTicks = 20;
+            }
+            snapshot = new AttackHold.Timings(tapTicks, chargeTicks, cooldownTicks);
+            cachedHoldTimings = snapshot;
+        }
+        return snapshot;
+    }
+
+    public static double reaperChargedDamage() {
+        return REAPER_CHARGED_DAMAGE.get();
+    }
+
+    public static double reaperChargedRadiusBlocks() {
+        return REAPER_CHARGED_RADIUS_BLOCKS.get();
     }
 
     public static double reaperArcDegrees() {

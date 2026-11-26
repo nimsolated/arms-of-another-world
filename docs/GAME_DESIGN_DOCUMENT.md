@@ -150,7 +150,7 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 
 | Action | Default key | Rebindable | Status |
 |---|---|---|---|
-| Combo attack and charged attack | Left mouse button | Yes | D |
+| Combo attack (tap) and charged attack (hold) | Left mouse button | Yes | D |
 | Ability 1 | Right mouse button | Yes | D |
 | Ability 2 | Left shift | Yes | D |
 | Ability 3 | E | Yes | D |
@@ -234,18 +234,21 @@ both timers. A class change in the off-hand never counts.
 
 ## 4. LMB combo and charged attack
 
-**In the game now:** the three-hit combo, started by attacking an entity. The charged attack, swinging at empty air and
-the client input message are the next slice, so they are not in the game yet.
+**In the game now:** the whole section: the three-hit combo, swings at empty air and the charged attack, driven by the
+attack button's press and release.
 
 **Rules**
-- Each press of the attack button within the combo window of the last hit continues the **three-hit combo**: a
+- **A tap or a hold is decided on release (D).** Releasing within the tap threshold does the next hit of the combo.
+  Releasing after the charge time does the charged attack. Releasing in between does nothing. A swing is therefore
+  felt when the button comes up, about a tenth of a second after the press.
+- Each tap within the combo window of the last hit continues the **three-hit combo**: a
   horizontal sweep, a reverse sweep and an overhead slam. After the third hit, or when the window runs out, the combo
   resets. (P, D that the combo is custom per class)
 - Each hit deals Weapon Damage to every living target in a frontal arc and applies **1 Deep Wounds stack** to each
   target hit (D).
 - **Holding** the attack button charges. Releasing after the charge time performs a 360° reap around the user for
-  Weapon Damage to every living target in range, applying **2 Deep Wounds stacks** to each (D). Releasing early does
-  nothing (P).
+  Weapon Damage to every living target in range, applying **2 Deep Wounds stacks** to each (D). The combo starts
+  again after a reap (P). The cooldown only blocks the next reap, and taps still work during it (P).
 - The attack never targets the user, allies by team, or items.
 
 | Variable | Default | Range | Unit | Status |
@@ -258,6 +261,7 @@ the client input message are the next slice, so they are not in the game yet.
 | Combo window | 0.8 after the interval | 0.2 to 3 | s | P |
 | Arc (frontal) | 120 | 30 to 360 | degrees | P |
 | Reach | 3.5 | 1 to 8 | blocks | P |
+| Tap threshold | 0.25 | 0.1 to 1 | s | P |
 | Charge time | 1.0 | 0.3 to 5 | s | P |
 | Charged radius | 3.5 | 1 to 8 | blocks | P |
 | Stacks per combo hit | 1 | 1 to 6 | stacks | D |
@@ -269,12 +273,20 @@ the client input message are the next slice, so they are not in the game yet.
 **Worked example:** a full combo on a zombie (20 HP, WR 0) deals `6 + 6 + 9 = 21`, killing it on the third hit, and
 leaves 3 Deep Wounds stacks. Against a target with 50 WR, the combo deals `21 * 0.667 = 14`.
 
+**Input as built:** the client sends only a press, a release or a cancel of the attack button, and the server measures
+the time between them, so a client cannot shorten a charge or skip a cooldown. A cancel is sent when a screen opens or
+the weapon is put away, so a charge never fires from a menu. The server ignores the messages while the Reaper is not
+the active class and ends a hold when the weapon leaves the main hand. The vanilla attack, punch and block break are
+cancelled on the client, and the arm swing is played by the server. The target of a tap is what the server finds
+under the crosshair within reach, and it can be nothing, which is a swing at empty air that still hits the arc and
+advances the combo. A reap needs a hold of at least the charge time, resets the combo and plays a ring of particles.
+
 **As built:** a press before the hit interval ends is ignored. A press up to interval + window after the last hit
 continues the combo, a later one starts again at hit 1. The hits reach 3.5 blocks from the player's eyes, in the frontal
 arc, and need line of sight. The clicked target is always hit. The attack skips the user, spectators, teammates and the
 user's own tamed pets. While the class is still attuning, the attack does nothing, not even a punch. Damage is Weapon
-Damage caused by the player, so kills, XP and PvP rules apply. Hit damage, interval, window, arc and reach are in the
-server config (section 12).
+Damage caused by the player, so kills, XP and PvP rules apply. Hit damage, interval, window, arc, reach and the
+charged attack are in the server config (section 12).
 
 **Edge cases:** hitting a bloodless mob deals damage but applies no stack. The combo resets when the class is
 switched away, when the weapon is dropped and on death. A target at the edge of the arc counts. Hits are
@@ -283,7 +295,9 @@ server-authoritative.
 **Acceptance criteria**
 - Three presses within the window play three distinct swings with the listed damage, and a fourth restarts the combo.
 - A hit on three zombies in the arc damages and stacks all three.
-- Holding for the charge time then releasing hits everything around the user and adds 2 stacks to each.
+- Holding for the charge time then releasing hits everything around the user for the charged damage and adds 2 stacks
+  to each, and a second release inside the cooldown does nothing.
+- A tap with nothing in front still counts as a hit of the combo.
 - Looking at a block and holding the attack button charges and never mines.
 
 ## 5. Deep Wounds
@@ -628,7 +642,8 @@ rows are in the game now; the others are planned.
 | Client | `hud.scale` | 1.0 | 0.5 to 2.0 | P |
 | Client | `hud.damageNumbers` | true | true or false | P |
 
-The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, base power and power per mastery level)
+The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, tap threshold, charge time, charged
+damage, charged radius, charged cooldown, base power and power per mastery level)
 are in the game now, with the defaults and ranges of sections 1 and 4.
 
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
@@ -644,5 +659,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests` and `ReaperCombatGameTests`
-check the in-game behavior of sections 1, 4, 5 and 10.
+`DeepWoundsStacksTest`, `AttackHoldTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`ReaperCombatGameTests` and `ReaperInputGameTests` check the in-game behavior of sections 1, 4, 5 and 10.

@@ -41,14 +41,14 @@ public final class ReaperCombatGameTests {
 
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation REAPER = ModClasses.CRIMSON_REAPER;
-    private static final float HEALTH = 200f;
-    private static final double TOLERANCE = 1e-4;
+    static final float HEALTH = 200f;
+    static final double TOLERANCE = 1e-4;
     private static final Vec3 ATTACKER_AT = new Vec3(2.5, 1, 2.5);
 
     private ReaperCombatGameTests() {
     }
 
-    private static ServerPlayer attackerFacingSouth(GameTestHelper helper) {
+    static ServerPlayer attackerFacingSouth(GameTestHelper helper) {
         ServerPlayer attacker = GameTestSupport.activeReaper(helper);
         Vec3 at = helper.absoluteVec(ATTACKER_AT);
         attacker.moveTo(at.x, at.y, at.z, 0f, 0f);
@@ -56,7 +56,7 @@ public final class ReaperCombatGameTests {
     }
 
     /** A target {@code ahead} blocks in front of the attacker (along +z) and {@code right} blocks to the side (along -x). */
-    private static Mob spawnAt(GameTestHelper helper, EntityType<? extends Mob> type, double right, double ahead) {
+    static Mob spawnAt(GameTestHelper helper, EntityType<? extends Mob> type, double right, double ahead) {
         // spawnWithNoFreeWill takes coordinates relative to the test area and makes them absolute itself.
         Vec3 at = ATTACKER_AT.add(-right, 0, ahead);
         Mob mob = helper.spawnWithNoFreeWill(type, (float) at.x, (float) at.y, (float) at.z);
@@ -66,11 +66,11 @@ public final class ReaperCombatGameTests {
         return mob;
     }
 
-    private static double lost(LivingEntity entity) {
+    static double lost(LivingEntity entity) {
         return HEALTH - entity.getHealth();
     }
 
-    private static void expectLost(GameTestHelper helper, LivingEntity entity, double expected, String what) {
+    static void expectLost(GameTestHelper helper, LivingEntity entity, double expected, String what) {
         helper.assertTrue(Math.abs(lost(entity) - expected) < TOLERANCE, what + ": expected to lose " + expected + " but lost " + lost(entity));
     }
 
@@ -157,7 +157,7 @@ public final class ReaperCombatGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void theVanillaAttackIsCancelledForAClassWeaponAndTheComboTakesItsPlace(GameTestHelper helper) {
+    public static void theVanillaAttackIsCancelledForAClassWeaponAndDealsNothingByItself(GameTestHelper helper) {
         ServerPlayer attacker = attackerFacingSouth(helper);
         Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
 
@@ -165,7 +165,7 @@ public final class ReaperCombatGameTests {
         NeoForge.EVENT_BUS.post(event);
 
         helper.assertTrue(event.isCanceled(), "the vanilla attack must be cancelled");
-        expectLost(helper, target, 6, "the combo hit takes its place");
+        expectLost(helper, target, 0, "the swing comes from the attack input, not from the vanilla event");
 
         ServerPlayer emptyHanded = GameTestSupport.fakePlayer(helper);
         AttackEntityEvent punch = new AttackEntityEvent(emptyHanded, target);

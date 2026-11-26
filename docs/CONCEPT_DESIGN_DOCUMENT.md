@@ -71,7 +71,9 @@ and blocks.
 - **Audio:** distinct sounds for every cast and a musical sting for each ultimate.
 - **Crimson Reaper look:** a great scythe with a crimson stem shaft wrapped in weeping vines, a dark red blade with
   glowing blood veins, and a shroomlight pommel. The sound is wet and visceral, with a heartbeat that speeds up as
-  the passive builds.
+  the passive builds. The model ships with its own swing animation for each hit of the combo, a charge pose and a reap
+  spin, its own swing and reap sounds and crimson blood particles. The vanilla sweep sound and particle in the game
+  now are placeholders only.
 
 ## 7. Narrative premise and worlds
 
