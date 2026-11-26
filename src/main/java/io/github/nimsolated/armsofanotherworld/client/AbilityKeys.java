@@ -21,6 +21,9 @@ public final class AbilityKeys {
     public static final KeyMapping ABILITY_3 = keyboardKey("ability_3", GLFW.GLFW_KEY_E);
     public static final KeyMapping ABILITY_4 = keyboardKey("ability_4", GLFW.GLFW_KEY_R);
 
+    /** Opens the inventory while ability 3 has taken the inventory key, so Tab by default. */
+    public static final KeyMapping OPEN_INVENTORY = keyboardKey("open_inventory", GLFW.GLFW_KEY_TAB);
+
     /** In slot order, so a key's index plus one is the slot the server is told about. */
     static final KeyMapping[] BY_SLOT = {ABILITY_1, ABILITY_2, ABILITY_3, ABILITY_4};
 
@@ -32,6 +35,7 @@ public final class AbilityKeys {
         for (KeyMapping key : BY_SLOT) {
             event.register(key);
         }
+        event.register(OPEN_INVENTORY);
     }
 
     private static KeyMapping keyboardKey(String name, int glfwKey) {

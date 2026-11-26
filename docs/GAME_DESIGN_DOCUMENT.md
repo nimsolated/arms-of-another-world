@@ -161,8 +161,10 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 class weapon is held and no screen is open is sent to the server, which casts the ability only while the Reaper is the
 active class (the client never decides). Only ability 1, Blood Siphon, exists so far, and the other keys do nothing
 yet. Right click is already overridden: while a class weapon is held it stops using items and placing blocks, and with
-them opening doors and chests and trading, until the weapon is put away. The override for E comes with Crimson
-Flower, so for now it still opens the inventory. Cooldowns are saved with the player
+them opening doors and chests and trading, until the weapon is put away. E is overridden too: while a class weapon is held, no
+screen is open and ability 3 is on the inventory key (the default), E casts ability 3 and Tab opens the inventory,
+the way vanilla does in survival and in creative. With the weapon away, or ability 3 on another key, E opens the
+inventory as usual and Tab does nothing. Cooldowns are saved with the player
 and kept through death and logout, as the tick they are ready at, so they also run while the weapon is put away.
 
 **Shift as built:** while a class weapon is held, no screen is open and ability 2 is on the same key as sneak (the
@@ -492,6 +494,16 @@ amount. Dying removes the effect. The buff is not extended by a recast, since th
 **Worked example:** three zombies (20 HP, OR 0) stand together at ML 0. The burst deals 26 to each, killing all
 three. A player with OR 50 standing in the area takes `26 * 0.667 = 17.3`.
 
+**As built:** the flower is an entity that is saved with the world, so its fuse carries on through a restart. The cast
+aims with a block ray from the Reaper's eyes along their look direction, and plants the flower at the first block it
+hits within the cast range. A cast with no block in range, or on cooldown, plants nothing and starts no cooldown, and
+the action bar says "No target" or shows the seconds left. The Otherworldly Power is read when the flower is planted, so
+a Crimson Pact that is running then counts, and it is stored with the flower. The burst is Otherworldly Damage caused
+by the owner when the owner is in the world (so mastery XP, kill credit and resistance apply), and with no cause when
+they are not. Until the real look exists, the flower is drawn as a small crimson roots block, a ring of crimson spores
+shows the burst radius every second of the fuse, and the sound is a placeholder. Cast range, fuse, radius, damage share
+and cooldown are in the server config (section 12).
+
 **Edge cases (P):** the flower is invulnerable, and walls and terrain do not block the burst. It bursts even if the
 user logs out, dies or changes dimension. Allies are the user's scoreboard team and their tamed pets. It does not
 destroy blocks. Only one can be planted per cooldown.
@@ -680,7 +692,8 @@ rows are in the game now; the others are planned.
 
 The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, tap threshold, charge time, charged
 damage, charged radius, charged cooldown, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
-health share, power per health lost, duration and cooldown, base power and power per mastery level) are in the game
+health share, power per health lost, duration and cooldown, Crimson Flower's cast range, fuse, burst radius, damage
+share and cooldown, base power and power per mastery level) are in the game
 now, with the defaults and ranges of sections 1, 4, 6 and 7, and so is the client row below.
 
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
@@ -696,5 +709,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests` and `CrimsonPactGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests` and `CrimsonFlowerGameTests` check the in-game behavior of sections 1, 4, 5 and 10.

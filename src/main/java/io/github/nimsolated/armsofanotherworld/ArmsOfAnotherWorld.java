@@ -15,6 +15,7 @@ import io.github.nimsolated.armsofanotherworld.mastery.XpAttachments;
 import io.github.nimsolated.armsofanotherworld.mastery.XpEvents;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.BloodSiphonCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonPactCast;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ModEntities;
 import io.github.nimsolated.armsofanotherworld.network.ModNetwork;
 import io.github.nimsolated.armsofanotherworld.stats.DamageStatsHandler;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
@@ -34,6 +35,7 @@ public final class ArmsOfAnotherWorld {
         ClassAttachments.REGISTER.register(modEventBus);
         XpAttachments.REGISTER.register(modEventBus);
         ReaperAttachments.REGISTER.register(modEventBus);
+        ModEntities.REGISTER.register(modEventBus);
         ModItems.REGISTER.register(modEventBus);
         ModCreativeTabs.REGISTER.register(modEventBus);
         modEventBus.addListener(ModAttributes::addToEveryLivingEntity);
