@@ -2,6 +2,7 @@ package io.github.nimsolated.armsofanotherworld.client.hud;
 
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.hud.ComboHudStore;
+import io.github.nimsolated.armsofanotherworld.hud.DamageNumberStore;
 import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import net.minecraft.resources.ResourceLocation;
@@ -29,6 +30,7 @@ public final class HudClientEvents {
         HudStore.clear();
         DeepWoundsHudStore.clear();
         ComboHudStore.clear();
+        DamageNumberStore.clear();
         ClassHudLayer.reset();
     }
 }

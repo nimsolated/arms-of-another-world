@@ -665,7 +665,7 @@ the curve in the config recomputes levels from stored XP at load. Huge curve val
 The HUD is built in parts, and all of it is in the game: the passive slot with its Deep Wounds count, the four ability
 slots with key labels and cooldown sweeps, the ultimate's lock and ready pulse, the attunement bar, the gray swap-locked
 state, the combo counter, the Crimson Pact timer, the mastery bar with the level, and the `hud.scale` setting. Floating
-damage numbers are not part of it yet. An ability on
+damage numbers are in the game too, and are described last. An ability on
 cooldown still shows the seconds left on the action bar when it is cast, and a locked ultimate still says what it needs
 there, as a fallback.
 
@@ -689,6 +689,18 @@ bar**, filled by how far through the current level the player is (from the maste
 at its right end as "Lv 4", or "Max" with a full bar at the top level. The whole HUD sits above the footer. The pact and the
 mastery progress travel in the same state message as the cooldowns, which is sent again when they change, and the combo has
 a small message of its own after each combo hit and each charged attack.
+
+**Floating damage numbers as built (D, decided by the owner):** only the player who caused the damage sees a number, and
+only for damage of the mod's three types; nobody else sees it, and a player does not see what hit them. The server sends
+it from the damage event, so the amount is the damage actually dealt after resistance and every other reduction. Nothing
+is shown for vanilla damage, for damage with no causing entity (Crimson Pact's own cost, or a Crimson Flower or Verdict
+whose owner is away), for a hit that dealt nothing, or for a player hurting themselves. The number is written as a whole
+number from 10 up and with one decimal below 10, left off when it would be zero (26, 18, 4.5, 1.2, 6). It starts just
+above the top of the target with a small random sideways offset, rises about 0.8 blocks fast and then slowly, stays fully
+visible for the first half of its 1.2 s and fades out. It is drawn in the world facing the camera, over walls like a name
+tag, and larger the farther away it is, up to four times. At most 48 are shown at once. The `hud.damageNumbers` client
+setting (on by default) turns them off. The kit has no Pure Damage with a causing entity yet, so the light gold is not
+seen in the game until an ability deals it.
 
 **The passive slot** is the first slot, left of ability 1, with the label "Passive" in place of a key. It shows how many
 Deep Wounds stacks of the player's own are on a target, as "n/6" on the bottom of its icon: the target under the
@@ -717,7 +729,7 @@ where this HUD is, which is not handled yet.
 - A small XP bar and the level show under the slots.
 - Floating damage numbers use the type colors: Weapon Damage orange `#FF8A3D`, Otherworldly Damage lime `#A3E635`
   and Pure Damage light gold `#FFEAA5` (D), the midpoint between white and gold `#FFD54A`. They can be turned off in
-  the client config. They are built after the Reaper's kit and the rest of this HUD are finished, not before.
+  the client config (`hud.damageNumbers`).
 
 | Variable | Default | Range | Unit | Status |
 |---|---|---|---|---|
@@ -751,7 +763,7 @@ The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, ta
 damage, charged radius, charged cooldown, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
 health share, power per health lost, duration and cooldown, Crimson Flower's cast range, fuse, burst radius, damage
 share and cooldown, Verdict's unlock level, cast range, delay, power share, missing health share and cooldown, base power and power per mastery level) are in the game
-now, with the defaults and ranges of sections 1, 4, 6, 7 and 9, and so are the two client rows below (`controls.shiftTapThresholdSeconds` and `hud.scale`).
+now, with the defaults and ranges of sections 1, 4, 6, 7 and 9, and so are the three client rows below (`controls.shiftTapThresholdSeconds`, `hud.scale` and `hud.damageNumbers`).
 
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
 
@@ -766,5 +778,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests` and `HudPartTwoGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests`, `HudPartTwoGameTests` and `DamageNumberGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
