@@ -682,14 +682,13 @@ below a quarter size. The key label above a slot is taken from the key binding a
 name is shrunk to fit its column, down to half size, and clipped to it. **Part 2 as built:** the status row above the labels is shared. While attuning or swap-locked it holds the attunement bar
 or the lock text, since no ability can be used then. At other times its left half holds the **combo counter**, the label
 "Combo" and three pips that light up for each hit of the string done so far, and its right half holds the **Crimson Pact
-effect**, the Pact icon at half size with the power it gives ("+15 OP") and the seconds left. Each shows only while it is
+effect**, a small icon of its own (16 by 16 pixels, drawn with the Pixelwright in the same style as the ability icons) with the power it gives ("+15 OP") and the seconds left. Each shows only while it is
 running: the combo until its window runs out (the last tick that still continues the string, so about 1.6 s after the last
 hit) or a charged attack resets the string, and the pact until it ends. Under the slots is a footer row with the **mastery
 bar**, filled by how far through the current level the player is (from the mastery curve, in thousandths), and the level
 at its right end as "Lv 4", or "Max" with a full bar at the top level. The whole HUD sits above the footer. The pact and the
 mastery progress travel in the same state message as the cooldowns, which is sent again when they change, and the combo has
-a small message of its own after each combo hit and each charged attack. The Pact effect reuses the Pact ability's icon,
-until a proper effect icon exists.
+a small message of its own after each combo hit and each charged attack.
 
 **The passive slot** is the first slot, left of ability 1, with the label "Passive" in place of a key. It shows how many
 Deep Wounds stacks of the player's own are on a target, as "n/6" on the bottom of its icon: the target under the
