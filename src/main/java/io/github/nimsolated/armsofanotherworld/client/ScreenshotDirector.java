@@ -54,6 +54,9 @@ public final class ScreenshotDirector {
     private static final int TICKS_TO_SETTLE_AFTER_A_CHANGE = 12;
     /** The pictures are written on another thread, so the game waits a little after the last one before it closes. */
     private static final int TICKS_TO_FINISH_WRITING = 40;
+    /** The glow pulses, so every picture holds it at a point of its beat: the top of the strong throb, or the rest between beats. */
+    private static final double BRIGHT_PHASE = 0.08;
+    private static final double DIM_PHASE = 0.7;
     private static final List<String> SETUP_COMMANDS = List.of("gamerule doDaylightCycle false", "gamerule doWeatherCycle false",
             "gamerule doMobSpawning false", "time set noon", "weather clear");
 
@@ -61,7 +64,11 @@ public final class ScreenshotDirector {
      * One picture: where the camera is, where the player looks, and which swing is frozen at which part of its length (a swing of
      * {@code null} is the ready stance).
      */
-    private record Shot(String name, CameraType camera, float pitch, String animation, double part, boolean leftHanded) {
+    private record Shot(String name, CameraType camera, float pitch, String animation, double part, boolean leftHanded, double pulsePhase) {
+
+        Shot(String name, CameraType camera, float pitch, String animation, double part, boolean leftHanded) {
+            this(name, camera, pitch, animation, part, leftHanded, BRIGHT_PHASE);
+        }
 
         static Shot of(String name, CameraType camera, String animation, double part) {
             return new Shot(name, camera, 0, animation, part, false);
@@ -84,7 +91,10 @@ public final class ScreenshotDirector {
             new Shot("top_idle", CameraType.THIRD_PERSON_BACK, 90, null, 0, false),
             new Shot("front_idle_left_handed", CameraType.THIRD_PERSON_FRONT, 0, null, 0, true),
             new Shot("top_idle_left_handed", CameraType.THIRD_PERSON_BACK, 90, null, 0, true),
-            new Shot("first_person_idle_left_handed", CameraType.FIRST_PERSON, 0, null, 0, true));
+            new Shot("first_person_idle_left_handed", CameraType.FIRST_PERSON, 0, null, 0, true),
+            new Shot("first_person_idle_glow_dim", CameraType.FIRST_PERSON, 0, null, 0, false, DIM_PHASE),
+            new Shot("front_idle_glow_dim", CameraType.THIRD_PERSON_FRONT, 0, null, 0, false, DIM_PHASE),
+            new Shot("back_idle_glow_dim", CameraType.THIRD_PERSON_BACK, 0, null, 0, false, DIM_PHASE));
 
     private enum Phase {
         WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, SHOOTING, FINISHING, DONE
@@ -172,6 +182,7 @@ public final class ScreenshotDirector {
             show(minecraft, SHOTS.get(shotIndex));
         } else {
             minecraft.options.mainHand().set(HumanoidArm.RIGHT);
+            ScythePulseClient.hold(null);
             enter(Phase.FINISHING);
         }
     }
@@ -224,6 +235,7 @@ public final class ScreenshotDirector {
     /** Puts the camera, the player's look and the hand of this picture in place, and starts counting down to taking it. */
     private static void show(Minecraft minecraft, Shot shot) {
         minecraft.options.setCameraType(shot.camera());
+        ScythePulseClient.hold(shot.pulsePhase());
         // The game does not draw the hands of the first person view while the interface is hidden, so only the other views hide it.
         minecraft.options.hideGui = shot.camera() != CameraType.FIRST_PERSON;
         minecraft.options.mainHand().set(shot.leftHanded() ? HumanoidArm.LEFT : HumanoidArm.RIGHT);

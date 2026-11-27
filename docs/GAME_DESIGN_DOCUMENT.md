@@ -304,12 +304,29 @@ the geometry (segments, edge angles, offsets) tested against the same `Arc` the 
 generated and the particle is pixel art, both stand-ins for final art and audio that can replace the files without any code
 change. The combo's reverse sweep (hit 2) and overhead slam (hit 3) use the same flat crescent for now. 
 
-**Model and swings as built:** the scythe is a cube model (GeckoLib draws it, about a hundred cubes and a 16-color palette texture):
-a crimson stem shaft in rings, weeping vines spiraling up it and hanging from a dark collar, a crescent blade with a dark spine,
+**Model and swings as built:** the scythe is a cube model (GeckoLib draws it: 192 cubes in bones for the pommel, shaft, vines,
+collar, hanging vines, blade and blood veins, a 16-color palette texture and a glow mask that keeps only the glowing colors): a
+crimson stem shaft in rings, weeping vines spiraling up it and hanging from a dark collar, a crescent blade with a dark spine,
 bright blood veins and a lighter cutting edge, and a shroomlight pommel. The blade leaves the top of the shaft going straight
 forward, away from the player, and curves only gently down the shaft, so its tip points outward and not down (seen from above,
-the scythe is a bar across the front of the player with the blade running forward from its right end). It is built by a script and
-can be refined in Blockbench.
+the scythe is a bar across the front of the player with the blade running forward from its right end). The model is made by a
+script and fitted to the hand by moving it so the point the hand grips (28 sixteenths above the pommel) is its origin.
+
+**Glow and pulse:** the glowing colors (the stem's glowing lines, the blood veins and the shroomlight) are drawn again at full
+light on top of the model and pulse like a heartbeat, two throbs for each beat (a strong one, then a weaker one). The speed
+follows the Deep Wounds stacks the passive slot of the HUD shows (section 11), so it tells the player how bleeding the target is.
+
+| Variable | Symbol | Default | Range | Unit | Status |
+|---|---|---|---|---|---|
+| Beat speed with no stacks | `bpm_0` | 64 | 20 to 200 | beats per minute | D |
+| Beat speed with every stack | `bpm_max` | 128 | 20 to 300 | beats per minute | D |
+| Glow between beats | `dim` | 0.2 | 0 to 1 | share of full | P |
+
+Formula: `bpm = bpm_0 + (bpm_max - bpm_0) * stacks / max_stacks`, so with the default cap of 6, each stack adds 10.67 bpm
+(0 stacks 64, 3 stacks 96, 6 stacks 128). The beat carries on from where it was when the stacks change, and a stack count
+the HUD does not show (no target) beats at `bpm_0`. The server does not tell the client about other players' stacks, so
+another player's scythe beats at `bpm_0`. Acceptance: 0 stacks give 64 bpm and 6 give 128 (`ScythePulseTest`); the glow is
+visibly brighter at the top of a throb than between beats (`runClientShots` pictures with the pulse held at both).
 
 It is a **two-handed** weapon, in first and third person (D). Held, it lies diagonally across the body: the right hand higher near
 the chest, the left hand lower near the hip, the blade up and out to the player's right (mirrored for a left-handed player). The
@@ -799,5 +816,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `SweepBandTest`, `ParticleFilesTest`, `SoundFilesTest`, `ScytheAnimationsTest`, `ScytheSwingTest`, `ScytheArmsTest`, `ScytheSwingStoreTest`, `ScytheModelFilesTest` `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`DeepWoundsStacksTest`, `ScythePulseTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `SweepBandTest`, `ParticleFilesTest`, `SoundFilesTest`, `ScytheAnimationsTest`, `ScytheSwingTest`, `ScytheArmsTest`, `ScytheSwingStoreTest`, `ScytheModelFilesTest` `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
 `ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests`, `HudPartTwoGameTests`, `DamageNumberGameTests`, `ReaperEffectsGameTests` and `ScytheSwingGameTests` check the in-game behavior of sections 1, 4, 5 and 10.

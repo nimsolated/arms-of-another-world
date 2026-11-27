@@ -108,12 +108,22 @@ public final class ScytheSwingGameTests {
 
             GeoBone scythe = baked.getBone("scythe").orElse(null);
             helper.assertTrue(scythe != null, "the model has no scythe bone");
-            helper.assertTrue(scythe.getCubes().size() >= 50, "the scythe has only " + scythe.getCubes().size() + " cubes");
-            for (GeoCube cube : scythe.getCubes()) {
+            // The cubes are in the bones under the scythe bone (the shaft, the blade and so on), so all of them are counted.
+            List<GeoCube> cubes = new ArrayList<>();
+            collectCubes(scythe, cubes);
+            helper.assertTrue(cubes.size() >= 150, "the scythe has only " + cubes.size() + " cubes");
+            for (GeoCube cube : cubes) {
                 helper.assertTrue(cube.quads().length == 6, "a cube is missing a face");
             }
         }
         helper.succeed();
+    }
+
+    private static void collectCubes(GeoBone bone, List<GeoCube> into) {
+        into.addAll(bone.getCubes());
+        for (GeoBone child : bone.getChildBones()) {
+            collectCubes(child, into);
+        }
     }
 
     private static final int CHARGE = ScytheAnimations.ALL.indexOf(ScytheAnimations.CHARGE);
