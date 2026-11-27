@@ -32,6 +32,16 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BLOOD_DRIP =
             REGISTER.register("blood_drip", () -> new SimpleParticleType(false));
 
+    /** A mote of blood in the stream of a Blood Siphon that flies to the Reaper (given as its x speed). Drawn by {@code BloodDrainParticle}. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BLOOD_DRAIN =
+            REGISTER.register("blood_drain", () -> new SimpleParticleType(false));
+    /** The ring and plus that pulse on the Reaper when a drain heals them. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SIPHON_HEAL =
+            REGISTER.register("siphon_heal", () -> new SimpleParticleType(false));
+    /** A teal spark of Otherworldly energy, used wherever an ability's damage lands. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> OTHERWORLD_SPARK =
+            REGISTER.register("otherworld_spark", () -> new SimpleParticleType(false));
+
     private ModParticles() {
     }
 }

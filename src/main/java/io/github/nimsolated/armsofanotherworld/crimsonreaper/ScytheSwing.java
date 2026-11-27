@@ -37,7 +37,9 @@ public final class ScytheSwing {
             // The charge draws back to the right and up and then holds. It starts once a hold is longer than a tap (0.25 s), so a
             // quarter second later, when the charge is ready (0.5 s), it is fully there.
             ScytheAnimations.CHARGE, List.of(START, key(0.25, -35, -30, -12, -0.04)),
-            ScytheAnimations.REAP, List.of(START, key(0.15, -70, -8, -15, 0), key(0.50, 110, 0, 15, 0.10), key(0.85, 0, 0, 0, 0)));
+            ScytheAnimations.REAP, List.of(START, key(0.15, -70, -8, -15, 0), key(0.50, 110, 0, 15, 0.10), key(0.85, 0, 0, 0, 0)),
+            // Blood Siphon draws the scythe back a little and thrusts it out toward the target, and keeps it there while the link runs.
+            ScytheAnimations.SIPHON, List.of(START, key(0.10, 18, -6, 6, -0.06), key(0.28, 0, 8, 0, 0.30)));
 
     private ScytheSwing() {
     }

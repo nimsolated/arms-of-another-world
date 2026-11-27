@@ -24,5 +24,29 @@
     "sounds": [
       "armsofanotherworld:deep_wounds_tick"
     ]
+  },
+  "blood_siphon_cast": {
+    "subtitle": "subtitles.armsofanotherworld.blood_siphon_cast",
+    "sounds": [
+      "armsofanotherworld:blood_siphon_cast"
+    ]
+  },
+  "blood_siphon_drain": {
+    "subtitle": "subtitles.armsofanotherworld.blood_siphon_drain",
+    "sounds": [
+      "armsofanotherworld:blood_siphon_drain"
+    ]
+  },
+  "blood_siphon_heal": {
+    "subtitle": "subtitles.armsofanotherworld.blood_siphon_heal",
+    "sounds": [
+      "armsofanotherworld:blood_siphon_heal"
+    ]
+  },
+  "blood_siphon_end": {
+    "subtitle": "subtitles.armsofanotherworld.blood_siphon_end",
+    "sounds": [
+      "armsofanotherworld:blood_siphon_end"
+    ]
   }
 }

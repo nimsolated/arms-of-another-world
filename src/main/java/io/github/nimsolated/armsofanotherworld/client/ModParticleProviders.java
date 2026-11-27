@@ -17,5 +17,8 @@ public final class ModParticleProviders {
     public static void onRegisterParticleProviders(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.BLOOD_SWEEP.get(), BloodSweepParticle.Provider::new);
         event.registerSpriteSet(ModParticles.BLOOD_DRIP.get(), BloodDripParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.BLOOD_DRAIN.get(), BloodDrainParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.SIPHON_HEAL.get(), sprites -> new FramePlayParticle.Provider(sprites, 4, 8, 0.6f, true));
+        event.registerSpriteSet(ModParticles.OTHERWORLD_SPARK.get(), sprites -> new FramePlayParticle.Provider(sprites, 4, 10, 0.16f, true));
     }
 }

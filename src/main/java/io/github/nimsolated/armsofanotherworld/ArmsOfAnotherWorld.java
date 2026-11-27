@@ -6,6 +6,7 @@ import io.github.nimsolated.armsofanotherworld.classes.ModCreativeTabs;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
 import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.BloodSiphonSync;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWounds;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWoundsVisualSync;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
@@ -61,6 +62,7 @@ public final class ArmsOfAnotherWorld {
         NeoForge.EVENT_BUS.addListener(ReaperInput::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(DeepWounds::onEntityTick);
         NeoForge.EVENT_BUS.addListener(DeepWoundsVisualSync::onStartTracking);
+        NeoForge.EVENT_BUS.addListener(BloodSiphonSync::onStartTracking);
         NeoForge.EVENT_BUS.addListener(BloodSiphonCast::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(HudSync::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(CrimsonPactCast::onPlayerTick);

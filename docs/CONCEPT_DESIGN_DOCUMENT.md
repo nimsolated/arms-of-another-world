@@ -74,8 +74,10 @@ and blocks.
   ignores resistance, used for floating numbers, tooltips and particles.
 - **Audio:** distinct sounds for every cast and a musical sting for each ultimate.
 - **Ability effects:** blood is crimson and the Otherworldly parts get teal sparks. Deep Wounds is on the target for everyone to
-  see: a row of blood drops over its head (one lit per stack) and blood dripping from it, with wet sounds. The other abilities
-  follow, one at a time.
+  see: a row of blood drops over its head (one lit per stack) and blood dripping from it, with wet sounds. Blood Siphon is a stream
+  of blood motes that flies from the target to the Reaper while the link runs, with teal sparks on the target and a crimson heal
+  pulse on the Reaper at each drain, a suction when it opens and a snap when it ends, and the scythe thrust out toward the target.
+  The other abilities follow, one at a time.
 - **Crimson Reaper look:** a great scythe with a crimson stem shaft wrapped in weeping vines, a dark red blade with
   glowing blood veins, and a glowing teal bulb as the pommel. The sound is wet and visceral, with a heartbeat that speeds up as
   the passive builds. The model ships with its own swing animation for each hit of the combo, a charge pose and a reap

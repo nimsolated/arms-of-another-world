@@ -21,6 +21,15 @@ public final class ModSounds {
     /** Two drops, for each bleed tick. */
     public static final DeferredHolder<SoundEvent, SoundEvent> DEEP_WOUNDS_TICK = register("deep_wounds_tick");
 
+    /** The link of Blood Siphon opening: a suction that swells and ends in a gulp. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_SIPHON_CAST = register("blood_siphon_cast");
+    /** One drain landing on the target. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_SIPHON_DRAIN = register("blood_siphon_drain");
+    /** The health coming back to the Reaper from a drain. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_SIPHON_HEAL = register("blood_siphon_heal");
+    /** The link snapping, whether it ran out or broke. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_SIPHON_END = register("blood_siphon_end");
+
     private ModSounds() {
     }
 

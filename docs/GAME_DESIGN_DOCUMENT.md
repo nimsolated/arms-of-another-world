@@ -505,12 +505,32 @@ target's remaining health, so a drain that kills still heals in full. Duration a
 **Edge cases:** a target that dies mid-cast ends the link, and remaining instances do not occur. The Reaper switching
 class or dying ends it. Blood Siphon is not scaled by OP. A bloodless target can be drained.
 
+**Look and sound (everyone nearby sees and hears it)**
+- **The stream.** While a link runs, motes of blood leave the target's body, about 40 a second, and fly to the Reaper's
+  chest, slowly at first and faster, with a sideways sway so it curls, following both of them as they move. A mote goes when
+  it comes within 0.8 blocks of the Reaper (or after 2 s). It is shown to players within 64 blocks of the Reaper, and to a
+  player who comes into view of the Reaper with a link already running. The message carries the tick the link ends at (the
+  last drain plus 5 ticks), so a client that misses the end message stops drawing it by itself.
+- **Each drain.** Teal Otherworldly sparks burst off the target with a soft gulp, and a crimson heal pulse (a ring and a plus
+  that grow and fade over 8 ticks) shows on the Reaper with a low double thump.
+- **Cast and end.** A deep suction that swells and ends in a gulp as the link opens, and a short snap when it ends or breaks.
+- **Pose.** The scythe is drawn back a little and thrust out toward the target, and held there until the link ends, in first
+  and third person (`ScytheAnimations.SIPHON`, held like the charge). The left hand stays on the shaft in it.
+- **Sounds** (generated, quieter than the reap, with subtitles): `blood_siphon_cast` 0.75 s, `blood_siphon_drain` 0.28 s,
+  `blood_siphon_heal` 0.35 s, `blood_siphon_end` 0.4 s.
+
 **Acceptance criteria**
 - Casting on a target within 9 blocks starts the link, and the HUD shows the cooldown immediately.
 - Six instances occur at one second intervals and total the table value at each ML before resistance.
 - Moving the target beyond 18 blocks breaks the link, and walls between them do not.
 - The Reaper never heals above their maximum health.
 - Casting with no target within 9 blocks fails and starts no cooldown.
+- A cast announces the link to the players near the Reaper, each of the six drains and the end are announced once, a link that breaks
+  (too far, the target died) announces its end, and a cast that fails or is on cooldown announces nothing
+  (`BloodSiphonVisualGameTests`, `SiphonLinkVisualStoreTest`).
+- A link whose end was never received stops being drawn after its end tick, and the Reaper's pose is put away with the link.
+- The `runClientShots` pictures show the stream from the target to the Reaper, the sparks and the thrust pose in first person
+  (right and left handed), third person and from above.
 
 ## 7. Crimson Pact
 
