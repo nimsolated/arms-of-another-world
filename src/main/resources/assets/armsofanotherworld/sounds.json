@@ -78,5 +78,23 @@
     "sounds": [
       "armsofanotherworld:crimson_flower_burst"
     ]
+  },
+  "verdict_cast": {
+    "subtitle": "subtitles.armsofanotherworld.verdict_cast",
+    "sounds": [
+      "armsofanotherworld:verdict_cast"
+    ]
+  },
+  "verdict_fall": {
+    "subtitle": "subtitles.armsofanotherworld.verdict_fall",
+    "sounds": [
+      "armsofanotherworld:verdict_fall"
+    ]
+  },
+  "verdict_impact": {
+    "subtitle": "subtitles.armsofanotherworld.verdict_impact",
+    "sounds": [
+      "armsofanotherworld:verdict_impact"
+    ]
   }
 }

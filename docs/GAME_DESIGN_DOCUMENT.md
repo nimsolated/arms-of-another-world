@@ -692,8 +692,38 @@ that is running counts, even if it ends before the landing) and reads the target
 Otherworldly Damage caused by the owner when the owner is in the world, and with no cause when they are not. Below the
 unlock level the cast does nothing and shows "Verdict of the Blood God needs mastery level 4" on the action bar, until
 the HUD shows the lock. A cast with no target within the cast range, or on cooldown, costs no cooldown. Every number
-except the delay's meaning is in the server config (section 12). Until the real look exists the scythe is drawn as the
-scythe item at four times its size, with a ring of crimson spores at the target's feet.
+except the delay's meaning is in the server config (section 12).
+
+**Look and sound (everyone nearby sees and hears it)**
+- **The cast.** The Reaper's scythe is raised overhead and held there until the giant scythe lands or fades (`ScytheAnimations.VERDICT`,
+  held like the charge), with a deep bell over a low drone (`verdict_cast`, 1.3 s). A Reaper who attacks while it is up replaces the pose,
+  and the release at the landing then ends that swing early (accepted, P).
+- **The giant scythe** is the Reaper's scythe model (copied for the entity by `Assets/Models/build_verdict.py`), turned blade down, drawn
+  1.5 times its size, about six blocks long, with its veins glowing and flaring when it slashes and lands. It hangs from its pommel, which
+  is 6.1 blocks above the target, and swings about it like a pendulum in the plane from the Reaper to the target, so the blade sweeps an arc
+  that passes through the target at the bottom. Four animations (GeckoLib): `appear` (0.4 s, it grows and swings up), `hover` (a loop: it
+  hangs raised behind the target, on the far side from the Reaper, 130 degrees from hanging straight down, breathing and swaying),
+  `slash` (named `fall` in the files: the last 10 ticks, it swings down through the target, slowly at first and fast at the end, to
+  straight down) and `impact` (it shudders and sinks a little, held). The entity is turned to face the Reaper when the scythe is cast.
+  Which animation plays is worked out from numbers the server shares with the entity (when it appeared, when it lands, how long the
+  delay is, whether it has landed) and the world time (`VerdictPhase`), so a player who walks up late sees the same. A scythe that is
+  about to land is slashing even if it has only just appeared.
+- **The slash.** The angles of the arc are one list of keyframes (`VerdictMath.swingDegrees`, 130, 112, 60, 15 and 0 degrees at 0, 0.2, 0.35,
+  0.45 and 0.5 s) that the animation of the model also holds, and a test checks that they agree. Embers and a few teal motes are laid along the
+  path of the blade as it sweeps, so the cut is a crescent in the air. The scythe is at the target's feet all the time: only its angle
+  changes, so how high it is plays no part in the damage, the timing or the tracking.
+- **The target's mark.** A dark crimson mist with teal glints gathers on the target and thickens as the scythe comes (one puff a tick at the
+  start, up to five at the end). It is only a look: the target is not held and nothing else changes.
+- **The sigil.** A ring of crimson embers on the ground around the target tightens from 2.6 blocks to 0.8 as the delay runs out, with four
+  teal Otherworldly motes turning around it, denser in the last 10 ticks. It follows the target.
+- **The warning.** A whoosh that rises (`verdict_fall`, 0.8 s) is played at the target when the last 10 ticks begin.
+- **The landing.** A deep boom, a crunch and the ring of the blade (`verdict_impact`, 1.4 s), a shockwave ring that spreads over the
+  ground, three blood splashes, a shower of embers and 14 teal sparks around the target. The scythe stays 10 ticks in its `impact`
+  animation, stuck in the ground, and is then removed; the damage is dealt once at the landing. A scythe saved while landed loads
+  back landed and does not land again.
+- **If it fades** (the target died, left or disconnected), the scythe goes with a soft exhale and a few sparks and the raised pose is
+  released. The cooldown refund is as before.
+- Shown to everyone who can see the entity, with no extra messages.
 
 **Edge cases:** if the target dies, leaves the dimension or disconnects before the scythe lands, it vanishes, no damage
 is dealt and the cooldown is refunded (D). The refund needs the owner to be online, since the cooldown is kept on them;
@@ -706,6 +736,12 @@ normally.
 - The scythe lands 3 s after the cast on the target's current position, even if they ran.
 - Damage matches the formula, including the missing health term.
 - Killing the target during the delay prevents the damage and gives the cooldown back.
+- The giant scythe shares when it lands (60 ticks after the cast) and that it has not landed yet, a landed scythe is removed after 10 ticks and
+  hurts only once, the raised pose is announced at the cast and released at the landing and when the scythe fades, a saved scythe loads back
+  as it was (a hovering one does not appear again), and the angle of the slash never rises, passes through every keyframe and agrees with
+  the model's animation (`VerdictVisualGameTests`, `VerdictPhaseTest`, `VerdictSwingTest`).
+- The model has the four animations and the animations only move bones the model has (`VerdictModelFilesTest`).
+- The `runClientShots` pictures show the scythe appearing, hovering raised behind the target, mid-slash and landing, seen from the side, and the sigil from above.
 
 ## 10. Mastery
 

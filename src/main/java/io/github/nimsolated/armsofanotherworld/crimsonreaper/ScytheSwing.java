@@ -43,7 +43,9 @@ public final class ScytheSwing {
             // Crimson Pact pulls the scythe in to the chest, holds it there for a heartbeat and lets it go.
             ScytheAnimations.PACT, List.of(START, key(0.15, 45, 14, 10, -0.10), key(0.40, 45, 14, 10, -0.10), key(0.65, 0, 0, 0, 0)),
             // Crimson Flower raises the scythe to the right and drives it down toward the ground ahead.
-            ScytheAnimations.FLOWER, List.of(START, key(0.20, -45, -20, 0, 0), key(0.36, -20, 28, 0, 0.15), key(0.75, 0, 0, 0, 0)));
+            ScytheAnimations.FLOWER, List.of(START, key(0.20, -45, -20, 0, 0), key(0.36, -20, 28, 0, 0.15), key(0.75, 0, 0, 0, 0)),
+            // Verdict raises the scythe overhead and holds it there until the giant scythe lands.
+            ScytheAnimations.VERDICT, List.of(START, key(0.25, 0, -35, -6, 0), key(0.50, 0, -55, 0, -0.04)));
 
     private ScytheSwing() {
     }

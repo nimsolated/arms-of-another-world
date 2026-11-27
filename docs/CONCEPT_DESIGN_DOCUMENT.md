@@ -80,7 +80,10 @@ and blocks.
   Crimson Pact is a heartbeat and a burst of blood at the cast, then a ring of blood drops circling the Reaper with teal motes rising
   and the scythe's glow turning teal while the power lasts, and an exhale when it fades. Crimson Flower is a crimson flower with a teal
   pistil that sprouts where the scythe strikes the ground, sways, shakes and swells in its last second above a ring of embers showing
-  how far it reaches, and bursts into a splash of blood, flying petals and teal sparks around everything it hits. The other abilities follow, one at a time.
+  how far it reaches, and bursts into a splash of blood, flying petals and teal sparks around everything it hits. Verdict of the Blood God is a bell and a raised
+  scythe, a giant blade-down version of the Reaper's scythe that grows in raised behind the target, hangs there while a dark mist gathers on
+  the target and a sigil of embers tightens on the ground, and then, with a rising whoosh, swings down through the target in one huge arc,
+  slowly and then fast, to land in a boom, a shockwave ring, blood and teal sparks, and stand stuck in the ground for a moment.
 - **Crimson Reaper look:** a great scythe with a crimson stem shaft wrapped in weeping vines, a dark red blade with
   glowing blood veins, and a glowing teal bulb as the pommel. The sound is wet and visceral, with a heartbeat that speeds up as
   the passive builds. The model ships with its own swing animation for each hit of the combo, a charge pose and a reap

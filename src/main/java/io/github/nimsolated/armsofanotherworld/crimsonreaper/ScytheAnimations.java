@@ -22,9 +22,11 @@ public final class ScytheAnimations {
     public static final String PACT = "pact";
     /** The scythe raised and driven down toward the ground as a Crimson Flower is planted. */
     public static final String FLOWER = "flower";
+    /** The scythe raised overhead for the verdict, which stays up until the giant scythe lands. */
+    public static final String VERDICT = "verdict";
 
     public static final List<String> COMBO = List.of(COMBO_1, COMBO_2, COMBO_3);
-    public static final List<String> ALL = List.of(COMBO_1, COMBO_2, COMBO_3, CHARGE, REAP, SIPHON, PACT, FLOWER);
+    public static final List<String> ALL = List.of(COMBO_1, COMBO_2, COMBO_3, CHARGE, REAP, SIPHON, PACT, FLOWER, VERDICT);
 
     private ScytheAnimations() {
     }
@@ -36,6 +38,6 @@ public final class ScytheAnimations {
 
     /** Whether the animation stays on its last pose until another one starts, instead of ending. */
     public static boolean holdsLastPose(String trigger) {
-        return CHARGE.equals(trigger) || SIPHON.equals(trigger);
+        return CHARGE.equals(trigger) || SIPHON.equals(trigger) || VERDICT.equals(trigger);
     }
 }

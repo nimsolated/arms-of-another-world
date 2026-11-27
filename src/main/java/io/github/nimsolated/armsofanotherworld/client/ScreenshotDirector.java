@@ -8,6 +8,8 @@ import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.BloodSiphonCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonFlowerEntity;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonPactCast;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.VerdictPhase;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.VerdictScytheEntity;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWounds;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
@@ -45,6 +47,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.api.distmarker.Dist;
@@ -99,7 +102,10 @@ public final class ScreenshotDirector {
     private static final double TARGET_DISTANCE_BLOCKS = 3.5;
     private static final double ABILITY_TARGET_DISTANCE_BLOCKS = 4.0;
     private static final float FLOWER_AIM_PITCH = 35.0f;
+    private static final float FAR_SIDE_YAW_DEGREES = 90.0f;
+    private static final double FAR_SIDE_BLOCKS = 12.0;
     private static final int TICKS_TO_SETTLE_AFTER_THE_FLOWER_BURST = 6;
+    private static final int TICKS_TO_SETTLE_AFTER_THE_FALL_BEGINS = 3;
     /** More than enough for the top mastery level, so that every ability is unlocked. */
     private static final double FULL_MASTERY_XP = 30_000;
     /** To the player's left, so that the player does not hide it from the camera behind them. */
@@ -107,8 +113,8 @@ public final class ScreenshotDirector {
     private static final double TARGET_POWER = 10.0;
     /** The target of the Deep Wounds pictures, once it has been made. Only the server thread touches it. */
     private static IronGolem target;
-    /** The client tick of the current picture at which a flower was first seen bursting, or -1 while none has been. */
-    private static int flowerBurstSeenAt = -1;
+    /** The client tick of the current picture at which the moment it waits for was first seen, or -1 while it has not been. */
+    private static int phaseSeenAt = -1;
     /** The pictures are written on another thread, so the game waits a little after the last one before it closes. */
     private static final int TICKS_TO_FINISH_WRITING = 40;
     /** The glow pulses, so every picture holds it at a point of its beat: the top of the strong throb, or the rest between beats. */
@@ -190,7 +196,15 @@ public final class ScreenshotDirector {
             Shot.ability("flower_from_above_ring", CameraType.THIRD_PERSON_BACK, 3, 30, 90, false),
             Shot.ability("flower_third_person_arming", CameraType.THIRD_PERSON_BACK, 3, 50, 55, false),
             Shot.ability("flower_third_person_burst", CameraType.THIRD_PERSON_BACK, 3, 63, 55, false),
-            Shot.ability("flower_first_person_burst", CameraType.FIRST_PERSON, 3, 63, 25, false));
+            Shot.ability("flower_first_person_burst", CameraType.FIRST_PERSON, 3, 63, 25, false),
+            Shot.ability("verdict_first_person_appear", CameraType.FIRST_PERSON, 4, 4, -30, false),
+            Shot.ability("verdict_first_person_hover", CameraType.FIRST_PERSON, 4, 25, -30, false),
+            Shot.ability("verdict_from_above_sigil", CameraType.THIRD_PERSON_BACK, 4, 30, 90, false),
+            Shot.ability("verdict_far_side_hover", CameraType.FIRST_PERSON, 4, 30, -15, false),
+            Shot.ability("verdict_far_side_fall", CameraType.FIRST_PERSON, 4, 50, -15, false),
+            Shot.ability("verdict_far_side_cut", CameraType.FIRST_PERSON, 4, 50, -15, false),
+            Shot.ability("verdict_third_person_impact", CameraType.THIRD_PERSON_BACK, 4, 60, -5, false),
+            Shot.ability("verdict_first_person_impact", CameraType.FIRST_PERSON, 4, 60, -20, false));
 
     private enum Phase {
         WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, CHECKING_THE_CHARGE, SHOOTING, FINISHING, DONE
@@ -262,11 +276,15 @@ public final class ScreenshotDirector {
             case SHOOTING -> {
                 ticksSinceChange++;
                 Shot shot = SHOTS.get(shotIndex);
-                if (waitsForTheFlowerBurst(shot) && flowerBurstSeenAt < 0 && aFlowerHasBurst(minecraft)) {
-                    flowerBurstSeenAt = ticksSinceChange;
+                if (waitsForAPhase(shot) && phaseSeenAt < 0 && thePhaseIsOn(minecraft, shot)) {
+                    phaseSeenAt = ticksSinceChange;
                 }
                 if (shot.castSlot() > 0 && ticksSinceChange == TICKS_BEFORE_THE_LOOK_TURNS_AFTER_A_CAST) {
-                    look(minecraft, shot.pitchAfterCast());
+                    // A picture named "far_side" is taken from the side of the target, far enough away for the whole giant scythe and its arc to be in view.
+                    if (shot.name().contains("far_side")) {
+                        moveToTheFarSide(minecraft, shot.pitchAfterCast());
+                    }
+                    look(minecraft, shot.pitchAfterCast(), shot.name().contains("far_side") ? FAR_SIDE_YAW_DEGREES : 0);
                 }
             }
             case FINISHING -> {
@@ -302,8 +320,8 @@ public final class ScreenshotDirector {
         Shot current = SHOTS.get(shotIndex);
         int settle = current.castSlot() > 0 ? current.ticksAfterCast()
                 : current.stacksOnTarget() > 0 ? TICKS_TO_SETTLE_AFTER_A_HIT : TICKS_TO_SETTLE_AFTER_A_CHANGE;
-        // The burst is waited for, not counted: the client sees it a variable few ticks after the server makes it, more so with software rendering.
-        if (waitsForTheFlowerBurst(current) ? flowerBurstSeenAt < 0 || ticksSinceChange - flowerBurstSeenAt < TICKS_TO_SETTLE_AFTER_THE_FLOWER_BURST
+        // A burst, a fall or a landing is waited for, not counted: the client sees it a variable few ticks after the server makes it, more so with software rendering.
+        if (waitsForAPhase(current) ? phaseSeenAt < 0 || ticksSinceChange - phaseSeenAt < ticksToSettleAfterThePhase(current)
                 : ticksSinceChange < settle) {
             return;
         }
@@ -439,6 +457,8 @@ public final class ScreenshotDirector {
         server.execute(() -> {
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
             ServerLevel level = player.serverLevel();
+            // Back at the middle, where an earlier picture may have moved the player from.
+            player.teleportTo(level, 0.5, player.getY(), 0.5, 0.0f, 0.0f);
             if (target == null || !target.isAlive()) {
                 target = EntityType.IRON_GOLEM.create(level);
                 target.moveTo(player.getX() + TARGET_SIDE_BLOCKS, player.getY(), player.getZ() + TARGET_DISTANCE_BLOCKS, 180.0f, 0.0f);
@@ -458,13 +478,41 @@ public final class ScreenshotDirector {
      * Sets the scene for a cast and makes it, on the server's thread: the player has every ability unlocked and ready, no link or effect of an
      * earlier cast, and a still iron golem straight ahead (the world is peaceful, which removes hostile mobs) to cast at.
      */
-    private static boolean waitsForTheFlowerBurst(Shot shot) {
-        return shot.castSlot() == 3 && shot.name().endsWith("burst");
+    /** The pictures of a flower bursting and of the giant scythe falling and landing are taken when the client has reached that moment. */
+    private static boolean waitsForAPhase(Shot shot) {
+        return (shot.castSlot() == 3 && shot.name().endsWith("burst"))
+                || (shot.castSlot() == 4 && (shot.name().endsWith("fall") || shot.name().endsWith("cut") || shot.name().endsWith("impact")));
     }
 
-    private static boolean aFlowerHasBurst(Minecraft minecraft) {
-        return minecraft.level != null && !minecraft.level.getEntitiesOfClass(CrimsonFlowerEntity.class, minecraft.player.getBoundingBox().inflate(32),
-                CrimsonFlowerEntity::isBursting).isEmpty();
+    private static boolean thePhaseIsOn(Minecraft minecraft, Shot shot) {
+        if (minecraft.level == null || minecraft.player == null) {
+            return false;
+        }
+        AABB around = minecraft.player.getBoundingBox().inflate(32);
+        if (shot.castSlot() == 3) {
+            return !minecraft.level.getEntitiesOfClass(CrimsonFlowerEntity.class, around, CrimsonFlowerEntity::isBursting).isEmpty();
+        }
+        return !minecraft.level.getEntitiesOfClass(VerdictScytheEntity.class, around,
+                scythe -> shot.name().endsWith("fall") || shot.name().endsWith("cut") ? scythe.phase() == VerdictPhase.FALL : scythe.isLanded()).isEmpty();
+    }
+
+    private static int ticksToSettleAfterThePhase(Shot shot) {
+        return shot.name().endsWith("fall") ? TICKS_TO_SETTLE_AFTER_THE_FALL_BEGINS
+                : shot.name().endsWith("cut") ? TICKS_TO_SETTLE_AFTER_THE_FALL_BEGINS + 4 : TICKS_TO_SETTLE_AFTER_THE_FLOWER_BURST;
+    }
+
+    /** Puts the player on the far side of the target, across the way the scythe swings, facing it. Done on the server's thread. */
+    private static void moveToTheFarSide(Minecraft minecraft, float pitch) {
+        IntegratedServer server = minecraft.getSingleplayerServer();
+        if (server == null) {
+            return;
+        }
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            if (target != null) {
+                player.teleportTo(player.serverLevel(), target.getX() + FAR_SIDE_BLOCKS, player.getY(), target.getZ(), FAR_SIDE_YAW_DEGREES, pitch);
+            }
+        });
     }
 
     private static void castOnTheTarget(Minecraft minecraft, int slot) {
@@ -489,8 +537,9 @@ public final class ScreenshotDirector {
             // The drains ignore invulnerability, so without this the golem would die over the course of the shots.
             target.setHealth(target.getMaxHealth());
             target.removeData(ReaperAttachments.DEEP_WOUNDS);
-            // A flower from an earlier picture would burst inside this one.
+            // A flower or a scythe from an earlier picture would burst or land inside this one.
             level.getEntitiesOfClass(CrimsonFlowerEntity.class, player.getBoundingBox().inflate(32)).forEach(Entity::discard);
+            level.getEntitiesOfClass(VerdictScytheEntity.class, player.getBoundingBox().inflate(32, 32, 32)).forEach(Entity::discard);
             if (player.hasData(ReaperAttachments.SIPHON_LINK)) {
                 BloodSiphonCast.endLink(player);
             }
@@ -510,15 +559,20 @@ public final class ScreenshotDirector {
 
     /** Turns the player to face south at this pitch. Every copy of the angles is set, or the view blends from the old ones for a while. */
     private static void look(Minecraft minecraft, float pitch) {
+        look(minecraft, pitch, 0);
+    }
+
+    /** Turns the player to this yaw (0 is south) and pitch, every copy of it, so the view does not blend from the old look. */
+    private static void look(Minecraft minecraft, float pitch, float yaw) {
         if (minecraft.player != null) {
-            minecraft.player.setYRot(0);
+            minecraft.player.setYRot(yaw);
             minecraft.player.setXRot(pitch);
-            minecraft.player.yRotO = 0;
+            minecraft.player.yRotO = yaw;
             minecraft.player.xRotO = pitch;
-            minecraft.player.yHeadRot = 0;
-            minecraft.player.yHeadRotO = 0;
-            minecraft.player.yBodyRot = 0;
-            minecraft.player.yBodyRotO = 0;
+            minecraft.player.yHeadRot = yaw;
+            minecraft.player.yHeadRotO = yaw;
+            minecraft.player.yBodyRot = yaw;
+            minecraft.player.yBodyRotO = yaw;
         }
     }
 
@@ -537,7 +591,7 @@ public final class ScreenshotDirector {
             castOnTheTarget(minecraft, shot.castSlot());
         }
         ticksSinceChange = 0;
-        flowerBurstSeenAt = -1;
+        phaseSeenAt = -1;
         LOGGER.info("[screenshots] Showing {}", shot.name());
     }
 }
