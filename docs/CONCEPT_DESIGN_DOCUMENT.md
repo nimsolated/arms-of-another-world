@@ -69,6 +69,9 @@ and blocks.
 - **Damage type colors:** orange for weapon damage, teal green (`#3EB489`) for ability damage and Otherworldly Power and light gold for damage that
   ignores resistance, used for floating numbers, tooltips and particles.
 - **Audio:** distinct sounds for every cast and a musical sting for each ultimate.
+- **Ability effects:** blood is crimson and the Otherworldly parts get teal sparks. Deep Wounds is on the target for everyone to
+  see: a row of blood drops over its head (one lit per stack) and blood dripping from it, with wet sounds. The other abilities
+  follow, one at a time.
 - **Crimson Reaper look:** a great scythe with a crimson stem shaft wrapped in weeping vines, a dark red blade with
   glowing blood veins, and a glowing teal bulb as the pommel. The sound is wet and visceral, with a heartbeat that speeds up as
   the passive builds. The model ships with its own swing animation for each hit of the combo, a charge pose and a reap

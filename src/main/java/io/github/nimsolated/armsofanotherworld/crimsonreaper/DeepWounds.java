@@ -7,10 +7,11 @@ import io.github.nimsolated.armsofanotherworld.network.DeepWoundsStacksPayload;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
 import java.util.UUID;
 import java.util.function.Function;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -26,6 +27,17 @@ public final class DeepWounds {
         DeepWoundsStacks updated = target.getData(ReaperAttachments.DEEP_WOUNDS).hit(owner.getUUID(), opSnapshot, stacks, now);
         target.setData(ReaperAttachments.DEEP_WOUNDS, updated);
         tellOwner(owner, target, updated);
+        DeepWoundsVisualSync.tell(target, updated);
+        spatter(target, ModSounds.DEEP_WOUNDS_APPLY.get(), 6, 0.9f);
+    }
+
+    /** The sound and the splash of blood of a wound opening or bleeding, at the middle of the target. */
+    private static void spatter(LivingEntity target, SoundEvent sound, int drops, float volume) {
+        if (target.level() instanceof ServerLevel level) {
+            level.playSound(null, target.getX(), target.getY(0.5), target.getZ(), sound, SoundSource.PLAYERS, volume, 0.9f + level.random.nextFloat() * 0.2f);
+            level.sendParticles(ModParticles.BLOOD_DRIP.get(), target.getX(), target.getY(0.6), target.getZ(), drops, target.getBbWidth() * 0.3, target.getBbHeight() * 0.2,
+                    target.getBbWidth() * 0.3, 0.02);
+        }
     }
 
     /** The HUD's passive slot shows the Reaper's own stacks, so the Reaper's client is told when they change. */
@@ -86,7 +98,7 @@ public final class DeepWounds {
             }
         });
         if (target.isAlive()) {
-            level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.5), target.getZ(), 3, 0.2, 0.2, 0.2, 0.0);
+            spatter(target, ModSounds.DEEP_WOUNDS_TICK.get(), 4, 0.6f);
         }
     }
 
@@ -96,5 +108,6 @@ public final class DeepWounds {
         } else {
             target.setData(ReaperAttachments.DEEP_WOUNDS, state);
         }
+        DeepWoundsVisualSync.tell(target, state);
     }
 }

@@ -3,6 +3,7 @@ package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 import com.mojang.serialization.MapCodec;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -26,6 +27,10 @@ public final class ModParticles {
                     return BloodSweepOptions.STREAM_CODEC;
                 }
             });
+
+    /** A drop of blood that forms, falls and splats. Drawn by {@code BloodDripParticle}. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BLOOD_DRIP =
+            REGISTER.register("blood_drip", () -> new SimpleParticleType(false));
 
     private ModParticles() {
     }
