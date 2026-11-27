@@ -67,17 +67,23 @@ public final class ScreenshotDirector {
     // The charge check: when the button goes down, how long it is held (longer than the half second a charge takes), and how long
     // after the press and the release the server's animation is read.
     private static final int CHARGE_PROBE_PRESS_TICK = 6;
-    private static final int CHARGE_PROBE_HOLD = 14;
-    private static final int CHARGE_PROBE_CHECK_AFTER = 8;
-    // After the release the player dashes before the sweep: still the charge pose a few ticks in, and the sweep's swing once the
-    // dash (7 ticks) and the time for the message to arrive are over. The dash goes about 3 blocks, which is measured.
-    private static final int CHARGE_PROBE_STILL_DASHING_AFTER = 3;
-    private static final int CHARGE_PROBE_SWEPT_AFTER = 12;
+    // The check waits for each thing to happen instead of reading at fixed ticks, because the client and the server do not keep the
+    // same pace when the game draws slowly (CI draws with software rendering). Each wait has a long limit, past which it fails.
+    /** How long the button is kept down after the charge pose shows, so the hold is surely long enough on the server (a charge takes 10 ticks). */
+    private static final int CHARGE_PROBE_HOLD_AFTER_POSE = 16;
+    private static final int CHARGE_PROBE_WAIT_LIMIT = 200;
+    /** After the sweep's swing shows, the player is given a few ticks to finish moving before the distance is read. */
+    private static final int CHARGE_PROBE_SETTLE_AFTER_SWEEP = 8;
+    /** The dash is over before the sweep, so the player has gone at least this far by the time its swing shows (the last push may not have landed). */
+    private static final double DASH_BLOCKS_AT_SWEEP_LEAST = 2.0;
     private static final double DASH_BLOCKS_LEAST = 2.5;
     private static final double DASH_BLOCKS_MOST = 3.5;
     /** Where the player stood when the button was let go, to measure the dash from. */
     private static double dashStartX;
     private static double dashStartZ;
+    private static int chargePoseSeenAt;
+    private static int releasedAt;
+    private static int sweepSeenAt;
     private static final double TARGET_DISTANCE_BLOCKS = 3.5;
     /** To the player's left, so that the player does not hide it from the camera behind them. */
     private static final double TARGET_SIDE_BLOCKS = 1.4;
@@ -265,54 +271,55 @@ public final class ScreenshotDirector {
     private static void checkTheCharge(Minecraft minecraft) {
         InputConstants.Key attack = minecraft.options.keyAttack.getKey();
         int playerId = minecraft.player.getId();
-        switch (ticksInPhase) {
-            case 1 -> look(minecraft, 90);
-            case CHARGE_PROBE_PRESS_TICK -> {
-                LOGGER.info("[screenshots] Charge check: looking at {}, mouse grabbed: {}", minecraft.hitResult == null ? null : minecraft.hitResult.getType(),
-                        minecraft.mouseHandler.isMouseGrabbed());
-                KeyMapping.set(attack, true);
-                KeyMapping.click(attack);
+        String animation = ScytheSwingStore.animation(playerId);
+        if (ticksInPhase == 1) {
+            look(minecraft, 90);
+            chargePoseSeenAt = 0;
+            releasedAt = 0;
+            sweepSeenAt = 0;
+        } else if (ticksInPhase == CHARGE_PROBE_PRESS_TICK) {
+            LOGGER.info("[screenshots] Charge check: looking at {}, mouse grabbed: {}", minecraft.hitResult == null ? null : minecraft.hitResult.getType(),
+                    minecraft.mouseHandler.isMouseGrabbed());
+            KeyMapping.set(attack, true);
+            KeyMapping.click(attack);
+        } else if (ticksInPhase > CHARGE_PROBE_PRESS_TICK && releasedAt == 0) {
+            if (chargePoseSeenAt == 0 && ScytheAnimations.CHARGE.equals(animation)) {
+                chargePoseSeenAt = ticksInPhase;
+                LOGGER.info("[screenshots] Charge check: the charge pose showed {} ticks after the press", ticksInPhase - CHARGE_PROBE_PRESS_TICK);
             }
-            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_CHECK_AFTER -> {
-                String animation = ScytheSwingStore.animation(playerId);
-                LOGGER.info("[screenshots] Charge check: {} ticks into the hold the animation is {}", CHARGE_PROBE_CHECK_AFTER, animation);
-                if (!ScytheAnimations.CHARGE.equals(animation)) {
-                    KeyMapping.set(attack, false);
-                    throw failed("Holding the attack button at a block did not start the charge (the animation is %s)".formatted(animation));
-                }
-            }
-            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD -> {
+            if (chargePoseSeenAt != 0 && ticksInPhase >= chargePoseSeenAt + CHARGE_PROBE_HOLD_AFTER_POSE) {
                 dashStartX = minecraft.player.getX();
                 dashStartZ = minecraft.player.getZ();
                 KeyMapping.set(attack, false);
+                releasedAt = ticksInPhase;
+            } else if (ticksInPhase > CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_WAIT_LIMIT) {
+                KeyMapping.set(attack, false);
+                throw failed("Holding the attack button at a block did not start the charge (the animation is %s)".formatted(animation));
             }
-            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD + CHARGE_PROBE_STILL_DASHING_AFTER -> {
-                String animation = ScytheSwingStore.animation(playerId);
-                LOGGER.info("[screenshots] Charge check: {} ticks after the release the animation is {}", CHARGE_PROBE_STILL_DASHING_AFTER, animation);
-                if (!ScytheAnimations.CHARGE.equals(animation)) {
-                    throw failed("The sweep came before the dash was over (the animation is %s)".formatted(animation));
-                }
-            }
-            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD + CHARGE_PROBE_SWEPT_AFTER -> {
-                String animation = ScytheSwingStore.animation(playerId);
-                // The player faces south (+z), and the dash goes the way they face whatever their pitch is.
+        } else if (releasedAt != 0 && sweepSeenAt == 0) {
+            if (ScytheAnimations.REAP.equals(animation)) {
+                sweepSeenAt = ticksInPhase;
+                // The dash comes first: by the time the sweep's swing shows, the player has already gone (nearly) all the way.
                 double forward = minecraft.player.getZ() - dashStartZ;
-                double sideways = minecraft.player.getX() - dashStartX;
-                LOGGER.info("[screenshots] Charge check: {} ticks after the release the animation is {}, and the player dashed {} blocks forward and {} sideways",
-                        CHARGE_PROBE_SWEPT_AFTER, animation, "%.2f".formatted(forward), "%.2f".formatted(sideways));
-                if (!ScytheAnimations.REAP.equals(animation)) {
-                    throw failed("Letting go of a charge at a block did not reap (the animation is %s)".formatted(animation));
+                LOGGER.info("[screenshots] Charge check: the sweep's swing showed {} ticks after the release, with the player {} blocks forward",
+                        ticksInPhase - releasedAt, "%.2f".formatted(forward));
+                if (forward < DASH_BLOCKS_AT_SWEEP_LEAST) {
+                    throw failed("The sweep came before the dash was over (the player had gone %.2f blocks)".formatted(forward));
                 }
-                if (forward < DASH_BLOCKS_LEAST || forward > DASH_BLOCKS_MOST || Math.abs(sideways) > 0.5) {
-                    throw failed("The charged attack's dash went %.2f blocks forward and %.2f sideways, not about 3 forward".formatted(forward, sideways));
-                }
+            } else if (ticksInPhase > releasedAt + CHARGE_PROBE_WAIT_LIMIT) {
+                throw failed("Letting go of a charge at a block did not reap (the animation is %s)".formatted(animation));
             }
-            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD + CHARGE_PROBE_SWEPT_AFTER + 20 -> {
-                enter(Phase.SHOOTING);
-                show(minecraft, SHOTS.getFirst());
+        } else if (sweepSeenAt != 0 && ticksInPhase == sweepSeenAt + CHARGE_PROBE_SETTLE_AFTER_SWEEP) {
+            // The player faces south (+z), and the dash goes the way they face whatever their pitch is.
+            double forward = minecraft.player.getZ() - dashStartZ;
+            double sideways = minecraft.player.getX() - dashStartX;
+            LOGGER.info("[screenshots] Charge check: the player dashed {} blocks forward and {} sideways", "%.2f".formatted(forward), "%.2f".formatted(sideways));
+            if (forward < DASH_BLOCKS_LEAST || forward > DASH_BLOCKS_MOST || Math.abs(sideways) > 0.5) {
+                throw failed("The charged attack's dash went %.2f blocks forward and %.2f sideways, not about 3 forward".formatted(forward, sideways));
             }
-            default -> {
-            }
+        } else if (sweepSeenAt != 0 && ticksInPhase == sweepSeenAt + CHARGE_PROBE_SETTLE_AFTER_SWEEP + 20) {
+            enter(Phase.SHOOTING);
+            show(minecraft, SHOTS.getFirst());
         }
     }
 
