@@ -42,6 +42,13 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> OTHERWORLD_SPARK =
             REGISTER.register("otherworld_spark", () -> new SimpleParticleType(false));
 
+    /** A drop of blood circling a Reaper in a Crimson Pact (given as its x speed, with its start angle as the y speed). */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> PACT_DROPLET =
+            REGISTER.register("pact_droplet", () -> new SimpleParticleType(false));
+    /** The burst of drops when a Crimson Pact is cast. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> PACT_BURST =
+            REGISTER.register("pact_burst", () -> new SimpleParticleType(false));
+
     private ModParticles() {
     }
 }

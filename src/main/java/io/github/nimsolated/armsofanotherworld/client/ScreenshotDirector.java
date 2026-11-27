@@ -5,6 +5,8 @@ import com.mojang.logging.LogUtils;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.BloodSiphonCast;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonPactCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWounds;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
@@ -172,7 +174,12 @@ public final class ScreenshotDirector {
             Shot.ability("siphon_first_person_mid", CameraType.FIRST_PERSON, 1, 44, 0, false),
             Shot.ability("siphon_third_person_back", CameraType.THIRD_PERSON_BACK, 1, 40, 40, false),
             Shot.ability("siphon_from_above", CameraType.THIRD_PERSON_BACK, 1, 40, 90, false),
-            Shot.ability("siphon_first_person_left_handed", CameraType.FIRST_PERSON, 1, 44, 0, true));
+            Shot.ability("siphon_first_person_left_handed", CameraType.FIRST_PERSON, 1, 44, 0, true),
+            Shot.ability("pact_first_person_cast", CameraType.FIRST_PERSON, 2, 5, 0, false),
+            Shot.ability("pact_first_person_aura", CameraType.FIRST_PERSON, 2, 40, 0, false),
+            Shot.ability("pact_third_person_back", CameraType.THIRD_PERSON_BACK, 2, 40, 25, false),
+            Shot.ability("pact_from_above", CameraType.THIRD_PERSON_BACK, 2, 40, 90, false),
+            Shot.ability("pact_first_person_left_handed", CameraType.FIRST_PERSON, 2, 40, 0, true));
 
     private enum Phase {
         WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, CHECKING_THE_CHARGE, SHOOTING, FINISHING, DONE
@@ -457,7 +464,13 @@ public final class ScreenshotDirector {
             // The drains ignore invulnerability, so without this the golem would die over the course of the shots.
             target.setHealth(target.getMaxHealth());
             target.removeData(ReaperAttachments.DEEP_WOUNDS);
-            player.removeData(ReaperAttachments.SIPHON_LINK);
+            if (player.hasData(ReaperAttachments.SIPHON_LINK)) {
+                BloodSiphonCast.endLink(player);
+            }
+            if (player.hasData(ReaperAttachments.PACT_BUFF)) {
+                CrimsonPactCast.endBuff(player);
+            }
+            player.setHealth(player.getMaxHealth());
             player.setData(ReaperAttachments.ABILITY_COOLDOWNS, CooldownTracker.<ResourceLocation>empty());
             MasteryService.setXp(player, ModClasses.CRIMSON_REAPER, FULL_MASTERY_XP);
             player.setXRot(0.0f);

@@ -18,6 +18,8 @@
   "subtitles.armsofanotherworld.blood_siphon_drain": "Blood drains",
   "subtitles.armsofanotherworld.blood_siphon_heal": "Health returns",
   "subtitles.armsofanotherworld.blood_siphon_end": "Link snaps",
+  "subtitles.armsofanotherworld.crimson_pact_cast": "Heart pounds",
+  "subtitles.armsofanotherworld.crimson_pact_end": "Power fades",
   "item.armsofanotherworld.crimson_reaper_scythe": "Crimson Reaper's Scythe",
   "itemGroup.armsofanotherworld": "Arms of Another World",
   "message.armsofanotherworld.class_attuning": "%1$s: attuning (%2$s s)",

@@ -54,7 +54,7 @@ public final class BloodSiphonCast {
     }
 
     /** Ends the link, whether it ran out or broke, and tells the players near it. */
-    private static void endLink(ServerPlayer reaper) {
+    public static void endLink(ServerPlayer reaper) {
         reaper.removeData(ReaperAttachments.SIPHON_LINK);
         BloodSiphonSync.ended(reaper);
     }

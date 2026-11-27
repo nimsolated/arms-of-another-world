@@ -30,6 +30,11 @@ public final class ModSounds {
     /** The link snapping, whether it ran out or broke. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BLOOD_SIPHON_END = register("blood_siphon_end");
 
+    /** Crimson Pact being cast: a double heartbeat and a wet squelch as the health is paid. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRIMSON_PACT_CAST = register("crimson_pact_cast");
+    /** The power of Crimson Pact running out: a soft falling exhale. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRIMSON_PACT_END = register("crimson_pact_end");
+
     private ModSounds() {
     }
 

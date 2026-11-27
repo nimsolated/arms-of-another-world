@@ -116,7 +116,9 @@ public final class ScytheFirstPerson {
         ItemStack stack = player.getMainHandItem();
         poseStack.pushPose();
         poseStack.translate(0, -ITEM_SLIDE, 0);
+        ScytheHolder.set(player.getId());
         Minecraft.getInstance().gameRenderer.itemInHandRenderer.renderItem(player, stack, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, false, poseStack, buffers, light);
+        ScytheHolder.clear();
         poseStack.popPose();
 
         HumanoidArm mainArm = player.getMainArm();
