@@ -7,8 +7,10 @@ import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberText;
 import io.github.nimsolated.armsofanotherworld.hud.DamageNumberStore;
 import io.github.nimsolated.armsofanotherworld.hud.ComboHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
+import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheAnimations;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,6 +37,15 @@ public final class ModNetwork {
                 (random.nextDouble() - 0.5) * SIDEWAYS_SPREAD_BLOCKS, (random.nextDouble() - 0.5) * SIDEWAYS_SPREAD_BLOCKS));
     }
 
+    /** A swing of an animation this version does not know is ignored. */
+    private static void showScytheSwing(ScytheSwingPayload payload, long now) {
+        if (payload.animation() == ScytheSwingPayload.STOP) {
+            ScytheSwingStore.stop(payload.entityId());
+        } else if (payload.animation() >= 0 && payload.animation() < ScytheAnimations.ALL.size()) {
+            ScytheSwingStore.start(payload.entityId(), ScytheAnimations.ALL.get(payload.animation()), now);
+        }
+    }
+
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar(PROTOCOL_VERSION)
                 .playToServer(AttackInputPayload.TYPE, AttackInputPayload.CODEC, (payload, context) -> {
@@ -47,6 +58,7 @@ public final class ModNetwork {
                         ReaperAbilities.cast(player, payload.slot(), player.level().getGameTime());
                     }
                 })
+                .playToClient(ScytheSwingPayload.TYPE, ScytheSwingPayload.CODEC, (payload, context) -> showScytheSwing(payload, context.player().level().getGameTime()))
                 .playToClient(HudStatePayload.TYPE, HudStatePayload.CODEC, (payload, context) -> HudStore.set(payload.state()))
                 .playToClient(DamageNumberPayload.TYPE, DamageNumberPayload.CODEC, (payload, context) -> showDamageNumber(payload, context.player().level().getGameTime()))
                 .playToClient(ComboStatePayload.TYPE, ComboStatePayload.CODEC, (payload, context) -> ComboHudStore.set(payload.hitNumber(), payload.endsAt()))

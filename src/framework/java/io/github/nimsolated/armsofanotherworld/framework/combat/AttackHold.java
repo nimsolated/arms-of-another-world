@@ -30,6 +30,7 @@ public final class AttackHold {
 
     private boolean holding;
     private long pressedAt;
+    private boolean chargeShown;
     private boolean hasCharged;
     private long lastChargedAt;
 
@@ -37,11 +38,25 @@ public final class AttackHold {
     public void press(long now) {
         holding = true;
         pressedAt = now;
+        chargeShown = false;
     }
 
     /** For a hold that must not count, such as one interrupted by a screen or a swap of item. */
     public void cancel() {
         holding = false;
+        chargeShown = false;
+    }
+
+    /**
+     * True once for each hold, as soon as it has lasted longer than a tap: from then on it can no longer be a tap, so whatever
+     * shows a charge starting can begin. A tap, which is over before that, never gets it, and a new press starts the count again.
+     */
+    public boolean startedCharging(long now, Timings timings) {
+        if (!holding || chargeShown || Math.max(0, now - pressedAt) <= timings.tapTicks()) {
+            return false;
+        }
+        chargeShown = true;
+        return true;
     }
 
     public Result release(long now, Timings timings) {
@@ -49,6 +64,7 @@ public final class AttackHold {
             return Result.NONE;
         }
         holding = false;
+        chargeShown = false;
         // A clock that runs backwards gives a negative time, which counts as no time at all.
         long held = Math.max(0, now - pressedAt);
         if (held <= timings.tapTicks()) {

@@ -274,7 +274,7 @@ attack button's press and release.
 | Arc (frontal) | 120 | 30 to 360 | degrees | P |
 | Reach | 3.5 | 1 to 8 | blocks | P |
 | Tap threshold | 0.25 | 0.1 to 1 | s | P |
-| Charge time | 1.0 | 0.3 to 5 | s | P |
+| Charge time | 0.5 | 0.3 to 5 | s | D |
 | Charged radius | 3.5 | 1 to 8 | blocks | P |
 | Stacks per combo hit | 1 | 1 to 6 | stacks | D |
 | Stacks per charged attack | 2 | 1 to 6 | stacks | D |
@@ -302,8 +302,33 @@ values. A reap plays its own longer, deeper sound and the same slash as a whole 
 whose bright head sweeps around once. The slash is a strip texture (64x16) that the client bends along the arc in pieces, with
 the geometry (segments, edge angles, offsets) tested against the same `Arc` the hit uses (`SweepBandTest`). The sounds are
 generated and the particle is pixel art, both stand-ins for final art and audio that can replace the files without any code
-change. The combo's reverse sweep (hit 2) and overhead slam (hit 3) use the same flat crescent for now. The model and its
-animations are not built yet.
+change. The combo's reverse sweep (hit 2) and overhead slam (hit 3) use the same flat crescent for now. 
+
+**Model and swings as built:** the scythe is a cube model (GeckoLib draws it, about a hundred cubes and a 16-color palette texture):
+a crimson stem shaft in rings, weeping vines spiraling up it and hanging from a dark collar, a crescent blade with a dark spine,
+bright blood veins and a lighter cutting edge, and a shroomlight pommel. The blade leaves the top of the shaft going straight
+forward, away from the player, and curves only gently down the shaft, so its tip points outward and not down (seen from above,
+the scythe is a bar across the front of the player with the blade running forward from its right end). It is built by a script and
+can be refined in Blockbench.
+
+It is a **two-handed** weapon, in first and third person (D). Held, it lies diagonally across the body: the right hand higher near
+the chest, the left hand lower near the hip, the blade up and out to the player's right (mirrored for a left-handed player). The
+right hand holds it and the left hand is placed on the shaft. Both arms and the torso are posed by the game, and the vanilla arm
+swing is not used. In first person, where vanilla draws no arms for a held item, both of the player's arms are drawn gripping it.
+
+Each kind of swing is its own motion (D), the same in first and third person and for everyone who can see the player:
+- **Hit 1, horizontal sweep:** a wind-up to the right and a fast sweep across to the left, the torso turning with it.
+- **Hit 2, reverse sweep:** the mirror image, from the left across to the right.
+- **Hit 3, overhead slam:** raised high, then brought down hard in front.
+- **Charge:** once the attack button has been held longer than a tap (0.25 s) the scythe is drawn back to the right and up, which
+  takes a quarter second, so it is fully raised at 0.5 s, the charge time. It holds that pose until the hold ends and is lowered if
+  the hold is cancelled or released without a swing. A tap, and clicks during another swing, show no charge pose and never
+  interrupt or restart the swing that is playing.
+- **Reap:** a wide wind-up and a sweep out to both sides.
+The motions are a first version: the numbers (sweep and lift angles, timing) are one small table, to be tuned by eye.
+
+The server tells the players near the swinger which motion started; a player who cannot take the message (a test player, or a
+connection still joining) is skipped, so nothing fails for them. The charge time is 0.5 s (the tap threshold is 0.25 s).
 
 **As built:** a press before the hit interval ends is ignored. A press up to interval + window after the last hit
 continues the combo, a later one starts again at hit 1. The hits reach 3.5 blocks from the player's eyes, in the frontal
@@ -774,5 +799,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `SweepBandTest`, `ParticleFilesTest`, `SoundFilesTest` `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests`, `HudPartTwoGameTests`, `DamageNumberGameTests` and `ReaperEffectsGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `SweepBandTest`, `ParticleFilesTest`, `SoundFilesTest`, `ScytheAnimationsTest`, `ScytheSwingTest`, `ScytheArmsTest`, `ScytheSwingStoreTest`, `ScytheModelFilesTest` `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests`, `HudPartTwoGameTests`, `DamageNumberGameTests`, `ReaperEffectsGameTests` and `ScytheSwingGameTests` check the in-game behavior of sections 1, 4, 5 and 10.

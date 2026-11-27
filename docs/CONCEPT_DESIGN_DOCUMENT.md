@@ -60,8 +60,8 @@ and blocks.
 
 ## 6. Art and audio direction
 
-- **Models:** each weapon is a unique 3D model, first generated with Meshy and then refined in Blockbench to fit
-  Minecraft's blocky style. Animated with GeckoLib.
+- **Models:** each weapon is a unique 3D model made of cubes in Minecraft's blocky style, built in code (the Crimson
+  Reaper's) or generated with Meshy and rebuilt as cubes, and refined in Blockbench. Animated with GeckoLib.
 - **Weapon feedback:** the model reacts to the kit, for example veins that glow as the effect builds, or a flash when
   the ultimate is cast.
 - **HUD:** ability slots next to the hotbar with an icon, a cooldown sweep and a live key label. The ultimate slot is
@@ -73,8 +73,8 @@ and blocks.
   glowing blood veins, and a shroomlight pommel. The sound is wet and visceral, with a heartbeat that speeds up as
   the passive builds. The model ships with its own swing animation for each hit of the combo, a charge pose and a reap
   spin, its own swing and reap sounds and crimson blood particles. The swing and reap sounds and the blood sweep particle
-  are in the game (generated sounds and pixel art that can be replaced by final ones); the model and its animations are
-  still to come.
+  are in the game (generated sounds and pixel art that can be replaced by final ones). The model is built in code as cubes
+  and is held in two hands, with a first version of each swing motion, both still to be refined.
 
 ## 7. Narrative premise and worlds
 
@@ -226,7 +226,7 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 | Kit snapshots | Power-based values use the value at application | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
 | Crimson Reaper kit | Deep Wounds, Blood Siphon, Crimson Pact, Crimson Flower, Verdict of the Blood God | [5](GAME_DESIGN_DOCUMENT.md#5-deep-wounds) to [9](GAME_DESIGN_DOCUMENT.md#9-verdict-of-the-blood-god) |
 | Mob resistances | Vanilla mobs have none (open to debate), mod mobs may | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
-| Models | Meshy generated, Blockbench refined | CDD only |
+| Models | Cubes built in code or from Meshy, Blockbench refined | CDD only |
 | Layout | Framework and mod in one repo, one jar for now | CDD only |
 
 **Undecided:**

@@ -8,11 +8,19 @@ version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "${mod_authors}"
 description = '''${mod_description}'''
+enumExtensions = "META-INF/enumextensions.json"
 
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
 versionRange = "${neo_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "geckolib"
+type = "required"
+versionRange = "${geckolib_version_range}"
 ordering = "NONE"
 side = "BOTH"
 

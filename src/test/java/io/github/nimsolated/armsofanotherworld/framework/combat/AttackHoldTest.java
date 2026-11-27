@@ -1,7 +1,9 @@
 package io.github.nimsolated.armsofanotherworld.framework.combat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.nimsolated.armsofanotherworld.framework.combat.AttackHold.Result;
 import io.github.nimsolated.armsofanotherworld.framework.combat.AttackHold.Timings;
@@ -98,5 +100,47 @@ class AttackHoldTest {
         assertThrows(IllegalArgumentException.class, () -> new Timings(5, 20, -1));
         assertThrows(IllegalArgumentException.class, () -> new Timings(20, 20, 30), "a tap must be shorter than a charge");
         assertThrows(IllegalArgumentException.class, () -> new Timings(25, 20, 30));
+    }
+
+    @Test
+    void aHoldStartsChargingOnlyOnceItIsLongerThanATapAndOnlyOnce() {
+        hold.press(100);
+
+        assertFalse(hold.startedCharging(100, TIMINGS), "the moment of the press");
+        assertFalse(hold.startedCharging(105, TIMINGS), "exactly the tap threshold is still a tap");
+        assertTrue(hold.startedCharging(106, TIMINGS), "one tick over, so it can no longer be a tap");
+        assertFalse(hold.startedCharging(107, TIMINGS), "only the first time");
+        assertFalse(hold.startedCharging(500, TIMINGS), "however long it goes on");
+    }
+
+    @Test
+    void aTapNeverStartsChargingAndANewPressStartsTheCountAgain() {
+        hold.press(0);
+        assertFalse(hold.startedCharging(3, TIMINGS));
+        assertEquals(Result.TAP, hold.release(4, TIMINGS));
+        assertFalse(hold.startedCharging(50, TIMINGS), "a released hold is over");
+
+        hold.press(100);
+        assertTrue(hold.startedCharging(110, TIMINGS));
+        hold.press(120);
+        assertFalse(hold.startedCharging(122, TIMINGS), "a press while holding restarts the count");
+        assertTrue(hold.startedCharging(130, TIMINGS), "and it can show the charge again");
+    }
+
+    @Test
+    void aCancelledOrNeverPressedHoldNeverStartsCharging() {
+        assertFalse(hold.startedCharging(1000, TIMINGS), "nothing pressed");
+        hold.press(0);
+        hold.cancel();
+        assertFalse(hold.startedCharging(1000, TIMINGS), "cancelled");
+        hold.press(2000);
+        assertEquals(Result.CHARGED, hold.release(2020, TIMINGS));
+        assertFalse(hold.startedCharging(2025, TIMINGS), "released");
+    }
+
+    @Test
+    void aClockThatRunsBackwardsDoesNotStartACharge() {
+        hold.press(100);
+        assertFalse(hold.startedCharging(50, TIMINGS));
     }
 }

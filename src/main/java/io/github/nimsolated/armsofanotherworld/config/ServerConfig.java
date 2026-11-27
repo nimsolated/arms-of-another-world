@@ -99,7 +99,7 @@ public final class ServerConfig {
         REAPER_TAP_THRESHOLD_SECONDS = builder.comment("Seconds the attack button can be held and still count as one swing of the combo.")
                 .defineInRange("tapThresholdSeconds", 0.25, 0.1, 1.0);
         REAPER_CHARGE_SECONDS = builder.comment("Seconds the attack button must be held for the charged attack. Must be longer than the tap threshold.")
-                .defineInRange("chargeSeconds", 1.0, 0.3, 5.0);
+                .defineInRange("chargeSeconds", 0.5, 0.3, 5.0);
         REAPER_CHARGED_DAMAGE = builder.comment("Weapon Damage of the charged attack.")
                 .defineInRange("chargedDamage", 12.0, 0.0, 1000.0);
         REAPER_CHARGED_RADIUS_BLOCKS = builder.comment("How far around the player the charged attack reaches, in blocks.")
@@ -187,9 +187,9 @@ public final class ServerConfig {
         if (snapshot == null || snapshot.tapTicks() != tapTicks || snapshot.chargeTicks() != chargeTicks
                 || snapshot.chargedCooldownTicks() != cooldownTicks) {
             if (tapTicks >= chargeTicks) {
-                LOGGER.warn("crimsonReaper.tapThresholdSeconds must be shorter than chargeSeconds; using 0.25 and 1.0");
+                LOGGER.warn("crimsonReaper.tapThresholdSeconds must be shorter than chargeSeconds; using 0.25 and 0.5");
                 tapTicks = 5;
-                chargeTicks = 20;
+                chargeTicks = 10;
             }
             snapshot = new AttackHold.Timings(tapTicks, chargeTicks, cooldownTicks);
             cachedHoldTimings = snapshot;
