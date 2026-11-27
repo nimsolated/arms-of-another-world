@@ -54,5 +54,7 @@
   "commands.armsofanotherworld.mastery.get": "%1$s has %2$s mastery XP in %3$s (level %4$s)",
   "commands.armsofanotherworld.mastery.add": "Added %1$s mastery XP to %2$s in %3$s (level %4$s)",
   "commands.armsofanotherworld.mastery.set": "Set the mastery XP of %2$s in %3$s to %1$s (level %4$s)",
-  "commands.armsofanotherworld.mastery.unknown_class": "Unknown class %1$s"
+  "commands.armsofanotherworld.mastery.unknown_class": "Unknown class %1$s",
+  "commands.armsofanotherworld.cooldowns.refresh.single": "Refreshed all cooldowns of %1$s",
+  "commands.armsofanotherworld.cooldowns.refresh.multiple": "Refreshed all cooldowns of %1$s players"
 }
