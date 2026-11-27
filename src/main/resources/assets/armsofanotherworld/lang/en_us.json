@@ -6,6 +6,8 @@
   "death.attack.armsofanotherworld.weapon_damage.player": "%1$s was cut down by %2$s",
   "death.attack.armsofanotherworld.otherworldly_damage": "%1$s was undone by otherworldly power",
   "death.attack.armsofanotherworld.otherworldly_damage.player": "%1$s was undone by %2$s's otherworldly power",
+  "death.attack.armsofanotherworld.bleed_damage": "%1$s bled out",
+  "death.attack.armsofanotherworld.bleed_damage.player": "%1$s bled out because of %2$s",
   "death.attack.armsofanotherworld.pure_damage": "%1$s was unmade",
   "death.attack.armsofanotherworld.pure_damage.player": "%1$s was unmade by %2$s",
   "subtitles.armsofanotherworld.reaper_swing": "Scythe swings",

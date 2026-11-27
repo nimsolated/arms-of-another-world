@@ -45,8 +45,8 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
 
 **Rules**
 - **Otherworldly Power (OP)** makes abilities stronger. Abilities state damage as a percentage of the user's OP.
-- **Weapon Damage** is only the attack button's combo and the charged attack.
-- **Otherworldly Damage** is the damage of abilities. All of the Reaper's abilities and Deep Wounds use it.
+- **Weapon Damage** is the attack button's combo and charged attack, and Deep Wounds' bleed (D, owner's decision).
+- **Otherworldly Damage** is the damage of abilities. All of the Reaper's abilities use it.
 - **Pure Damage** ignores all resistances, absorption hearts and shields, and deals its full amount.
 - **Weapon Resistance (WR)** and **Otherworldly Resistance (OR)** reduce their damage type.
 - **Knockback (D, decided by the owner):** Weapon Damage always knocks its target back, away from the attacker, unless a
@@ -54,7 +54,8 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
   of its own, and Crimson Pact's self-damage has no causing entity, so it pushes nobody. In the game this is the vanilla
   tag `minecraft:no_knockback`, which holds Otherworldly Damage and not Weapon Damage. An ability that wants knockback
   applies it explicitly after its hit, and a kit that wants Weapon Damage without knockback gives that attack a damage
-  type of its own in the tag. Neither exists yet. A target's own knockback resistance still applies.
+  type of its own in the tag: Deep Wounds' bleed does this (`bleed_damage`, in the Weapon Damage tag and in
+  `minecraft:no_knockback`). No ability pushes its target yet. A target's own knockback resistance still applies.
 - **Vanilla armor, armor toughness and Protection enchantments do not reduce** Weapon, Otherworldly or Pure Damage.
   Vanilla damage (fall, fire, plain mob hits) still uses them.
 - **OP snapshot:** every effect that depends on OP stores the OP value at the moment it was applied and ignores later
@@ -388,7 +389,11 @@ server-authoritative.
 
 **Rules**
 - **Passive.** Main attacks apply bleed to the target, to a maximum of **6 stacks** (D).
-- Each stack deals Otherworldly Damage once per second equal to `(15% + ML * 1.5%) * OP` (D).
+- Each stack deals **Weapon Damage** once per second equal to `(15% + ML * 1.5%) * OP` (D). The amount still comes from the
+  Reaper's Otherworldly Power at application (the base and scaling are kept for now), but the damage is Weapon Damage, so
+  Weapon Resistance reduces it and its number is the Weapon color. It uses its own damage type, `bleed_damage`, which is in
+  the Weapon Damage tag and so counts as Weapon Damage everywhere (resistance, number, ignoring armor, enchantments and the
+  hurt cooldown) but has no knockback, so a bleed that ticks every second does not push its target.
 - A stack lasts **6 s** (D). Every main attack that would add a stack, even at the cap, **refreshes the duration of all
   stacks** to a full 6 s (D). If a hit adds more than the cap allows, the surplus is lost.
 - Each stack stores the OP at application (D). The mastery level is read when the stack ticks (P).
@@ -404,7 +409,7 @@ server-authoritative.
 | Share per mastery level | | 1.5% | 0 to 10% | of OP per level | D |
 
 **Formulas**
-- Damage per stack per tick = `(0.15 + 0.015 * ML) * OP_at_application`, then `* multiplier(OR of target)`.
+- Damage per stack per tick = `(0.15 + 0.015 * ML) * OP_at_application`, then `* multiplier(WR of target)`.
 - Total over a full duration at 6 stacks = `6 * 6 * per_stack_tick` (before resistance).
 
 | ML | OP at that level | Share per stack | Per stack per second | 6 stacks per second | 6 stacks over 6 s |
@@ -418,7 +423,7 @@ server-authoritative.
 because they stored OP 15, and only stacks applied during the Pact use OP 30 (9 each).
 
 **As built:** the stacks are a transient attachment on the target, so a death, a reload or a logout clears them. Each
-second the target is hurt once per Reaper with the sum of that Reaper's stacks as Otherworldly Damage caused by them.
+second the target is hurt once per Reaper with the sum of that Reaper's stacks as Weapon Damage (the bleed type) caused by them.
 A Reaper who is offline or dead loses their stacks on that target. A late tick does not make up for missed ones. The
 share uses the mastery level at the tick.
 
@@ -443,6 +448,8 @@ shulker, vex and wither, in the tag `armsofanotherworld:bloodless`, which data p
 - A skeleton takes weapon damage and gets no stack.
 - A stack applied before Crimson Pact does not increase after it.
 - Stack damage is reduced by the target's OR.
+- The bleed is Weapon Damage with no knockback: Weapon Resistance reduces it and Otherworldly Resistance does not, its number is
+  orange, and a tick does not push the target (`DamageTypeGameTests`, `ReaperCombatGameTests`).
 - A bleeding target shows as many lit drops over its head as it has stacks (all Reapers' stacks added up, at most 6), to
   every player near it, and shows none when the stacks ran out (`DeepWoundsVisualStoreTest`, `DeepWoundsVisibleStacksTest`,
   `DeepWoundsVisualGameTests`, and the `runClientShots` pictures of 1, 3 and 6 stacks).

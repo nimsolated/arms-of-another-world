@@ -4,20 +4,30 @@ import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 
-/** The three damage types. Their definitions and the tags that make them skip vanilla defences are data files. */
+/** The four damage types and the tag that groups the two that are Weapon Damage. Their definitions and the tags that make them skip vanilla defences are data files. */
 public final class ModDamageTypes {
 
     /** The attack button's combo and the charged attack. Reduced only by Weapon Resistance. */
     public static final ResourceKey<DamageType> WEAPON_DAMAGE = key("weapon_damage");
+    /**
+     * Deep Wounds' bleed. It is Weapon Damage in every rule (see {@link #WEAPON_DAMAGE_TYPES}) but, like Otherworldly Damage, it has no
+     * knockback, so a bleed that ticks every second does not push its target about.
+     */
+    public static final ResourceKey<DamageType> BLEED_DAMAGE = key("bleed_damage");
     /** Most abilities. Reduced only by Otherworldly Resistance. */
     public static final ResourceKey<DamageType> OTHERWORLDLY_DAMAGE = key("otherworldly_damage");
     /** Ignores every resistance and absorption. */
     public static final ResourceKey<DamageType> PURE_DAMAGE = key("pure_damage");
+
+    /** The damage that is Weapon Damage: the attack button's hits and Deep Wounds' bleed. Reduced by Weapon Resistance and shown in its color. */
+    public static final TagKey<DamageType> WEAPON_DAMAGE_TYPES =
+            TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "weapon_damage"));
 
     private ModDamageTypes() {
     }

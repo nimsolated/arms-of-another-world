@@ -32,7 +32,7 @@ public final class DamageStatsHandler {
     }
 
     private static Holder<Attribute> resistanceAgainst(DamageSource source) {
-        if (source.is(ModDamageTypes.WEAPON_DAMAGE)) {
+        if (source.is(ModDamageTypes.WEAPON_DAMAGE_TYPES)) {
             return ModAttributes.WEAPON_RESISTANCE;
         }
         if (source.is(ModDamageTypes.OTHERWORLDLY_DAMAGE)) {
