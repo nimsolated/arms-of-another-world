@@ -2,6 +2,7 @@ package io.github.nimsolated.armsofanotherworld.client;
 
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ClassWeaponItem;
+import io.github.nimsolated.armsofanotherworld.framework.combat.AttackPressGate;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload.Action;
 import net.minecraft.client.Minecraft;
@@ -20,13 +21,17 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
 public final class AttackInputClient {
 
-    /** Whether the server has been told about a press that has not been released yet. */
-    private static boolean holding;
+    /** Remembers whether the server has been told about a press that has not been released yet. */
+    private static final AttackPressGate GATE = new AttackPressGate();
 
     private AttackInputClient() {
     }
 
-    /** Fires once for every click, even one shorter than a tick, so this is where the press is reported. */
+    /**
+     * Fires for every click, even one shorter than a tick, so this is where the press is reported. While the crosshair is on a block
+     * the game fires it again on every tick of a held button, and a press reported each time would restart the hold on the server
+     * and keep a charge from ever being reached, so only the first click of a press is reported.
+     */
     @SubscribeEvent
     public static void onAttackClick(InputEvent.InteractionKeyMappingTriggered event) {
         LocalPlayer player = Minecraft.getInstance().player;
@@ -35,20 +40,21 @@ public final class AttackInputClient {
         }
         event.setSwingHand(false);
         event.setCanceled(true);
-        PacketDistributor.sendToServer(new AttackInputPayload(Action.PRESS));
-        holding = true;
+        if (GATE.shouldReport()) {
+            PacketDistributor.sendToServer(new AttackInputPayload(Action.PRESS));
+        }
     }
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
-        if (!holding) {
+        if (!GATE.isHeld()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         if (player == null) {
             // The connection is gone, so there is no server left to tell.
-            holding = false;
+            GATE.reset();
             return;
         }
         boolean stillValid = minecraft.screen == null && player.isAlive() && holdsClassWeapon(player);
@@ -57,7 +63,7 @@ public final class AttackInputClient {
         }
         // A screen opening or the weapon being put away cancels the hold, so a charge never fires from a menu.
         PacketDistributor.sendToServer(new AttackInputPayload(stillValid ? Action.RELEASE : Action.CANCEL));
-        holding = false;
+        GATE.reset();
     }
 
     private static boolean holdsClassWeapon(LocalPlayer player) {

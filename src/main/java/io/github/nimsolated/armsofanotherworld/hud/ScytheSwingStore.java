@@ -35,6 +35,12 @@ public final class ScytheSwingStore {
         }
     }
 
+    /** The animation this player is playing, or {@code null} when there is none. */
+    public static String animation(int entityId) {
+        Swing swing = SWINGS.get(entityId);
+        return swing == null ? null : swing.animation();
+    }
+
     /** The swing numbers of this player at this time (game ticks, with the part of the tick), the ready stance when there is no swing. */
     public static ScytheSwing.Params params(int entityId, double gameTicks) {
         Swing swing = SWINGS.get(entityId);
