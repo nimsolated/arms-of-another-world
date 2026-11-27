@@ -33,7 +33,8 @@ public final class CrimsonPactCast {
             return;
         }
 
-        double lost = CrimsonPactMath.healthLost(reaper.getHealth(), ServerConfig.crimsonPactHealthShare());
+        double lost = CrimsonPactMath.healthLost(reaper.getHealth(), reaper.getMaxHealth(), ServerConfig.crimsonPactHealthShare(),
+                CrimsonPactMath.MIN_HEALTH_LEFT);
         double gained = CrimsonPactMath.powerGained(lost, ServerConfig.crimsonPactPowerPerHealthLost());
 
         // Pure Damage has no cause, so the Reaper earns no XP or kill credit from hurting themself. A creative player

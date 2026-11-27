@@ -141,8 +141,8 @@ public final class VerdictGameTests {
         near(helper, reaper.getAttributeValue(ModAttributes.OTHERWORLDLY_POWER), 0, "the pact is over before the landing");
         runDelay(helper, scythe, lookupOf(reaper));
 
-        near(helper, scythe.opAtCast(), 25, "10 power and 15 from the pact");
-        near(helper, target.getHealth(), HEALTH - 25, "a full-health target takes only the power share");
+        near(helper, scythe.opAtCast(), 16, "10 power and 6 from the pact");
+        near(helper, target.getHealth(), HEALTH - 16, "a full-health target takes only the power share");
         helper.succeed();
     }
 

@@ -172,9 +172,9 @@ public final class CrimsonFlowerGameTests {
         near(helper, reaper.getAttributeValue(ModAttributes.OTHERWORLDLY_POWER), 0, "the pact is over before the burst");
         flower.burst(helper.getLevel());
 
-        near(helper, flower.opAtPlanting(), 25, "10 base power and 15 from the pact");
-        expectLost(helper, plain, 65, "2.6 times the 25 stored at planting");
-        near(helper, lost(resistant), 65 * 100.0 / 150.0, "resistance 50 leaves two thirds");
+        near(helper, flower.opAtPlanting(), 16, "10 base power and 6 from the pact");
+        expectLost(helper, plain, 41.6, "2.6 times the 16 stored at planting");
+        near(helper, lost(resistant), 41.6 * 100.0 / 150.0, "resistance 50 leaves two thirds");
         helper.succeed();
     }
 
