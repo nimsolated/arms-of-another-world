@@ -29,9 +29,10 @@ class ScytheAnimationsTest {
     }
 
     @Test
-    void onlyTheChargeAndTheSiphonStayOutUntilAnotherAnimationStarts() {
+    void onlyTheChargeTheSiphonAndTheVerdictStayUpUntilAnotherAnimationStarts() {
         for (String trigger : ScytheAnimations.ALL) {
-            assertEquals(ScytheAnimations.CHARGE.equals(trigger) || ScytheAnimations.SIPHON.equals(trigger), ScytheAnimations.holdsLastPose(trigger), trigger);
+            assertEquals(ScytheAnimations.CHARGE.equals(trigger) || ScytheAnimations.SIPHON.equals(trigger) || ScytheAnimations.VERDICT.equals(trigger),
+                    ScytheAnimations.holdsLastPose(trigger), trigger);
         }
         assertFalse(ScytheAnimations.holdsLastPose(ScytheAnimations.REAP));
         assertTrue(ScytheAnimations.ALL.containsAll(ScytheAnimations.COMBO));

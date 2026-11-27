@@ -42,6 +42,13 @@ public final class ModSounds {
     /** The burst: a deep wet boom with a scatter of petals. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CRIMSON_FLOWER_BURST = register("crimson_flower_burst");
 
+    /** The verdict being passed: a deep bell over a low drone. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VERDICT_CAST = register("verdict_cast");
+    /** The giant scythe coming down in the last half second: a whoosh that rises. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VERDICT_FALL = register("verdict_fall");
+    /** The landing: a deep boom, a crunch and the ring of the blade. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VERDICT_IMPACT = register("verdict_impact");
+
     private ModSounds() {
     }
 

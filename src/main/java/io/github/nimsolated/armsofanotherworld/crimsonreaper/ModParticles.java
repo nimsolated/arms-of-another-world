@@ -60,6 +60,10 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FLOWER_SPLASH =
             REGISTER.register("flower_splash", () -> new SimpleParticleType(false));
 
+    /** The ring that spreads over the ground where the giant scythe of Verdict of the Blood God lands. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> VERDICT_SHOCKWAVE =
+            REGISTER.register("verdict_shockwave", () -> new SimpleParticleType(false));
+
     private ModParticles() {
     }
 }

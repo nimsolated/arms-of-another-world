@@ -9,6 +9,7 @@ import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonPactCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.VerdictPhase;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.VerdictScytheEntity;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
@@ -107,7 +108,11 @@ public final class VerdictGameTests {
 
         near(helper, target.getHealth(), 170 - (10 + 0.3 * 30), "10 power plus 30% of the 30 missing");
         near(helper, neighbor.getHealth(), HEALTH, "only the target is hit");
-        helper.assertTrue(scythes(helper).isEmpty(), "the scythe is gone after landing");
+        helper.assertTrue(scythes(helper).get(0).isLanded(), "the scythe has landed and stays a moment, stuck in the ground");
+        for (int tick = 0; tick < VerdictPhase.LINGER_TICKS; tick++) {
+            scythes(helper).forEach(scythe -> scythe.step(helper.getLevel(), lookupOf(reaper)));
+        }
+        helper.assertTrue(scythes(helper).isEmpty(), "the scythe is gone after its linger");
         helper.succeed();
     }
 

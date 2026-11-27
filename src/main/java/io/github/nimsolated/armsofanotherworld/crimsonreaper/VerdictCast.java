@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 
 /** Ability 4, the ultimate: a scythe that follows the target for a few seconds and then lands on them. */
@@ -45,6 +46,8 @@ public final class VerdictCast {
         // The power is read now, so a Crimson Pact that is running at the cast counts for the landing.
         scythe.start(reaper, target, PowerSources.of(reaper, ModClasses.CRIMSON_REAPER), ServerConfig.verdictDelayTicks());
         level.addFreshEntity(scythe);
+        ScytheSwingSync.play(reaper, ScytheAnimations.VERDICT);
+        level.playSound(null, reaper.getX(), reaper.getY(), reaper.getZ(), ModSounds.VERDICT_CAST.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
 
         reaper.setData(ReaperAttachments.ABILITY_COOLDOWNS,
                 cooldowns.pruned(now).started(ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD, now, ServerConfig.verdictCooldownTicks()));
