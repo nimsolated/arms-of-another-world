@@ -47,7 +47,7 @@ The jar is written to `build/libs/armsofanotherworld-<version>.jar`.
 
 Starts the client in its own game folder (`runs/shots`), opens a flat test world by itself, puts the player in a set scene
 holding the scythe, saves a picture of each swing and view to `runs/shots/screenshots/` and closes the game. The shots are
-listed in `ScreenshotDirector`. It opens a game window for about a minute, and nothing in it happens unless the game is
+listed in `ScreenshotDirector`. It opens a game window for about a minute (silent: the narrator screen, the music and the tutorial hints are turned off), and nothing in it happens unless the game is
 started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 
 It also checks that holding the attack button at a block charges the scythe and that letting go reaps (it fails the run otherwise).

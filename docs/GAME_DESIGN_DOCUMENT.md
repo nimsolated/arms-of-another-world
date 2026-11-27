@@ -334,8 +334,8 @@ It is a **two-handed** weapon, in first and third person (D). Held, it lies diag
 the chest, the left hand lower near the hip, the blade up and out to the player's right (mirrored for a left-handed player). The
 right hand holds it and the left hand is placed on the shaft. Both arms and the torso are posed by the game, and the vanilla arm
 swing is not used. In first person, where vanilla draws no arms for a held item, both of the player's arms are drawn gripping it: the left hand low on
-the shaft and the right hand high on it, a little lower on the screen than before, with the shaft still diagonal, so that the middle of
-the shaft is seen between the hands.
+the shaft and the right hand on its upper part, the shaft coming out of the top of that hand so that the collar and the blade are clear
+of it, with the shaft still diagonal and the middle of it seen between the hands.
 
 Each kind of swing is its own motion (D), the same in first and third person and for everyone who can see the player:
 - **Hit 1, horizontal sweep:** a wind-up to the right and a fast sweep across to the left, the torso turning with it.
