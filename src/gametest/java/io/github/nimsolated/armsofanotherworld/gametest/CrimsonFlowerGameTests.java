@@ -101,7 +101,7 @@ public final class CrimsonFlowerGameTests {
         helper.assertTrue(Math.abs(flower.getZ() - helper.absoluteVec(new Vec3(0, 0, 8)).z) < 0.01, "planted where the wall was aimed at");
         expectLost(helper, near, 0, "nothing happens at the moment of planting");
 
-        helper.runAfterDelay(70, () -> {
+        helper.runAfterDelay(75, () -> {
             helper.assertValueEqual(flowers(helper).size(), 0, "the flower is gone after the burst");
             expectLost(helper, near, 26, "a creeper close to the flower");
             expectLost(helper, behindWall, 26, "a creeper with a wall between it and the flower");

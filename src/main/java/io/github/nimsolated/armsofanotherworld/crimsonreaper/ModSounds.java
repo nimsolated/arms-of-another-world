@@ -35,6 +35,13 @@ public final class ModSounds {
     /** The power of Crimson Pact running out: a soft falling exhale. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CRIMSON_PACT_END = register("crimson_pact_end");
 
+    /** A Crimson Flower being planted: a wet thud and a squelch rising as it sprouts. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRIMSON_FLOWER_PLANT = register("crimson_flower_plant");
+    /** The last second before the burst: a pulse that swells and quickens. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRIMSON_FLOWER_ARM = register("crimson_flower_arm");
+    /** The burst: a deep wet boom with a scatter of petals. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRIMSON_FLOWER_BURST = register("crimson_flower_burst");
+
     private ModSounds() {
     }
 

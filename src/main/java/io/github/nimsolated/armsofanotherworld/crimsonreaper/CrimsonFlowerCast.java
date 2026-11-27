@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -54,6 +55,8 @@ public final class CrimsonFlowerCast {
         // The power is read now, so a Crimson Pact that is running when the flower is planted counts for its burst.
         flower.plant(reaper, PowerSources.of(reaper, ModClasses.CRIMSON_REAPER), ServerConfig.crimsonFlowerFuseTicks());
         level.addFreshEntity(flower);
+        ScytheSwingSync.play(reaper, ScytheAnimations.FLOWER);
+        level.playSound(null, at.x, at.y, at.z, ModSounds.CRIMSON_FLOWER_PLANT.get(), SoundSource.PLAYERS, 1.0f, 0.95f + level.random.nextFloat() * 0.1f);
 
         reaper.setData(ReaperAttachments.ABILITY_COOLDOWNS,
                 cooldowns.pruned(now).started(ReaperAbilities.CRIMSON_FLOWER, now, ServerConfig.crimsonFlowerCooldownTicks()));

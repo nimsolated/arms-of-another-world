@@ -26,7 +26,7 @@ public final class CrimsonPactClient {
     private static final double DROPLET_CHANCE_PER_TICK = 0.7;
     private static final int TICKS_BETWEEN_MOTES = 2;
     private static final double MOTE_RISE_BLOCKS_PER_TICK = 0.04;
-    private static final double MOTE_RING_BLOCKS = 0.85;
+    private static final double MOTE_RING_BLOCKS = 1.3;
 
     private CrimsonPactClient() {
     }

@@ -49,6 +49,17 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> PACT_BURST =
             REGISTER.register("pact_burst", () -> new SimpleParticleType(false));
 
+    /** An ember rising off the ring that shows how far a Crimson Flower's burst reaches. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FLOWER_EMBER =
+            REGISTER.register("flower_ember", () -> new SimpleParticleType(false));
+    /** A petal thrown out by a Crimson Flower's burst. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FLOWER_PETAL =
+            REGISTER.register("flower_petal", () -> new SimpleParticleType(false));
+
+    /** The splash of blood at the middle of a Crimson Flower's burst. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FLOWER_SPLASH =
+            REGISTER.register("flower_splash", () -> new SimpleParticleType(false));
+
     private ModParticles() {
     }
 }

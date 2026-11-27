@@ -20,9 +20,11 @@ public final class ScytheAnimations {
     public static final String SIPHON = "siphon";
     /** The scythe pulled in to the chest as the health is paid for a Crimson Pact. */
     public static final String PACT = "pact";
+    /** The scythe raised and driven down toward the ground as a Crimson Flower is planted. */
+    public static final String FLOWER = "flower";
 
     public static final List<String> COMBO = List.of(COMBO_1, COMBO_2, COMBO_3);
-    public static final List<String> ALL = List.of(COMBO_1, COMBO_2, COMBO_3, CHARGE, REAP, SIPHON, PACT);
+    public static final List<String> ALL = List.of(COMBO_1, COMBO_2, COMBO_3, CHARGE, REAP, SIPHON, PACT, FLOWER);
 
     private ScytheAnimations() {
     }
