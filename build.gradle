@@ -51,6 +51,17 @@ neoForge {
             programArgument '--nogui'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
+        // A dev-only run that opens a test world by itself, saves screenshots of the scythe (see ScreenshotDirector) and closes.
+        // It has its own game folder, so the pictures land in runs/shots/screenshots and the normal run folder is not touched.
+        clientShots {
+            client()
+            gameDirectory = file('runs/shots')
+            systemProperty 'armsofanotherworld.screenshots', 'true'
+            programArgument '--width'
+            programArgument '1280'
+            programArgument '--height'
+            programArgument '720'
+        }
         gameTestServer {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id

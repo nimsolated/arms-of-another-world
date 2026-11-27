@@ -38,3 +38,14 @@ The jar is written to `build/libs/armsofanotherworld-<version>.jar`.
 ./gradlew runClient
 ./gradlew runServer          # needs run/eula.txt containing eula=true
 ```
+
+### Screenshots (development)
+
+```
+./gradlew runClientShots
+```
+
+Starts the client in its own game folder (`runs/shots`), opens a flat test world by itself, puts the player in a set scene
+holding the scythe, saves a picture of each swing and view to `runs/shots/screenshots/` and closes the game. The shots are
+listed in `ScreenshotDirector`. It opens a game window for about a minute, and nothing in it happens unless the game is
+started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.

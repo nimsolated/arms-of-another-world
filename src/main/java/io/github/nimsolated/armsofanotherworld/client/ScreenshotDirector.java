@@ -1,0 +1,242 @@
+package io.github.nimsolated.armsofanotherworld.client;
+
+import com.mojang.logging.LogUtils;
+import io.github.nimsolated.armsofanotherworld.ModIdentity;
+import io.github.nimsolated.armsofanotherworld.classes.ModItems;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheAnimations;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheSwing;
+import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
+import java.util.List;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import org.slf4j.Logger;
+
+/**
+ * A development tool that does nothing unless the game is started with {@code -Darmsofanotherworld.screenshots=true} (the
+ * {@code runClientShots} Gradle task). It opens a flat test world by itself, puts the player in a set scene holding the scythe,
+ * saves a screenshot for each entry of {@link #SHOTS} to {@code <game folder>/screenshots/} and closes the game, so a change to how
+ * things look can be checked by looking at the pictures instead of by hand.
+ */
+@EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
+public final class ScreenshotDirector {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final boolean ENABLED = Boolean.getBoolean("armsofanotherworld.screenshots");
+
+    private static final String WORLD_NAME = "shots";
+    private static final long WORLD_SEED = 12345L;
+    /** A stuck run must not hang the build, so the game closes itself after this long. */
+    private static final long TIMEOUT_NANOS = 4L * 60 * 1_000_000_000L;
+    private static final int TICKS_BEFORE_OPENING_THE_WORLD = 40;
+    private static final int TICKS_TO_SETTLE_IN_THE_WORLD = 100;
+    private static final int TICKS_TO_SETTLE_AFTER_A_CHANGE = 12;
+    /** The pictures are written on another thread, so the game waits a little after the last one before it closes. */
+    private static final int TICKS_TO_FINISH_WRITING = 40;
+    private static final List<String> SETUP_COMMANDS = List.of("gamerule doDaylightCycle false", "gamerule doWeatherCycle false",
+            "gamerule doMobSpawning false", "time set noon", "weather clear");
+
+    /**
+     * One picture: where the camera is, where the player looks, and which swing is frozen at which part of its length (a swing of
+     * {@code null} is the ready stance).
+     */
+    private record Shot(String name, CameraType camera, float pitch, String animation, double part, boolean leftHanded) {
+
+        static Shot of(String name, CameraType camera, String animation, double part) {
+            return new Shot(name, camera, 0, animation, part, false);
+        }
+    }
+
+    private static final List<Shot> SHOTS = List.of(
+            Shot.of("first_person_idle", CameraType.FIRST_PERSON, null, 0),
+            Shot.of("first_person_combo_1", CameraType.FIRST_PERSON, ScytheAnimations.COMBO_1, 0.5),
+            Shot.of("first_person_combo_3", CameraType.FIRST_PERSON, ScytheAnimations.COMBO_3, 0.5),
+            Shot.of("first_person_charge", CameraType.FIRST_PERSON, ScytheAnimations.CHARGE, 0.99),
+            Shot.of("front_idle", CameraType.THIRD_PERSON_FRONT, null, 0),
+            Shot.of("front_combo_1", CameraType.THIRD_PERSON_FRONT, ScytheAnimations.COMBO_1, 0.5),
+            Shot.of("front_combo_2", CameraType.THIRD_PERSON_FRONT, ScytheAnimations.COMBO_2, 0.5),
+            Shot.of("front_combo_3", CameraType.THIRD_PERSON_FRONT, ScytheAnimations.COMBO_3, 0.5),
+            Shot.of("front_charge", CameraType.THIRD_PERSON_FRONT, ScytheAnimations.CHARGE, 0.99),
+            Shot.of("front_reap", CameraType.THIRD_PERSON_FRONT, ScytheAnimations.REAP, 0.5),
+            Shot.of("back_idle", CameraType.THIRD_PERSON_BACK, null, 0),
+            // Looking straight down from behind the head puts the camera above the player: the scythe as seen from the top.
+            new Shot("top_idle", CameraType.THIRD_PERSON_BACK, 90, null, 0, false),
+            new Shot("front_idle_left_handed", CameraType.THIRD_PERSON_FRONT, 0, null, 0, true),
+            new Shot("top_idle_left_handed", CameraType.THIRD_PERSON_BACK, 90, null, 0, true),
+            new Shot("first_person_idle_left_handed", CameraType.FIRST_PERSON, 0, null, 0, true));
+
+    private enum Phase {
+        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, SHOOTING, FINISHING, DONE
+    }
+
+    private static Phase phase = Phase.WAITING_FOR_THE_GAME;
+    private static long startedAt;
+    private static int ticksInPhase;
+    private static int shotIndex;
+    private static int ticksSinceChange;
+
+    private ScreenshotDirector() {
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        if (!ENABLED || phase == Phase.DONE) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        if (startedAt == 0) {
+            startedAt = System.nanoTime();
+            minecraft.options.pauseOnLostFocus = false;
+        }
+        if (System.nanoTime() - startedAt > TIMEOUT_NANOS) {
+            LOGGER.error("[screenshots] Timed out in {} at shot {}", phase, shotIndex);
+            close(minecraft);
+            return;
+        }
+        ticksInPhase++;
+        switch (phase) {
+            case WAITING_FOR_THE_GAME -> {
+                // The resource loading overlay is gone and no world is open: the game is ready to be told what to do.
+                if (minecraft.level == null && minecraft.getOverlay() == null && ticksInPhase > TICKS_BEFORE_OPENING_THE_WORLD) {
+                    openTheWorld(minecraft);
+                    enter(Phase.OPENING_THE_WORLD);
+                }
+            }
+            case OPENING_THE_WORLD -> {
+                if (minecraft.level != null && minecraft.player != null && minecraft.screen == null) {
+                    enter(Phase.SETTLING_IN_THE_WORLD);
+                }
+            }
+            case SETTLING_IN_THE_WORLD -> {
+                if (ticksInPhase == 1) {
+                    setUpTheScene(minecraft);
+                } else if (ticksInPhase >= TICKS_TO_SETTLE_IN_THE_WORLD) {
+                    enter(Phase.SHOOTING);
+                    show(minecraft, SHOTS.getFirst());
+                }
+            }
+            case SHOOTING -> ticksSinceChange++;
+            case FINISHING -> {
+                if (ticksInPhase >= TICKS_TO_FINISH_WRITING) {
+                    close(minecraft);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** Holds the swing of the current picture at its moment, every frame, so that it does not play on or end. */
+    @SubscribeEvent
+    public static void onFrameStart(RenderFrameEvent.Pre event) {
+        if (!ENABLED || phase != Phase.SHOOTING) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        Shot shot = SHOTS.get(shotIndex);
+        if (shot.animation() != null && minecraft.player != null && minecraft.level != null) {
+            long ticksIn = (long) (shot.part() * ScytheSwing.lengthSeconds(shot.animation()) * 20);
+            ScytheSwingStore.start(minecraft.player.getId(), shot.animation(), minecraft.level.getGameTime() - ticksIn);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFrameEnd(RenderFrameEvent.Post event) {
+        if (!ENABLED || phase != Phase.SHOOTING || ticksSinceChange < TICKS_TO_SETTLE_AFTER_A_CHANGE) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        String file = "%02d_%s.png".formatted(shotIndex + 1, SHOTS.get(shotIndex).name());
+        Screenshot.grab(minecraft.gameDirectory, file, minecraft.getMainRenderTarget(), message -> LOGGER.info("[screenshots] {}", message.getString()));
+        shotIndex++;
+        if (shotIndex < SHOTS.size()) {
+            show(minecraft, SHOTS.get(shotIndex));
+        } else {
+            minecraft.options.mainHand().set(HumanoidArm.RIGHT);
+            enter(Phase.FINISHING);
+        }
+    }
+
+    private static void enter(Phase next) {
+        phase = next;
+        ticksInPhase = 0;
+    }
+
+    private static void close(Minecraft minecraft) {
+        phase = Phase.DONE;
+        minecraft.stop();
+    }
+
+    private static void openTheWorld(Minecraft minecraft) {
+        if (minecraft.getLevelSource().levelExists(WORLD_NAME)) {
+            minecraft.createWorldOpenFlows().openWorld(WORLD_NAME, () -> {
+            });
+            return;
+        }
+        LevelSettings settings = new LevelSettings(WORLD_NAME, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
+        minecraft.createWorldOpenFlows().createFreshLevel(WORLD_NAME, settings, new WorldOptions(WORLD_SEED, false, false),
+                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                new TitleScreen());
+    }
+
+    /** Fixed weather and time, and a player on the ground at the spawn holding the scythe, all on the server's own thread. */
+    private static void setUpTheScene(Minecraft minecraft) {
+        IntegratedServer server = minecraft.getSingleplayerServer();
+        if (server == null) {
+            LOGGER.error("[screenshots] There is no integrated server to set the scene on");
+            close(minecraft);
+            return;
+        }
+        server.execute(() -> {
+            CommandSourceStack source = server.createCommandSourceStack().withSuppressedOutput();
+            for (String command : SETUP_COMMANDS) {
+                server.getCommands().performPrefixedCommand(source, command);
+            }
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.teleportTo(0.5, player.level().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0), 0.5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
+        });
+    }
+
+    /** Puts the camera, the player's look and the hand of this picture in place, and starts counting down to taking it. */
+    private static void show(Minecraft minecraft, Shot shot) {
+        minecraft.options.setCameraType(shot.camera());
+        // The game does not draw the hands of the first person view while the interface is hidden, so only the other views hide it.
+        minecraft.options.hideGui = shot.camera() != CameraType.FIRST_PERSON;
+        minecraft.options.mainHand().set(shot.leftHanded() ? HumanoidArm.LEFT : HumanoidArm.RIGHT);
+        if (minecraft.player != null) {
+            // Every copy of the angles is set, or the view blends from the old ones for a while.
+            minecraft.player.setYRot(0);
+            minecraft.player.setXRot(shot.pitch());
+            minecraft.player.yRotO = 0;
+            minecraft.player.xRotO = shot.pitch();
+            minecraft.player.yHeadRot = 0;
+            minecraft.player.yHeadRotO = 0;
+            minecraft.player.yBodyRot = 0;
+            minecraft.player.yBodyRotO = 0;
+        }
+        ticksSinceChange = 0;
+        LOGGER.info("[screenshots] Showing {}", shot.name());
+    }
+}
