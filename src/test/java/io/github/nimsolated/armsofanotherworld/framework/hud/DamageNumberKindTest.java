@@ -10,7 +10,7 @@ class DamageNumberKindTest {
     @Test
     void theColorsAreTheOnesTheGddDecided() {
         assertEquals(0xFF8A3D, DamageNumberKind.WEAPON.rgb(), "Weapon Damage orange");
-        assertEquals(0xA3E635, DamageNumberKind.OTHERWORLDLY.rgb(), "Otherworldly Damage lime");
+        assertEquals(0x3EB489, DamageNumberKind.OTHERWORLDLY.rgb(), "Otherworldly Damage teal green");
         assertEquals(0xFFEAA5, DamageNumberKind.PURE.rgb(), "Pure Damage light gold, between white and #FFD54A");
     }
 

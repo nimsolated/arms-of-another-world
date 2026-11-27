@@ -36,15 +36,24 @@ public final class ScytheFirstPerson {
 
     // ------------------------------------------------------------------------------------- the rig, in camera space
     /** Where the hand that holds the scythe grips, in the ready stance. */
-    private static final Vector3f MAIN_HAND = new Vector3f(0.30f, -0.02f, -0.60f);
+    private static final Vector3f MAIN_HAND = new Vector3f(0.35f, -0.185f, -0.88f);
     /** The shaft from the pommel toward the blade: held diagonally, about 50 degrees from vertical, up and out to the right and a little forward. */
     private static final Vector3f SHAFT = new Vector3f(0.78f, 0.62f, -0.28f);
     /** The blade leaves the top of the shaft going this way: straight forward, away from the player. */
     private static final Vector3f BLADE_WAY_OUT = new Vector3f(0, 0, -1);
-    /** How far below the main hand, along the shaft, the other hand grips. */
-    private static final float HAND_GAP = 0.40f;
+    /**
+     * How far the scythe is slid down through the main hand, along the shaft, from the point of the model that is its origin. The hand
+     * then grips the shaft that much higher up: with the model at the held scale (0.33), 14 sixteenths of the model is 0.29 block,
+     * which puts the hand about two thirds of the way up the shaft.
+     */
+    private static final float ITEM_SLIDE = 0.125f;
+    /**
+     * How far below the main hand, along the shaft, the other hand grips: the lower part of the shaft, so that the middle of it is
+     * seen between the hands. 30 sixteenths of the model is 0.62 block, which puts that hand about a fifth of the way up the shaft.
+     */
+    private static final float HAND_GAP = 0.435f;
     /** The point of the body the swing turns about. */
-    private static final Vector3f BODY_PIVOT = new Vector3f(0.0f, -0.6f, 0.1f);
+    private static final Vector3f BODY_PIVOT = new Vector3f(0.0f, -0.6f, -0.22f);
     /** Where the shoulders are, off screen, which says which way each arm comes from. */
     private static final Vector3f MAIN_SHOULDER = new Vector3f(0.55f, -0.95f, -0.05f);
     private static final Vector3f OTHER_SHOULDER = new Vector3f(-0.55f, -0.95f, 0.0f);
@@ -105,7 +114,10 @@ public final class ScytheFirstPerson {
         poseStack.mulPose(frame);
 
         ItemStack stack = player.getMainHandItem();
+        poseStack.pushPose();
+        poseStack.translate(0, -ITEM_SLIDE, 0);
         Minecraft.getInstance().gameRenderer.itemInHandRenderer.renderItem(player, stack, ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, false, poseStack, buffers, light);
+        poseStack.popPose();
 
         HumanoidArm mainArm = player.getMainArm();
         drawArm(poseStack, buffers, light, player, mainArm, new Vector3f(0, 0, 0), towardHand(mainHand, mirrored(MAIN_SHOULDER, side), frameBack));

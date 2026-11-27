@@ -309,12 +309,12 @@ change. The combo's reverse sweep (hit 2) and overhead slam (hit 3) use the same
 **Model and swings as built:** the scythe is a cube model (GeckoLib draws it: 192 cubes in bones for the pommel, shaft, vines,
 collar, hanging vines, blade and blood veins, a 16-color palette texture and a glow mask that keeps only the glowing colors): a
 crimson stem shaft in rings, weeping vines spiraling up it and hanging from a dark collar, a crescent blade with a dark spine,
-bright blood veins and a lighter cutting edge, and a shroomlight pommel. The blade leaves the top of the shaft going straight
+bright blood veins and a lighter cutting edge, and a glowing teal bulb (`#3EB489`) as the pommel. The blade leaves the top of the shaft going straight
 forward, away from the player, and curves only gently down the shaft, so its tip points outward and not down (seen from above,
 the scythe is a bar across the front of the player with the blade running forward from its right end). The model is made by a
 script and fitted to the hand by moving it so the point the hand grips (28 sixteenths above the pommel) is its origin.
 
-**Glow and pulse:** the glowing colors (the stem's glowing lines, the blood veins and the shroomlight) are drawn again at full
+**Glow and pulse:** the glowing colors (the stem's glowing lines, the blood veins and the teal bulb) are drawn again at full
 light on top of the model and pulse like a heartbeat, two throbs for each beat (a strong one, then a weaker one). The speed
 follows the Deep Wounds stacks the passive slot of the HUD shows (section 11), so it tells the player how bleeding the target is.
 
@@ -333,7 +333,9 @@ visibly brighter at the top of a throb than between beats (`runClientShots` pict
 It is a **two-handed** weapon, in first and third person (D). Held, it lies diagonally across the body: the right hand higher near
 the chest, the left hand lower near the hip, the blade up and out to the player's right (mirrored for a left-handed player). The
 right hand holds it and the left hand is placed on the shaft. Both arms and the torso are posed by the game, and the vanilla arm
-swing is not used. In first person, where vanilla draws no arms for a held item, both of the player's arms are drawn gripping it.
+swing is not used. In first person, where vanilla draws no arms for a held item, both of the player's arms are drawn gripping it: the left hand low on
+the shaft and the right hand on its upper part, the shaft coming out of the top of that hand so that the collar and the blade are clear
+of it, with the shaft still diagonal and the middle of it seen between the hands.
 
 Each kind of swing is its own motion (D), the same in first and third person and for everyone who can see the player:
 - **Hit 1, horizontal sweep:** a wind-up to the right and a fast sweep across to the left, the torso turning with it.
@@ -768,8 +770,9 @@ where this HUD is, which is not handled yet.
 - The passive slot shows the number of Deep Wounds stacks on the target (for example 4/6). An effect icon with a timer
   shows Crimson Pact's power bonus.
 - A small XP bar and the level show under the slots.
-- Floating damage numbers use the type colors: Weapon Damage orange `#FF8A3D`, Otherworldly Damage lime `#A3E635`
-  and Pure Damage light gold `#FFEAA5` (D), the midpoint between white and gold `#FFD54A`. They can be turned off in
+- Floating damage numbers use the type colors: Weapon Damage orange `#FF8A3D`, Otherworldly Damage teal green `#3EB489`
+  and Pure Damage light gold `#FFEAA5` (D), the midpoint between white and gold `#FFD54A`. Otherworldly Power has the same
+  teal green `#3EB489` (D): the Crimson Pact's "+N OP" text on the HUD is written in it, and the time left beside it stays gold. They can be turned off in
   the client config (`hud.damageNumbers`).
 
 | Variable | Default | Range | Unit | Status |

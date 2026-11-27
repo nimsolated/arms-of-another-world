@@ -11,12 +11,15 @@ import java.util.List;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.NarratorStatus;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -31,6 +34,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.slf4j.Logger;
@@ -114,6 +118,25 @@ public final class ScreenshotDirector {
     private static int ticksSinceChange;
 
     private ScreenshotDirector() {
+    }
+
+    /**
+     * Makes the run quiet and keeps screens out of the way, before the game picks its first screen. The game speaks "Press Enter to
+     * enable narrator" on its accessibility screen for as long as {@code onboardAccessibility} is true, and a run that opens its world
+     * by itself never completes that screen, so it would speak on every launch. The tutorial toast would also be in the pictures.
+     */
+    @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        if (!ENABLED) {
+            return;
+        }
+        event.enqueueWork(() -> {
+            var options = Minecraft.getInstance().options;
+            options.onboardAccessibility = false;
+            options.narrator().set(NarratorStatus.OFF);
+            options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
+            options.tutorialStep = TutorialSteps.NONE;
+        });
     }
 
     @SubscribeEvent

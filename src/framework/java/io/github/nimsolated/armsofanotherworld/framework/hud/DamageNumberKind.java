@@ -6,8 +6,8 @@ import java.util.Optional;
 public enum DamageNumberKind {
     /** Orange. */
     WEAPON(0xFF8A3D),
-    /** Lime. */
-    OTHERWORLDLY(0xA3E635),
+    /** Teal green. It is also the color of Otherworldly Power wherever that is shown. */
+    OTHERWORLDLY(0x3EB489),
     /** Light gold, the middle between white and gold. */
     PURE(0xFFEAA5);
 
