@@ -412,15 +412,15 @@ server-authoritative.
 - Damage per stack per tick = `(0.15 + 0.015 * ML) * OP_at_application`, then `* multiplier(WR of target)`.
 - Total over a full duration at 6 stacks = `6 * 6 * per_stack_tick` (before resistance).
 
-| ML | OP at that level | Share per stack | Per stack per second | 6 stacks per second | 6 stacks over 6 s |
+| ML | OP (the base, the same at every level) | Share per stack | Per stack per second | 6 stacks per second | 6 stacks over 6 s |
 |---|---|---|---|---|---|
 | 0 | 10 | 15% | 1.5 | 9 | 54 |
-| 4 | 12 | 21% | 2.52 | 15.12 | 90.72 |
-| 10 | 15 | 30% | 4.5 | 27 | 162 |
+| 4 | 10 | 21% | 2.1 | 12.6 | 75.6 |
+| 10 | 10 | 30% | 3 | 18 | 108 |
 
-**Worked example (ML 10, OP 15):** two charged attacks and a combo put 6 stacks on a boss. The boss takes
-`6 * 4.5 = 27` per second while the stacks last. If Crimson Pact is cast afterwards, those stacks stay at 4.5 each
-because they stored OP 15, and only stacks applied during the Pact use OP 21 (15 plus the 6 from the Pact: 6.3 each).
+**Worked example (ML 10, OP 10):** two charged attacks and a combo put 6 stacks on a boss. The boss takes
+`6 * 3 = 18` per second while the stacks last. If Crimson Pact is cast afterwards, those stacks stay at 3 each
+because they stored OP 10, and only stacks applied during the Pact use OP 16 (10 plus the 6 from the Pact: 4.8 each).
 
 **As built:** the stacks are a transient attachment on the target, so a death, a reload or a logout clears them. Each
 second the target is hurt once per Reaper with the sum of that Reaper's stacks as Weapon Damage (the bleed type) caused by them.
@@ -618,12 +618,10 @@ never kills. Dying removes the effect. The buff is not extended by a recast, sin
 
 | Case | OP stored | Burst before resistance |
 |---|---|---|
-| ML 0 | 10 | 26 |
-| ML 10 | 15 | 39 |
-| ML 0 during Crimson Pact (20 max HP) | 16 | 41.6 |
-| ML 10 during Crimson Pact (20 max HP) | 21 | 54.6 |
+| Base power (any mastery level) | 10 | 26 |
+| During Crimson Pact (20 max HP) | 16 | 41.6 |
 
-**Worked example:** three zombies (20 HP, OR 0) stand together at ML 0. The burst deals 26 to each, killing all
+**Worked example:** three zombies (20 HP, OR 0) stand together and the Reaper has the base power. The burst deals 26 to each, killing all
 three. A player with OR 50 standing in the area takes `26 * 0.667 = 17.3`.
 
 **As built:** the flower is an entity that is saved with the world, so its fuse carries on through a restart. The cast
@@ -690,8 +688,8 @@ destroy blocks. Only one can be planted per cooldown.
 
 **Formula:** damage = `(1.0 * OP_at_cast + 0.3 * (max_hp - hp_at_landing)) * multiplier(OR of target)`.
 
-**Worked example:** at ML 4 (OP 12) against a target at 10 of 40 HP: `12 + 0.3 * 30 = 21`. Cast during Crimson Pact
-(OP 18): `18 + 9 = 27`. At full health the missing term is 0, so only the OP share counts.
+**Worked example:** with the base power (OP 10) against a target at 10 of 40 HP: `10 + 0.3 * 30 = 19`. Cast during Crimson Pact
+(OP 16): `16 + 9 = 25`. At full health the missing term is 0, so only the OP share counts.
 
 **As built:** the scythe is an invulnerable entity that is saved with the world and follows the target every tick,
 hovering high at first and lower as the delay runs out. It stores the Otherworldly Power at the cast (so a Crimson Pact
