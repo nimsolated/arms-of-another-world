@@ -95,9 +95,9 @@ class ScytheSwingTest {
 
     @Test
     void theChargeIsFullyRaisedByTheTimeTheChargeIsReady() {
-        // The default charge time is 0.5 s, so the raised pose must be reached by then.
-        assertEquals(0.5, ScytheSwing.lengthSeconds(ScytheAnimations.CHARGE), 1e-9);
-        assertEquals(ScytheSwing.at(ScytheAnimations.CHARGE, 0.5), ScytheSwing.at(ScytheAnimations.CHARGE, 5));
+        // The pose starts once a hold is longer than a tap (0.25 s) and the charge is ready at 0.5 s, so it takes a quarter second.
+        assertEquals(0.25, ScytheSwing.lengthSeconds(ScytheAnimations.CHARGE), 1e-9);
+        assertEquals(ScytheSwing.at(ScytheAnimations.CHARGE, 0.25), ScytheSwing.at(ScytheAnimations.CHARGE, 5));
     }
 
     @Test

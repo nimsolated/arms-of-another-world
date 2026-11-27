@@ -80,4 +80,25 @@ class ScytheModelFilesTest {
         assertFalse(model.contains("\"textures\""), "a flat texture would not be used");
         assertTrue(model.contains("\"firstperson_righthand\"") && model.contains("\"thirdperson_righthand\""), "how it is held");
     }
+
+    /**
+     * GeckoLib builds each cube from -(origin.x + size.x), so the blade, which is meant to point out to the player's right in the
+     * game (toward +x of the item), must be on the negative x side of the file. This keeps it from being mirrored back.
+     */
+    @Test
+    void theBladeIsOnTheNegativeSideOfTheFileBecauseGeckoLibFlipsX() throws IOException {
+        String geometry = read("geo/item/crimson_reaper_scythe.geo.json");
+        Matcher origins = Pattern.compile("\"origin\"\\s*:\\s*\\[\\s*([-0-9.]+)\\s*,").matcher(geometry);
+        Matcher sizes = Pattern.compile("\"size\"\\s*:\\s*\\[\\s*([-0-9.]+)\\s*,").matcher(geometry);
+
+        double leftmost = Double.MAX_VALUE;
+        double rightmost = -Double.MAX_VALUE;
+        while (origins.find() && sizes.find()) {
+            double from = Double.parseDouble(origins.group(1));
+            leftmost = Math.min(leftmost, from);
+            rightmost = Math.max(rightmost, from + Double.parseDouble(sizes.group(1)));
+        }
+        assertTrue(leftmost < -15, "the blade should reach far to the negative side, but the leftmost cube starts at " + leftmost);
+        assertTrue(rightmost < 6, "and nothing but the vines should be on the positive side, but a cube reaches " + rightmost);
+    }
 }

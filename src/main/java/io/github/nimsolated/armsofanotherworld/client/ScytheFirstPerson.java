@@ -36,18 +36,18 @@ public final class ScytheFirstPerson {
 
     // ------------------------------------------------------------------------------------- the rig, in camera space
     /** Where the hand that holds the scythe grips, in the ready stance. */
-    private static final Vector3f MAIN_HAND = new Vector3f(0.28f, -0.10f, -0.62f);
-    /** The shaft from the pommel toward the blade: up and out to the right, a little forward. */
-    private static final Vector3f SHAFT = new Vector3f(0.55f, 0.75f, -0.37f);
-    /** The blade curves out toward this side. */
-    private static final Vector3f BLADE_SIDE = new Vector3f(1, 0, 0);
+    private static final Vector3f MAIN_HAND = new Vector3f(0.30f, -0.02f, -0.60f);
+    /** The shaft from the pommel toward the blade: held diagonally, about 50 degrees from vertical, up and out to the right and a little forward. */
+    private static final Vector3f SHAFT = new Vector3f(0.78f, 0.62f, -0.28f);
+    /** The blade curves out toward this side: to the right, tilted forward so that the blade stays on the screen. */
+    private static final Vector3f BLADE_SIDE = new Vector3f(0.8f, 0, -0.6f);
     /** How far below the main hand, along the shaft, the other hand grips. */
-    private static final float HAND_GAP = 0.30f;
+    private static final float HAND_GAP = 0.40f;
     /** The point of the body the swing turns about. */
     private static final Vector3f BODY_PIVOT = new Vector3f(0.0f, -0.6f, 0.1f);
     /** Where the shoulders are, off screen, which says which way each arm comes from. */
     private static final Vector3f MAIN_SHOULDER = new Vector3f(0.55f, -0.95f, -0.05f);
-    private static final Vector3f OTHER_SHOULDER = new Vector3f(-0.35f, -0.95f, 0.0f);
+    private static final Vector3f OTHER_SHOULDER = new Vector3f(-0.55f, -0.95f, 0.0f);
     /** How far an arm part's pivot is from the middle of the fist, along the arm: 8 sixteenths of a block. */
     private static final float PIVOT_TO_GRIP = 0.5f;
     /** Turns an arm about its own length, to choose which of its sides faces the camera. */

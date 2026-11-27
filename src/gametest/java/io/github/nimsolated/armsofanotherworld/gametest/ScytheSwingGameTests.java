@@ -3,13 +3,16 @@ package io.github.nimsolated.armsofanotherworld.gametest;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheAnimations;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheSwing;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheSwingSync;
 import io.github.nimsolated.armsofanotherworld.hud.Connections;
+import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload.Action;
 import io.github.nimsolated.armsofanotherworld.network.ScytheSwingPayload;
 import io.netty.buffer.Unpooled;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.gametest.framework.GameTest;
@@ -79,8 +82,9 @@ public final class ScytheSwingGameTests {
     @GameTest(template = TEMPLATE)
     public static void theChargeIsReadyInHalfASecondAndTheRaisedPoseIsReachedByThen(GameTestHelper helper) {
         helper.assertValueEqual(ServerConfig.reaperHoldTimings().chargeTicks(), 10L, "the default charge time, in ticks");
-        helper.assertTrue(ScytheSwing.lengthSeconds(ScytheAnimations.CHARGE) * 20 <= ServerConfig.reaperHoldTimings().chargeTicks(),
-                "the charge pose is complete before the charge is ready");
+        // The pose starts once a hold is longer than a tap, so it must fit in what is left of the charge time after that.
+        helper.assertTrue(ScytheSwing.lengthSeconds(ScytheAnimations.CHARGE) * 20 + ServerConfig.reaperHoldTimings().tapTicks()
+                <= ServerConfig.reaperHoldTimings().chargeTicks(), "the charge pose is complete before the charge is ready");
         helper.succeed();
     }
 
@@ -108,6 +112,62 @@ public final class ScytheSwingGameTests {
             for (GeoCube cube : scythe.getCubes()) {
                 helper.assertTrue(cube.quads().length == 6, "a cube is missing a face");
             }
+        }
+        helper.succeed();
+    }
+
+    private static final int CHARGE = ScytheAnimations.ALL.indexOf(ScytheAnimations.CHARGE);
+
+    @GameTest(template = TEMPLATE)
+    public static void aPressShowsNothingAndTheChargeStartsOnceAHoldIsLongerThanATap(GameTestHelper helper) {
+        ServerPlayer player = GameTestSupport.activeReaper(helper);
+        List<Integer> sent = new ArrayList<>();
+        ScytheSwingSync.observe((who, animation) -> sent.add(animation));
+        try {
+            ReaperInput.onAction(player, Action.PRESS, 100);
+            ReaperInput.tickHold(player, 100);
+            ReaperInput.tickHold(player, 105);
+            helper.assertTrue(sent.isEmpty(), "nothing is shown by a press or while the hold could still be a tap: " + sent);
+
+            ReaperInput.tickHold(player, 106);
+            ReaperInput.tickHold(player, 107);
+            helper.assertValueEqual(sent, List.of(CHARGE), "the charge pose starts once, as soon as it is longer than a tap");
+
+            ReaperInput.onAction(player, Action.RELEASE, 108);
+            helper.assertValueEqual(sent, List.of(CHARGE, ScytheSwingPayload.STOP), "a release that does nothing lowers it again");
+        } finally {
+            ScytheSwingSync.stopObserving();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void clickingDuringAComboNeverDisturbsItsAnimation(GameTestHelper helper) {
+        ServerPlayer player = GameTestSupport.activeReaper(helper);
+        List<Integer> sent = new ArrayList<>();
+        ScytheSwingSync.observe((who, animation) -> sent.add(animation));
+        long interval = ServerConfig.reaperComboTimings().intervalTicks();
+        try {
+            ReaperInput.onAction(player, Action.PRESS, 0);
+            ReaperInput.tickHold(player, 0);
+            ReaperInput.onAction(player, Action.RELEASE, 1);
+            helper.assertValueEqual(sent, List.of(ScytheAnimations.ALL.indexOf(ScytheAnimations.COMBO_1)), "the first hit plays its own animation");
+
+            // Clicks while the hit is still going: too early to count, so they show nothing at all.
+            for (long click = 2; click < interval; click += 2) {
+                ReaperInput.onAction(player, Action.PRESS, click);
+                ReaperInput.tickHold(player, click);
+                ReaperInput.onAction(player, Action.RELEASE, click + 1);
+            }
+            helper.assertValueEqual(sent, List.of(ScytheAnimations.ALL.indexOf(ScytheAnimations.COMBO_1)), "spamming the button leaves the running animation alone");
+
+            ReaperInput.onAction(player, Action.PRESS, interval + 2);
+            ReaperInput.onAction(player, Action.RELEASE, interval + 3);
+            helper.assertValueEqual(sent, List.of(ScytheAnimations.ALL.indexOf(ScytheAnimations.COMBO_1), ScytheAnimations.ALL.indexOf(ScytheAnimations.COMBO_2)),
+                    "the next hit plays its own");
+            helper.assertTrue(!sent.contains(CHARGE), "and the charge pose never showed");
+        } finally {
+            ScytheSwingSync.stopObserving();
         }
         helper.succeed();
     }

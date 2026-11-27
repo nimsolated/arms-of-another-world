@@ -317,8 +317,10 @@ Each kind of swing is its own motion (D), the same in first and third person and
 - **Hit 1, horizontal sweep:** a wind-up to the right and a fast sweep across to the left, the torso turning with it.
 - **Hit 2, reverse sweep:** the mirror image, from the left across to the right.
 - **Hit 3, overhead slam:** raised high, then brought down hard in front.
-- **Charge:** pressing the attack button draws the scythe back to the right and up, fully there in 0.5 s, the charge time, and it
-  holds that pose until the hold ends. It is cleared if the hold is cancelled or released without a swing.
+- **Charge:** once the attack button has been held longer than a tap (0.25 s) the scythe is drawn back to the right and up, which
+  takes a quarter second, so it is fully raised at 0.5 s, the charge time. It holds that pose until the hold ends and is lowered if
+  the hold is cancelled or released without a swing. A tap, and clicks during another swing, show no charge pose and never
+  interrupt or restart the swing that is playing.
 - **Reap:** a wide wind-up and a sweep out to both sides.
 The motions are a first version: the numbers (sweep and lift angles, timing) are one small table, to be tuned by eye.
 
@@ -794,5 +796,5 @@ The following numbers are asserted in unit tests and must change together with t
 (`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
-`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `SweepBandTest`, `ParticleFilesTest`, `SoundFilesTest`, `ScytheAnimationsTest`, `ScytheSwingTest`, `ScytheArmsTest`, `ScytheModelFilesTest` `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
+`DeepWoundsStacksTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `SweepBandTest`, `ParticleFilesTest`, `SoundFilesTest`, `ScytheAnimationsTest`, `ScytheSwingTest`, `ScytheArmsTest`, `ScytheSwingStoreTest`, `ScytheModelFilesTest` `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
 `ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests`, `HudPartTwoGameTests`, `DamageNumberGameTests`, `ReaperEffectsGameTests` and `ScytheSwingGameTests` check the in-game behavior of sections 1, 4, 5 and 10.

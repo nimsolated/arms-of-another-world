@@ -34,8 +34,9 @@ public final class ScytheSwing {
             ScytheAnimations.COMBO_1, List.of(START, key(0.10, -50, 6, -8, 0), key(0.24, 70, -4, 8, 0.12), key(0.50, 0, 0, 0, 0)),
             ScytheAnimations.COMBO_2, List.of(START, key(0.10, 50, 6, 8, 0), key(0.24, -70, -4, -8, 0.12), key(0.50, 0, 0, 0, 0)),
             ScytheAnimations.COMBO_3, List.of(START, key(0.18, 0, -55, 0, -0.04), key(0.30, 0, 30, 0, 0.20), key(0.60, 0, 0, 0, 0)),
-            // The charge draws back to the right and up, fully there by the time the charge is ready, and then holds.
-            ScytheAnimations.CHARGE, List.of(START, key(0.50, -35, -30, -12, -0.04)),
+            // The charge draws back to the right and up and then holds. It starts once a hold is longer than a tap (0.25 s), so a
+            // quarter second later, when the charge is ready (0.5 s), it is fully there.
+            ScytheAnimations.CHARGE, List.of(START, key(0.25, -35, -30, -12, -0.04)),
             ScytheAnimations.REAP, List.of(START, key(0.15, -70, -8, -15, 0), key(0.50, 110, 0, 15, 0.10), key(0.85, 0, 0, 0, 0)));
 
     private ScytheSwing() {

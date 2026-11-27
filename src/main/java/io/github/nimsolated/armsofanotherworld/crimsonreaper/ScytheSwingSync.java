@@ -15,7 +15,26 @@ public final class ScytheSwingSync {
     /** Farther than this a swing is not worth drawing, and the player is not drawn in detail anyway. */
     private static final double RANGE_BLOCKS = 96;
 
+    /** Hears every swing that is announced, before it is sent. For tests, which have no client to receive it. */
+    @FunctionalInterface
+    public interface Observer {
+        void announced(ServerPlayer player, int animation);
+    }
+
+    private static volatile Observer observer = (player, animation) -> {
+    };
+
     private ScytheSwingSync() {
+    }
+
+    /** For tests only: listens to what is announced. Always put it back with {@link #stopObserving()}. */
+    public static void observe(Observer replacement) {
+        observer = replacement;
+    }
+
+    public static void stopObserving() {
+        observer = (player, animation) -> {
+        };
     }
 
     /** Starts an animation. A name that is not one of the scythe's is ignored, and so is a player who holds no class weapon. */
@@ -32,6 +51,7 @@ public final class ScytheSwingSync {
     }
 
     private static void send(ServerPlayer player, int animation) {
+        observer.announced(player, animation);
         ScytheSwingPayload payload = new ScytheSwingPayload(player.getId(), animation);
         for (ServerPlayer viewer : player.serverLevel().players()) {
             if (viewer.distanceToSqr(player) <= RANGE_BLOCKS * RANGE_BLOCKS && Connections.canReceive(viewer, ScytheSwingPayload.TYPE)) {

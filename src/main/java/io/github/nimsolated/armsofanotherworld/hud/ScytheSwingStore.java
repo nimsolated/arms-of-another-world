@@ -1,5 +1,6 @@
 package io.github.nimsolated.armsofanotherworld.hud;
 
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheAnimations;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheSwing;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -26,8 +27,12 @@ public final class ScytheSwingStore {
         SWINGS.put(entityId, new Swing(animation, gameTime));
     }
 
+    /** Ends a swing that holds its last pose, which is the charge. A swing that plays through is left to finish. */
     public static void stop(int entityId) {
-        SWINGS.remove(entityId);
+        Swing swing = SWINGS.get(entityId);
+        if (swing != null && ScytheAnimations.holdsLastPose(swing.animation())) {
+            SWINGS.remove(entityId);
+        }
     }
 
     /** The swing numbers of this player at this time (game ticks, with the part of the tick), the ready stance when there is no swing. */

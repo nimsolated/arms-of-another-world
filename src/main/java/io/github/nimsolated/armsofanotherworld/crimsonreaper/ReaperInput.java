@@ -7,6 +7,7 @@ import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.combat.AttackHold;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload.Action;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Turns the attack button's press and release into a combo hit or a charged attack. The client only reports the edges, and
@@ -28,10 +29,7 @@ public final class ReaperInput {
         }
         AttackHold hold = player.getData(ReaperAttachments.ATTACK_HOLD);
         switch (action) {
-            case PRESS -> {
-                hold.press(now);
-                ScytheSwingSync.play(player, ScytheAnimations.CHARGE);
-            }
+            case PRESS -> hold.press(now);
             case CANCEL -> {
                 hold.cancel();
                 ScytheSwingSync.stop(player);
@@ -43,6 +41,24 @@ public final class ReaperInput {
                     case NONE -> ScytheSwingSync.stop(player);
                 }
             }
+        }
+    }
+
+    /**
+     * Shows the charge pose once a hold has lasted longer than a tap. A press shows nothing by itself, because a tap is over
+     * before that and clicking during a swing must not disturb the swing's animation.
+     */
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            tickHold(player, player.level().getGameTime());
+        }
+    }
+
+    /** The check of {@link #onPlayerTick}, at a time of the caller's choosing. */
+    public static void tickHold(ServerPlayer player, long now) {
+        AttackHold hold = player.getExistingDataOrNull(ReaperAttachments.ATTACK_HOLD);
+        if (hold != null && isActiveReaper(player) && hold.startedCharging(now, ServerConfig.reaperHoldTimings())) {
+            ScytheSwingSync.play(player, ScytheAnimations.CHARGE);
         }
     }
 
