@@ -625,9 +625,26 @@ hits within the cast range. A cast with no block in range, or on cooldown, plant
 the action bar says "No target" or shows the seconds left. The Otherworldly Power is read when the flower is planted, so
 a Crimson Pact that is running then counts, and it is stored with the flower. The burst is Otherworldly Damage caused
 by the owner when the owner is in the world (so mastery XP, kill credit and resistance apply), and with no cause when
-they are not. Until the real look exists, the flower is drawn as a small crimson roots block, a ring of crimson spores
-shows the burst radius every second of the fuse, and the sound is a placeholder. Cast range, fuse, radius, damage share
-and cooldown are in the server config (section 12).
+they are not. Cast range, fuse, radius, damage share and cooldown are in the server config (section 12).
+
+**Look and sound (everyone nearby sees and hears it)**
+- **The model** is built from cubes (`Assets/Models/build_flower.py`): a root-stem with four leaves, six petals on hinges around a dark
+  core, and a teal (`#3EB489`) glowing pistil. It is drawn 1.4 times its size, with the pistil glowing on top, slowly while it waits
+  and fast in the last second.
+- **Four animations** (GeckoLib): `sprout` (0.5 s, it grows with the petals closed), `idle` (a loop: a slow sway and the petals breathing),
+  `arming` (the last 20 ticks: the petals open wide, the stem shakes and the core pulses), and `burst` (0.3 s: the petals fly out, the
+  core swells and the flower collapses). Which one plays is worked out from numbers the server shares with the entity (when it was
+  planted, when it bursts, whether it has burst) and the world time, so a player who walks up late sees the same (`FlowerPhase`).
+  An arming flower is arming even if it is also still growing (a fuse under 1.5 s).
+- **The ring.** Embers rise off a ring on the ground at the burst's radius, a few every 6 ticks while it waits and many every 2
+  ticks in the last second. The radius is the configured one, shared with the clients.
+- **The burst.** A deep wet boom, 36 petals thrown out that tumble and fall, a splash of blood drops, and teal Otherworldly
+  sparks on each target hit (at most 20 targets get sparks). The damage is dealt once at the burst, and the flower stays 8 ticks in
+  its `burst` animation before it is removed. A flower saved while bursting loads back as burst and does not burst again.
+- **Cast.** The scythe is raised to the right and driven down toward the ground (`ScytheAnimations.FLOWER`, 0.75 s, not held), and the
+  planting has a wet thud and a sprout squelch. A pulse that swells and quickens plays when the last second starts.
+- **Sounds** (generated, with subtitles, quieter than the reap): `crimson_flower_plant` 0.55 s, `crimson_flower_arm` 1.0 s and
+  `crimson_flower_burst` 0.9 s.
 
 **Edge cases (P):** the flower is invulnerable, and walls and terrain do not block the burst. It bursts even if the
 user logs out, dies or changes dimension. Allies are the user's scoreboard team and their tamed pets. It does not
@@ -638,6 +655,11 @@ destroy blocks. Only one can be planted per cooldown.
 - Targets within 6 blocks take the table damage, and the user and team members take none.
 - Planting inside Crimson Pact stores the higher damage even if the buff ends before the burst.
 - No block is changed.
+- The planted flower shares its burst tick (60 ticks later), its radius and that it has not burst, a burst flower is removed after 8
+  ticks and hurts only once (a second burst of the same flower does nothing), and a flower saved while waiting or bursting loads back the
+  same (`CrimsonFlowerVisualGameTests`, `FlowerPhaseTest`).
+- The model has the four animations and the animations only move bones the model has (`FlowerModelFilesTest`).
+- The `runClientShots` pictures show the sprout, the waiting flower, the ring from above, the arming flower and the burst.
 
 ## 9. Verdict of the Blood God
 

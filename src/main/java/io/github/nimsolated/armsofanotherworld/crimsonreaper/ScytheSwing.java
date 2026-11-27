@@ -41,7 +41,9 @@ public final class ScytheSwing {
             // Blood Siphon draws the scythe back a little and thrusts it out toward the target, and keeps it there while the link runs.
             ScytheAnimations.SIPHON, List.of(START, key(0.10, 18, -6, 6, -0.06), key(0.28, 0, 8, 0, 0.30)),
             // Crimson Pact pulls the scythe in to the chest, holds it there for a heartbeat and lets it go.
-            ScytheAnimations.PACT, List.of(START, key(0.15, 45, 14, 10, -0.10), key(0.40, 45, 14, 10, -0.10), key(0.65, 0, 0, 0, 0)));
+            ScytheAnimations.PACT, List.of(START, key(0.15, 45, 14, 10, -0.10), key(0.40, 45, 14, 10, -0.10), key(0.65, 0, 0, 0, 0)),
+            // Crimson Flower raises the scythe to the right and drives it down toward the ground ahead.
+            ScytheAnimations.FLOWER, List.of(START, key(0.20, -45, -20, 0, 0), key(0.36, -20, 28, 0, 0.15), key(0.75, 0, 0, 0, 0)));
 
     private ScytheSwing() {
     }

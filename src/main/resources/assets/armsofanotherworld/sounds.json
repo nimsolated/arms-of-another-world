@@ -60,5 +60,23 @@
     "sounds": [
       "armsofanotherworld:crimson_pact_end"
     ]
+  },
+  "crimson_flower_plant": {
+    "subtitle": "subtitles.armsofanotherworld.crimson_flower_plant",
+    "sounds": [
+      "armsofanotherworld:crimson_flower_plant"
+    ]
+  },
+  "crimson_flower_arm": {
+    "subtitle": "subtitles.armsofanotherworld.crimson_flower_arm",
+    "sounds": [
+      "armsofanotherworld:crimson_flower_arm"
+    ]
+  },
+  "crimson_flower_burst": {
+    "subtitle": "subtitles.armsofanotherworld.crimson_flower_burst",
+    "sounds": [
+      "armsofanotherworld:crimson_flower_burst"
+    ]
   }
 }

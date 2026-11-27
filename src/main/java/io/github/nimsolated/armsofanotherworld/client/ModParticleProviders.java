@@ -21,6 +21,8 @@ public final class ModParticleProviders {
         event.registerSpriteSet(ModParticles.SIPHON_HEAL.get(), sprites -> new FramePlayParticle.Provider(sprites, 4, 8, 0.6f, true));
         event.registerSpriteSet(ModParticles.PACT_DROPLET.get(), PactDropletParticle.Provider::new);
         event.registerSpriteSet(ModParticles.PACT_BURST.get(), sprites -> new FramePlayParticle.Provider(sprites, 4, 8, 0.6f, true));
+        event.registerSpriteSet(ModParticles.FLOWER_EMBER.get(), sprites -> new FramePlayParticle.Provider(sprites, 3, 16, 0.12f, true));
+        event.registerSpriteSet(ModParticles.FLOWER_PETAL.get(), FlowerPetalParticle.Provider::new);
         event.registerSpriteSet(ModParticles.OTHERWORLD_SPARK.get(), sprites -> new FramePlayParticle.Provider(sprites, 4, 10, 0.16f, true));
     }
 }
