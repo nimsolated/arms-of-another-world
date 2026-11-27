@@ -45,7 +45,9 @@ public final class CrimsonPactCast {
         AttributeInstance power = reaper.getAttribute(ModAttributes.OTHERWORLDLY_POWER);
         power.removeModifier(MODIFIER_ID);
         power.addTransientModifier(new AttributeModifier(MODIFIER_ID, gained, AttributeModifier.Operation.ADD_VALUE));
-        reaper.setData(ReaperAttachments.PACT_BUFF, PactBuff.startedAt(now, ServerConfig.crimsonPactDurationTicks()));
+        PactBuff buff = PactBuff.startedAt(now, ServerConfig.crimsonPactDurationTicks());
+        reaper.setData(ReaperAttachments.PACT_BUFF, buff);
+        CrimsonPactSync.started(reaper, buff.expiresAt());
 
         reaper.setData(ReaperAttachments.ABILITY_COOLDOWNS,
                 cooldowns.pruned(now).started(ReaperAbilities.CRIMSON_PACT, now, ServerConfig.crimsonPactCooldownTicks()));
@@ -62,8 +64,14 @@ public final class CrimsonPactCast {
     public static void tick(ServerPlayer reaper, long now) {
         PactBuff buff = reaper.getExistingDataOrNull(ReaperAttachments.PACT_BUFF);
         if (buff != null && (buff.expired(now) || !reaper.isAlive())) {
-            reaper.getAttribute(ModAttributes.OTHERWORLDLY_POWER).removeModifier(MODIFIER_ID);
-            reaper.removeData(ReaperAttachments.PACT_BUFF);
+            endBuff(reaper);
         }
+    }
+
+    /** Takes the power away and tells the players near the Reaper that it is over. */
+    public static void endBuff(ServerPlayer reaper) {
+        reaper.getAttribute(ModAttributes.OTHERWORLDLY_POWER).removeModifier(MODIFIER_ID);
+        reaper.removeData(ReaperAttachments.PACT_BUFF);
+        CrimsonPactSync.ended(reaper);
     }
 }

@@ -77,7 +77,8 @@ and blocks.
   see: a row of blood drops over its head (one lit per stack) and blood dripping from it, with wet sounds. Blood Siphon is a stream
   of blood motes that flies from the target to the Reaper while the link runs, with teal sparks on the target and a crimson heal
   pulse on the Reaper at each drain, a suction when it opens and a snap when it ends, and the scythe thrust out toward the target.
-  The other abilities follow, one at a time.
+  Crimson Pact is a heartbeat and a burst of blood at the cast, then a ring of blood drops circling the Reaper with teal motes rising
+  and the scythe's glow turning teal while the power lasts, and an exhale when it fades. The other abilities follow, one at a time.
 - **Crimson Reaper look:** a great scythe with a crimson stem shaft wrapped in weeping vines, a dark red blade with
   glowing blood veins, and a glowing teal bulb as the pommel. The sound is wet and visceral, with a heartbeat that speeds up as
   the passive builds. The model ships with its own swing animation for each hit of the combo, a charge pose and a reap

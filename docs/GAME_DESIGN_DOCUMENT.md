@@ -565,11 +565,29 @@ config (section 12).
 **Edge cases:** healing during the buff does not remove it. Casting at very low health still works and costs a tiny
 amount. Dying removes the effect. The buff is not extended by a recast, since the cooldown is longer than it.
 
+**Look and sound (everyone nearby sees and hears it)**
+- **The cast.** The scythe is swung across the body and pulled in a little, held for a heartbeat and let go (`ScytheAnimations.PACT`,
+  0.65 s, not held), with a double heartbeat and a wet squelch, and a burst of blood drops off the Reaper.
+- **The aura (9 s).** A ring of blood drops (radius 1.15 blocks) circles the Reaper and rises a little, and teal Otherworldly
+  motes rise from a ring around their waist. In its last second the drops thin out. The Reaper's own first person view sees
+  their drops faintly, because from inside the ring they would cover the screen.
+- **The scythe glow turns teal** (`#3EB489`, solid over the model) in first and third person for as long as the Pact lasts, on
+  the Reaper's scythe for everyone who sees it, and goes back to crimson when it ends.
+- **The end.** A soft exhale when the power runs out. A Reaper who dies loses their aura at once (the client stops drawing it).
+- Shown to players within 64 blocks and to a player who comes into view of a Reaper with a Pact already running. The message carries the
+  tick the Pact ends at (plus 5 ticks), so a client stops drawing it by itself if the end message is lost.
+- **Sounds** (generated, with subtitles): `crimson_pact_cast` 0.65 s and `crimson_pact_end` 0.5 s, both quieter than the reap.
+
 **Acceptance criteria**
 - At 20 HP, casting leaves 15 HP and sets OP to base plus 15 for 9 s.
 - The loss ignores armor, Resistance effects, absorption hearts, shields and totems.
 - Stacks and flowers made within the 9 s keep the higher value after the buff ends.
 - It never reduces health to zero.
+- A cast announces the Pact to the players near the Reaper with the tick it ends at, its end is announced once when it runs out, and a
+  cast inside the cooldown announces nothing (`CrimsonPactVisualGameTests`, `PactAuraVisualStoreTest`).
+- A Pact whose end message was never received stops being drawn after its end tick.
+- The `runClientShots` pictures show the aura and the teal scythe glow in first person (right and left handed), third person and
+  from above.
 
 ## 8. Crimson Flower
 

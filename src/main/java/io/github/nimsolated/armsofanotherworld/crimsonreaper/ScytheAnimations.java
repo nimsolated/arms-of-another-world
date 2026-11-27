@@ -18,9 +18,11 @@ public final class ScytheAnimations {
     public static final String REAP = "reap";
     /** The scythe thrust out toward the target of a Blood Siphon, which stays out until the link ends. */
     public static final String SIPHON = "siphon";
+    /** The scythe pulled in to the chest as the health is paid for a Crimson Pact. */
+    public static final String PACT = "pact";
 
     public static final List<String> COMBO = List.of(COMBO_1, COMBO_2, COMBO_3);
-    public static final List<String> ALL = List.of(COMBO_1, COMBO_2, COMBO_3, CHARGE, REAP, SIPHON);
+    public static final List<String> ALL = List.of(COMBO_1, COMBO_2, COMBO_3, CHARGE, REAP, SIPHON, PACT);
 
     private ScytheAnimations() {
     }

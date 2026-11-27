@@ -48,5 +48,17 @@
     "sounds": [
       "armsofanotherworld:blood_siphon_end"
     ]
+  },
+  "crimson_pact_cast": {
+    "subtitle": "subtitles.armsofanotherworld.crimson_pact_cast",
+    "sounds": [
+      "armsofanotherworld:crimson_pact_cast"
+    ]
+  },
+  "crimson_pact_end": {
+    "subtitle": "subtitles.armsofanotherworld.crimson_pact_end",
+    "sounds": [
+      "armsofanotherworld:crimson_pact_end"
+    ]
   }
 }
