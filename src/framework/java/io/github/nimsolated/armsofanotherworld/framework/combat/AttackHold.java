@@ -59,6 +59,11 @@ public final class AttackHold {
         return true;
     }
 
+    /** Forgets the last charged attack, so the next charge is not held back by its cooldown. */
+    public void clearChargedCooldown() {
+        hasCharged = false;
+    }
+
     public Result release(long now, Timings timings) {
         if (!holding) {
             return Result.NONE;

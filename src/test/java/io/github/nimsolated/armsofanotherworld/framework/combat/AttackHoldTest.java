@@ -70,6 +70,21 @@ class AttackHoldTest {
     }
 
     @Test
+    void clearingTheChargedCooldownLetsTheNextChargeThroughAtOnce() {
+        assertEquals(Result.CHARGED, pressAndRelease(0, 20));
+        assertEquals(Result.NONE, pressAndRelease(25, 45), "inside the cooldown of 30 ticks");
+        hold.clearChargedCooldown();
+        assertEquals(Result.CHARGED, pressAndRelease(60, 80), "the cooldown was cleared");
+        assertEquals(Result.NONE, pressAndRelease(85, 105), "and the new charge starts its own");
+    }
+
+    @Test
+    void clearingTheChargedCooldownOfAHoldThatNeverChargedChangesNothing() {
+        hold.clearChargedCooldown();
+        assertEquals(Result.CHARGED, pressAndRelease(0, 20));
+    }
+
+    @Test
     void aBlockedChargeDoesNotRestartTheCooldown() {
         assertEquals(Result.CHARGED, pressAndRelease(0, 20));
         assertEquals(Result.NONE, pressAndRelease(0, 45));

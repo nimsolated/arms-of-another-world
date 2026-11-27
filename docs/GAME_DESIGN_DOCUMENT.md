@@ -725,6 +725,10 @@ normally.
   (permission level 2). The class is a resource location such as `armsofanotherworld:crimson_reaper`, and an unknown
   class is rejected. `add` and `set` use the exact amount, without the XP multiplier. It is how mastery is given, reset
   and checked until play awards it.
+- **Cooldown command (D):** `/armsofanotherworld cooldowns refresh [players]`, for operators (permission level 2). It clears every
+  ability cooldown (Crimson Pact, Crimson Flower, Verdict of the Blood God and the others) and the charged attack's cooldown of the players
+  given, or of the player who runs it when none is given (`CooldownCommand`, `CooldownCommandGameTests`). A Blood Siphon link or a
+  Crimson Pact that is running is not ended, and a flower or a scythe already in the world still lands.
 - **Awards from play (D):** experience goes to the class the player has **active** (section 3), so never while
   attuning, locked or holding no class weapon. It is paid through the award function, so the server's XP multiplier
   applies and a level-up shows its message. Damage and kills count only when the player is the cause (their own hits and
