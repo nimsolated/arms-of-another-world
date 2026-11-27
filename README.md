@@ -49,3 +49,6 @@ Starts the client in its own game folder (`runs/shots`), opens a flat test world
 holding the scythe, saves a picture of each swing and view to `runs/shots/screenshots/` and closes the game. The shots are
 listed in `ScreenshotDirector`. It opens a game window for about a minute, and nothing in it happens unless the game is
 started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
+
+CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
+are kept as the `screenshots` artifact of the run.

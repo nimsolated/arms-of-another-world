@@ -20,3 +20,28 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       # The game-test server is the boot check: it loads the mod and the framework and runs the in-game tests.
       - run: ./gradlew build runGameTestServer
+
+  # The build job only boots a server, so a crash that happens while the client loads would get through it. This job runs the
+  # real client on a virtual display with software OpenGL; it joins a test world, renders the scythe in every view and exits
+  # (see ScreenshotDirector). A crash or a timeout fails the job, and the pictures are kept as an artifact.
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libopenal1
+      - run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientShots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            runs/shots/screenshots
+            runs/shots/crash-reports
+            runs/shots/logs
+          retention-days: 14
