@@ -134,7 +134,7 @@ public final class DamageNumberGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void aPactThatCostsTheReaperHealthShowsNoNumberBecauseItHasNoCause(GameTestHelper helper) {
-        ServerPlayer reaper = GameTestSupport.activeHurtableReaper(helper);
+        ServerPlayer reaper = GameTestSupport.withMastery(GameTestSupport.activeHurtableReaper(helper), 2);
 
         List<Sent> sent = capture(list -> ReaperAbilities.cast(reaper, 2, 0));
 

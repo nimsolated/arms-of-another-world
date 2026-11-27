@@ -20,16 +20,11 @@ public final class VerdictCast {
     }
 
     /**
-     * A cast that fails, because the ultimate is still locked, is cooling down or has no target in range, costs no
-     * cooldown.
+     * A cast that fails, because the ultimate is cooling down or has no target in range, costs no cooldown. Whether it is still
+     * locked is checked before this, for every ability, by {@link ReaperAbilities#cast}.
      */
     public static void cast(ServerPlayer reaper, long now) {
-        int unlockLevel = ServerConfig.verdictUnlockLevel();
         Component name = Component.translatable("ability.armsofanotherworld.verdict_of_the_blood_god");
-        if (MasteryService.levelOf(reaper, ModClasses.CRIMSON_REAPER) < unlockLevel) {
-            reaper.displayClientMessage(Component.translatable("message.armsofanotherworld.ability_locked", name, unlockLevel), true);
-            return;
-        }
 
         CooldownTracker<ResourceLocation> cooldowns = reaper.getData(ReaperAttachments.ABILITY_COOLDOWNS);
         long remaining = cooldowns.remainingTicks(ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD, now);

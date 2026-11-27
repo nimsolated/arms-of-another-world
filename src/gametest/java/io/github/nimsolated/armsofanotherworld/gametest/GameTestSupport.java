@@ -4,6 +4,9 @@ import com.mojang.authlib.GameProfile;
 import io.github.nimsolated.armsofanotherworld.classes.ClassSwitching;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
+import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Timings;
 import java.lang.reflect.Field;
 import java.util.UUID;
@@ -12,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 final class GameTestSupport {
@@ -29,6 +33,17 @@ final class GameTestSupport {
      */
     static ServerPlayer fakePlayer(GameTestHelper helper) {
         return FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(), TEST_PLAYER_NAME));
+    }
+
+    /** Gives the player this mastery level of the Crimson Reaper, so that the abilities that unlock at it can be cast. Returns the player. */
+    static ServerPlayer withMastery(ServerPlayer player, int level) {
+        if (player instanceof FakePlayer) {
+            MasteryService.setXp(player, ModClasses.CRIMSON_REAPER, ServerConfig.masteryCurve().totalXpForLevel(level));
+        } else {
+            // A mock player cannot take the sync of its mastery, so the level is only pretended for the unlock check.
+            ReaperAbilities.pretendMasteryLevelForTests(player, level);
+        }
+        return player;
     }
 
     /** A fake player holding the scythe whose class is already active, made so with made-up times. */

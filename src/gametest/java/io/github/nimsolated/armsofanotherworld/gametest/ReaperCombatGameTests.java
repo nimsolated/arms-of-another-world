@@ -292,15 +292,15 @@ public final class ReaperCombatGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void otherworldlyPowerAddsTheAttributeTheClassBaseAndTheMasteryBonus(GameTestHelper helper) {
+    public static void otherworldlyPowerAddsTheAttributeAndTheClassBaseButMasteryLevelsGiveNone(GameTestHelper helper) {
         ServerPlayer player = GameTestSupport.fakePlayer(helper);
         helper.assertTrue(Math.abs(PowerSources.of(player, REAPER) - 10.0) < TOLERANCE, "level 0 gives the base power of 10");
 
         MasteryService.setXp(player, REAPER, 2853);
-        helper.assertTrue(Math.abs(PowerSources.of(player, REAPER) - 12.0) < TOLERANCE, "level 4 adds 4 times 0.5");
+        helper.assertTrue(Math.abs(PowerSources.of(player, REAPER) - 10.0) < TOLERANCE, "level 4 adds nothing, mastery levels give no power");
 
         player.getAttribute(ModAttributes.OTHERWORLDLY_POWER).setBaseValue(5);
-        helper.assertTrue(Math.abs(PowerSources.of(player, REAPER) - 17.0) < TOLERANCE, "gear and effects add on top");
+        helper.assertTrue(Math.abs(PowerSources.of(player, REAPER) - 15.0) < TOLERANCE, "gear and effects add on top");
 
         ResourceLocation other = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "no_such_class");
         helper.assertTrue(Math.abs(PowerSources.of(player, other) - 5.0) < TOLERANCE, "another class adds nothing of its own");

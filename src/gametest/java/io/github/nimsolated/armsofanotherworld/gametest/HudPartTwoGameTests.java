@@ -40,7 +40,7 @@ public final class HudPartTwoGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void aRunningPactIsInTheStateWithItsEndItsLengthAndItsPowerAndGoneAfterwards(GameTestHelper helper) {
-        ServerPlayer reaper = attackerFacingSouth(helper);
+        ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 2);
         helper.assertValueEqual(HudStateBuilder.of(reaper, 0).pactEndsAt(), 0L, "no pact before the cast");
 
         ReaperAbilities.cast(reaper, 2, 0);
