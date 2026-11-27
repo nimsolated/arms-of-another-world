@@ -82,37 +82,38 @@ class ScytheModelFilesTest {
     }
 
     /**
-     * GeckoLib builds each cube from -(origin.x + size.x), so the blade, which is meant to point out to the player's right in the
-     * game (toward +x of the item), must be on the negative x side of the file. The blade also lies flat and bends forward, away
-     * from the player, which is toward negative z, so its tip points outward and not down. This keeps both from being undone.
+     * The blade leaves the top of the shaft going forward, away from the player (toward negative z of the file, which GeckoLib does
+     * not flip), and only curves a little down the shaft, so its tip points outward and not down. It is thin from side to side.
+     * (GeckoLib does flip x, which is why the file stores the vines mirrored; the blade is the same on both sides of it.)
      */
     @Test
-    void theBladeReachesTowardNegativeXAndBendsTowardNegativeZ() throws IOException {
+    void theBladeReachesForwardAndOnlyCurvesALittleDown() throws IOException {
         String geometry = read("geo/item/crimson_reaper_scythe.geo.json");
         String number = "\\s*([-0-9.]+)\\s*";
         Matcher origins = Pattern.compile("\"origin\"\\s*:\\s*\\[" + number + "," + number + "," + number + "\\]").matcher(geometry);
         Matcher sizes = Pattern.compile("\"size\"\\s*:\\s*\\[" + number + "," + number + "," + number + "\\]").matcher(geometry);
 
-        double lowestX = Double.MAX_VALUE;
-        double highestX = -Double.MAX_VALUE;
-        double lowestZ = Double.MAX_VALUE;
-        double highestZ = -Double.MAX_VALUE;
+        double farthestForward = 0;
+        double highestAny = -Double.MAX_VALUE;
         double lowestBladeY = Double.MAX_VALUE;
+        double widestAcross = 0;
+        double mostBackward = -Double.MAX_VALUE;
         while (origins.find() && sizes.find()) {
             double x = Double.parseDouble(origins.group(1));
+            double y = Double.parseDouble(origins.group(2));
             double z = Double.parseDouble(origins.group(3));
-            lowestX = Math.min(lowestX, x);
-            highestX = Math.max(highestX, x + Double.parseDouble(sizes.group(1)));
-            lowestZ = Math.min(lowestZ, z);
-            highestZ = Math.max(highestZ, z + Double.parseDouble(sizes.group(3)));
-            if (z < -12) {
-                lowestBladeY = Math.min(lowestBladeY, Double.parseDouble(origins.group(2)));
+            highestAny = Math.max(highestAny, y + Double.parseDouble(sizes.group(2)));
+            mostBackward = Math.max(mostBackward, z + Double.parseDouble(sizes.group(3)));
+            farthestForward = Math.min(farthestForward, z);
+            if (z < -6) {
+                lowestBladeY = Math.min(lowestBladeY, y);
+                widestAcross = Math.max(widestAcross, Math.max(Math.abs(x), Math.abs(x + Double.parseDouble(sizes.group(1)))));
             }
         }
-        assertTrue(lowestX < -15, "the blade should reach far to the negative x side, but the leftmost cube starts at " + lowestX);
-        assertTrue(highestX < 6, "and nothing but the vines should be on the positive x side, but a cube reaches " + highestX);
-        assertTrue(lowestZ < -20, "the blade should bend far toward negative z, away from the player, but the farthest cube starts at " + lowestZ);
-        assertTrue(highestZ < 4, "and nothing but the shaft should be on the player's side, but a cube reaches " + highestZ);
-        assertTrue(lowestBladeY > 10, "the tip of the blade stays up at the top of the shaft instead of drooping down it: " + lowestBladeY);
+        double drop = highestAny - lowestBladeY;
+        assertTrue(farthestForward < -22, "the blade should reach far forward (negative z), but the farthest cube starts at " + farthestForward);
+        assertTrue(mostBackward < 4, "and nothing but the shaft should be on the player's side, but a cube reaches " + mostBackward);
+        assertTrue(drop < 0.6 * -farthestForward, "the blade reaches " + -farthestForward + " forward but droops " + drop + " down the shaft, so its tip would point down");
+        assertTrue(widestAcross <= 3, "the blade is thin from side to side, but a cube of it is " + widestAcross + " from the middle");
     }
 }

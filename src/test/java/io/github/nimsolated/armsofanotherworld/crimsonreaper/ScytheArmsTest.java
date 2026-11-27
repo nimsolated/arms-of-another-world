@@ -123,5 +123,11 @@ class ScytheArmsTest {
         for (int axis = 0; axis < 3; axis++) {
             assertEquals(ScytheArms.RIGHT_HAND_DISPLAY_ROTATION[axis], Double.parseDouble(right.group(axis + 1)), 1e-9, "axis " + axis);
         }
+        // The game turns a left-hand item's y and z the other way itself, so the left-hand numbers are the same.
+        Matcher left = Pattern.compile("\"thirdperson_lefthand\"\\s*:\\s*\\{[^}]*\"rotation\"\\s*:\\s*\\[\\s*([-0-9.]+)\\s*,\\s*([-0-9.]+)\\s*,\\s*([-0-9.]+)\\s*\\]").matcher(model);
+        assertTrue(left.find(), "the item model has no thirdperson_lefthand rotation");
+        for (int axis = 0; axis < 3; axis++) {
+            assertEquals(ScytheArms.RIGHT_HAND_DISPLAY_ROTATION[axis], Double.parseDouble(left.group(axis + 1)), 1e-9, "left axis " + axis);
+        }
     }
 }

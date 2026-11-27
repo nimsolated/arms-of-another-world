@@ -306,8 +306,9 @@ change. The combo's reverse sweep (hit 2) and overhead slam (hit 3) use the same
 
 **Model and swings as built:** the scythe is a cube model (GeckoLib draws it, about a hundred cubes and a 16-color palette texture):
 a crimson stem shaft in rings, weeping vines spiraling up it and hanging from a dark collar, a crescent blade with a dark spine,
-bright blood veins and a lighter cutting edge, and a shroomlight pommel. The blade lies flat at the top of the shaft: it reaches
-out to the player's right and bends forward, so its tip points away from the player and not down. It is built by a script and
+bright blood veins and a lighter cutting edge, and a shroomlight pommel. The blade leaves the top of the shaft going straight
+forward, away from the player, and curves only gently down the shaft, so its tip points outward and not down (seen from above,
+the scythe is a bar across the front of the player with the blade running forward from its right end). It is built by a script and
 can be refined in Blockbench.
 
 It is a **two-handed** weapon, in first and third person (D). Held, it lies diagonally across the body: the right hand higher near

@@ -78,10 +78,11 @@ public final class ScytheArms {
 
     /**
      * How the item is turned in the right hand, in degrees (the {@code thirdperson_righthand} rotation of the item model),
-     * chosen so that in the ready stance the shaft runs diagonally across the body, up and to the player's right. The item
-     * model repeats these numbers and a test keeps the two equal.
+     * chosen so that in the ready stance the shaft runs diagonally across the body, up and to the player's right, and the blade
+     * leaves the top of it going straight forward, away from the player. The item model repeats these numbers and a test keeps
+     * the two equal.
      */
-    public static final double[] RIGHT_HAND_DISPLAY_ROTATION = {-3.6261, -25.439, -61.441};
+    public static final double[] RIGHT_HAND_DISPLAY_ROTATION = {15.6607, -14.0107, -54.8409};
 
     /** About how far apart the hands are along the shaft, in sixteenths of a block of the arm's own scale. */
     public static final double WANTED_GAP = 8;

@@ -2,8 +2,8 @@
   "parent": "minecraft:builtin/entity",
   "gui_light": "front",
   "display": {
-    "thirdperson_righthand": {"rotation": [-3.6261, -25.439, -61.441], "translation": [0, 0, 0], "scale": [0.7, 0.7, 0.7]},
-    "thirdperson_lefthand": {"rotation": [176.3739, 25.439, -118.559], "translation": [0, 0, 0], "scale": [0.7, 0.7, 0.7]},
+    "thirdperson_righthand": {"rotation": [15.6607, -14.0107, -54.8409], "translation": [0, 0, 0], "scale": [0.7, 0.7, 0.7]},
+    "thirdperson_lefthand": {"rotation": [15.6607, -14.0107, -54.8409], "translation": [0, 0, 0], "scale": [0.7, 0.7, 0.7]},
     "firstperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.42, 0.42, 0.42]},
     "firstperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.42, 0.42, 0.42]},
     "gui": {"rotation": [0, 0, 45], "translation": [0, -1, 0], "scale": [0.38, 0.38, 0.38]},

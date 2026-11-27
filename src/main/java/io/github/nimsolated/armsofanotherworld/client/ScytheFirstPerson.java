@@ -39,8 +39,8 @@ public final class ScytheFirstPerson {
     private static final Vector3f MAIN_HAND = new Vector3f(0.30f, -0.02f, -0.60f);
     /** The shaft from the pommel toward the blade: held diagonally, about 50 degrees from vertical, up and out to the right and a little forward. */
     private static final Vector3f SHAFT = new Vector3f(0.78f, 0.62f, -0.28f);
-    /** The blade curves out toward this side: to the right, tilted forward so that the blade stays on the screen. */
-    private static final Vector3f BLADE_SIDE = new Vector3f(0.8f, 0, -0.6f);
+    /** The blade leaves the top of the shaft going this way: straight forward, away from the player. */
+    private static final Vector3f BLADE_WAY_OUT = new Vector3f(0, 0, -1);
     /** How far below the main hand, along the shaft, the other hand grips. */
     private static final float HAND_GAP = 0.40f;
     /** The point of the body the swing turns about. */
@@ -88,7 +88,7 @@ public final class ScytheFirstPerson {
 
         Vector3f mainHand = mirrored(MAIN_HAND, side);
         Vector3f shaft = mirrored(SHAFT, side).normalize();
-        Quaternionf frame = frameOf(shaft, mirrored(BLADE_SIDE, side));
+        Quaternionf frame = frameOf(shaft, mirrored(BLADE_WAY_OUT, side));
         Quaternionf frameBack = frame.conjugate(new Quaternionf());
 
         poseStack.pushPose();
@@ -145,11 +145,15 @@ public final class ScytheFirstPerson {
         poseStack.popPose();
     }
 
-    /** The turn that makes a model's up the shaft and its +x the side the blade curves toward. */
-    private static Quaternionf frameOf(Vector3f shaft, Vector3f sideHint) {
+    /**
+     * The turn that makes a model's up the shaft and its -z, which is where the blade reaches, the way out the blade leaves the
+     * shaft: the closest direction to the hint that is square to the shaft.
+     */
+    private static Quaternionf frameOf(Vector3f shaft, Vector3f wayOutHint) {
         Vector3f y = new Vector3f(shaft).normalize();
-        Vector3f x = new Vector3f(sideHint).sub(new Vector3f(y).mul(sideHint.dot(y))).normalize();
-        Vector3f z = new Vector3f(x).cross(y);
+        Vector3f wayOut = new Vector3f(wayOutHint).sub(new Vector3f(y).mul(wayOutHint.dot(y))).normalize();
+        Vector3f z = new Vector3f(wayOut).negate();
+        Vector3f x = new Vector3f(y).cross(z);
         return new Quaternionf().setFromNormalized(new Matrix3f(x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z));
     }
 
