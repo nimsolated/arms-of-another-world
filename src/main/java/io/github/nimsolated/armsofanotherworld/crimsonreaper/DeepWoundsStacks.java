@@ -115,6 +115,24 @@ public final class DeepWoundsStacks {
         return owners.isEmpty();
     }
 
+    /** How many stacks to show on the target: every Reaper's stacks added up, and no more than there are drops to show. */
+    public int visibleStacks() {
+        int total = 0;
+        for (OwnerStacks owner : owners.values()) {
+            total += owner.opSnapshots().size();
+        }
+        return Math.min(total, MAX_STACKS);
+    }
+
+    /** The tick the last of the stacks runs out at, or 0 when there are none. */
+    public long lastExpiry() {
+        long last = 0;
+        for (OwnerStacks owner : owners.values()) {
+            last = Math.max(last, owner.expiresAt());
+        }
+        return last;
+    }
+
     public Map<UUID, OwnerStacks> owners() {
         return owners;
     }

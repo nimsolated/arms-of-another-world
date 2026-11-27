@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWounds;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheAnimations;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheSwing;
 import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
@@ -18,11 +20,14 @@ import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -58,6 +63,7 @@ public final class ScreenshotDirector {
     private static final int TICKS_BEFORE_OPENING_THE_WORLD = 40;
     private static final int TICKS_TO_SETTLE_IN_THE_WORLD = 100;
     private static final int TICKS_TO_SETTLE_AFTER_A_CHANGE = 12;
+    private static final int TICKS_TO_SETTLE_AFTER_A_HIT = 6;
     // The charge check: when the button goes down, how long it is held (longer than the half second a charge takes), and how long
     // after the press and the release the server's animation is read.
     private static final int CHARGE_PROBE_PRESS_TICK = 6;
@@ -72,6 +78,12 @@ public final class ScreenshotDirector {
     /** Where the player stood when the button was let go, to measure the dash from. */
     private static double dashStartX;
     private static double dashStartZ;
+    private static final double TARGET_DISTANCE_BLOCKS = 3.5;
+    /** To the player's left, so that the player does not hide it from the camera behind them. */
+    private static final double TARGET_SIDE_BLOCKS = 1.4;
+    private static final double TARGET_POWER = 10.0;
+    /** The target of the Deep Wounds pictures, once it has been made. Only the server thread touches it. */
+    private static Villager target;
     /** The pictures are written on another thread, so the game waits a little after the last one before it closes. */
     private static final int TICKS_TO_FINISH_WRITING = 40;
     /** The glow pulses, so every picture holds it at a point of its beat: the top of the strong throb, or the rest between beats. */
@@ -84,10 +96,20 @@ public final class ScreenshotDirector {
      * One picture: where the camera is, where the player looks, and which swing is frozen at which part of its length (a swing of
      * {@code null} is the ready stance).
      */
-    private record Shot(String name, CameraType camera, float pitch, String animation, double part, boolean leftHanded, double pulsePhase) {
+    private record Shot(String name, CameraType camera, float pitch, String animation, double part, boolean leftHanded, double pulsePhase,
+            int stacksOnTarget) {
+
+        Shot(String name, CameraType camera, float pitch, String animation, double part, boolean leftHanded, double pulsePhase) {
+            this(name, camera, pitch, animation, part, leftHanded, pulsePhase, 0);
+        }
 
         Shot(String name, CameraType camera, float pitch, String animation, double part, boolean leftHanded) {
-            this(name, camera, pitch, animation, part, leftHanded, BRIGHT_PHASE);
+            this(name, camera, pitch, animation, part, leftHanded, BRIGHT_PHASE, 0);
+        }
+
+        /** The ready stance with a still target ahead that carries this many Deep Wounds stacks. */
+        static Shot bleeding(String name, CameraType camera, int stacks) {
+            return new Shot(name, camera, 0, null, 0, false, BRIGHT_PHASE, stacks);
         }
 
         static Shot of(String name, CameraType camera, String animation, double part) {
@@ -114,7 +136,11 @@ public final class ScreenshotDirector {
             new Shot("first_person_idle_left_handed", CameraType.FIRST_PERSON, 0, null, 0, true),
             new Shot("first_person_idle_glow_dim", CameraType.FIRST_PERSON, 0, null, 0, false, DIM_PHASE),
             new Shot("front_idle_glow_dim", CameraType.THIRD_PERSON_FRONT, 0, null, 0, false, DIM_PHASE),
-            new Shot("back_idle_glow_dim", CameraType.THIRD_PERSON_BACK, 0, null, 0, false, DIM_PHASE));
+            new Shot("back_idle_glow_dim", CameraType.THIRD_PERSON_BACK, 0, null, 0, false, DIM_PHASE),
+            Shot.bleeding("bleed_1_stack", CameraType.THIRD_PERSON_BACK, 1),
+            Shot.bleeding("bleed_3_stacks", CameraType.THIRD_PERSON_BACK, 3),
+            Shot.bleeding("bleed_6_stacks", CameraType.THIRD_PERSON_BACK, 6),
+            Shot.bleeding("bleed_3_stacks_first_person", CameraType.FIRST_PERSON, 3));
 
     private enum Phase {
         WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, CHECKING_THE_CHARGE, SHOOTING, FINISHING, DONE
@@ -210,7 +236,12 @@ public final class ScreenshotDirector {
 
     @SubscribeEvent
     public static void onFrameEnd(RenderFrameEvent.Post event) {
-        if (!ENABLED || phase != Phase.SHOOTING || ticksSinceChange < TICKS_TO_SETTLE_AFTER_A_CHANGE) {
+        if (!ENABLED || phase != Phase.SHOOTING) {
+            return;
+        }
+        // A hit's spatter of blood is only in the air for a few ticks, so a picture of it is taken soon after.
+        int settle = SHOTS.get(shotIndex).stacksOnTarget() > 0 ? TICKS_TO_SETTLE_AFTER_A_HIT : TICKS_TO_SETTLE_AFTER_A_CHANGE;
+        if (ticksSinceChange < settle) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -330,6 +361,33 @@ public final class ScreenshotDirector {
         });
     }
 
+    /**
+     * A villager (the world is peaceful, which removes hostile mobs) with no mind, that nothing can hurt, a few blocks in front of the
+     * player and facing them, made to carry exactly this many Deep Wounds stacks as of now.
+     */
+    private static void putStacksOnTheTarget(Minecraft minecraft, int stacks) {
+        IntegratedServer server = minecraft.getSingleplayerServer();
+        if (server == null) {
+            return;
+        }
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            ServerLevel level = player.serverLevel();
+            if (target == null || !target.isAlive()) {
+                target = EntityType.VILLAGER.create(level);
+                target.moveTo(player.getX() + TARGET_SIDE_BLOCKS, player.getY(), player.getZ() + TARGET_DISTANCE_BLOCKS, 180.0f, 0.0f);
+                target.setYHeadRot(180.0f);
+                target.setYBodyRot(180.0f);
+                target.setNoAi(true);
+                target.setInvulnerable(true);
+                target.setPersistenceRequired();
+                level.addFreshEntity(target);
+            }
+            target.removeData(ReaperAttachments.DEEP_WOUNDS);
+            DeepWounds.apply(player, target, stacks, level.getGameTime(), TARGET_POWER);
+        });
+    }
+
     /** Turns the player to face south at this pitch. Every copy of the angles is set, or the view blends from the old ones for a while. */
     private static void look(Minecraft minecraft, float pitch) {
         if (minecraft.player != null) {
@@ -352,6 +410,9 @@ public final class ScreenshotDirector {
         minecraft.options.hideGui = shot.camera() != CameraType.FIRST_PERSON;
         minecraft.options.mainHand().set(shot.leftHanded() ? HumanoidArm.LEFT : HumanoidArm.RIGHT);
         look(minecraft, shot.pitch());
+        if (shot.stacksOnTarget() > 0) {
+            putStacksOnTheTarget(minecraft, shot.stacksOnTarget());
+        }
         ticksSinceChange = 0;
         LOGGER.info("[screenshots] Showing {}", shot.name());
     }

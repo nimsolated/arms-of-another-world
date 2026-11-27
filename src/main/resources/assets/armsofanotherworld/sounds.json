@@ -12,5 +12,17 @@
     "sounds": [
       "armsofanotherworld:reaper_reap"
     ]
+  },
+  "deep_wounds_apply": {
+    "subtitle": "subtitles.armsofanotherworld.deep_wounds_apply",
+    "sounds": [
+      "armsofanotherworld:deep_wounds_apply"
+    ]
+  },
+  "deep_wounds_tick": {
+    "subtitle": "subtitles.armsofanotherworld.deep_wounds_tick",
+    "sounds": [
+      "armsofanotherworld:deep_wounds_tick"
+    ]
   }
 }

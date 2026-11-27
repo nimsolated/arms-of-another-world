@@ -16,6 +16,11 @@ public final class ModSounds {
     /** The deeper, longer spinning sweep of the charged attack, ending in a heavy wet thud. */
     public static final DeferredHolder<SoundEvent, SoundEvent> REAPER_REAP = register("reaper_reap");
 
+    /** A short wet slice when Deep Wounds stacks are put on a target. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEEP_WOUNDS_APPLY = register("deep_wounds_apply");
+    /** Two drops, for each bleed tick. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> DEEP_WOUNDS_TICK = register("deep_wounds_tick");
+
     private ModSounds() {
     }
 

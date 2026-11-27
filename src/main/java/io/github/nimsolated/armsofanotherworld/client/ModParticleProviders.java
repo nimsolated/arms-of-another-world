@@ -16,5 +16,6 @@ public final class ModParticleProviders {
     @SubscribeEvent
     public static void onRegisterParticleProviders(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.BLOOD_SWEEP.get(), BloodSweepParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.BLOOD_DRIP.get(), BloodDripParticle.Provider::new);
     }
 }

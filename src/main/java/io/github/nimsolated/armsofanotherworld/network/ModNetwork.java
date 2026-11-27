@@ -7,6 +7,7 @@ import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberText;
 import io.github.nimsolated.armsofanotherworld.hud.DamageNumberStore;
 import io.github.nimsolated.armsofanotherworld.hud.ComboHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
+import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsVisualStore;
 import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
@@ -62,6 +63,8 @@ public final class ModNetwork {
                 .playToClient(HudStatePayload.TYPE, HudStatePayload.CODEC, (payload, context) -> HudStore.set(payload.state()))
                 .playToClient(DamageNumberPayload.TYPE, DamageNumberPayload.CODEC, (payload, context) -> showDamageNumber(payload, context.player().level().getGameTime()))
                 .playToClient(ComboStatePayload.TYPE, ComboStatePayload.CODEC, (payload, context) -> ComboHudStore.set(payload.hitNumber(), payload.endsAt()))
+                .playToClient(DeepWoundsVisualPayload.TYPE, DeepWoundsVisualPayload.CODEC,
+                        (payload, context) -> DeepWoundsVisualStore.record(payload.targetId(), payload.stacks(), payload.expiresAt()))
                 .playToClient(DeepWoundsStacksPayload.TYPE, DeepWoundsStacksPayload.CODEC, (payload, context) -> DeepWoundsHudStore.record(
                         payload.targetId(), payload.stacks(), payload.max(), payload.expiresAt(), context.player().level().getGameTime()));
     }
