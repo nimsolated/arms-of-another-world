@@ -291,7 +291,9 @@ the weapon is put away, so a charge never fires from a menu. The server ignores 
 the active class and ends a hold when the weapon leaves the main hand. The vanilla attack, punch and block break are
 cancelled on the client, and the arm swing is played by the server. The target of a tap is what the server finds
 under the crosshair within reach, and it can be nothing, which is a swing at empty air that still hits the arc and
-advances the combo. A reap needs a hold of at least the charge time, resets the combo and plays a ring of particles.
+advances the combo. A reap needs a hold of at least the charge time, resets the combo and plays a ring of particles. A held button
+is one press, whatever the crosshair is on: the game clicks again on every tick of a hold while the crosshair is on a block, and
+the client reports only the first click (`AttackPressGate`), so the charge works at a block, at an entity and at air alike.
 
 **Sounds and particles as built:** each hit of the combo plays the Reaper's own swing sound (one of three variants, picked at
 random). A dark red crescent (the `blood_sweep` particle, six frames played once over 6 ticks) lies flat in the horizontal

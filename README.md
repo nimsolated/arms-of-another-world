@@ -50,5 +50,6 @@ holding the scythe, saves a picture of each swing and view to `runs/shots/screen
 listed in `ScreenshotDirector`. It opens a game window for about a minute, and nothing in it happens unless the game is
 started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 
+It also checks that holding the attack button at a block charges the scythe and that letting go reaps (it fails the run otherwise).
 CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
 are kept as the `screenshots` artifact of the run.

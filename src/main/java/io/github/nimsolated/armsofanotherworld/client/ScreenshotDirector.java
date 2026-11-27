@@ -1,5 +1,6 @@
 package io.github.nimsolated.armsofanotherworld.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
@@ -8,6 +9,7 @@ import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheSwing;
 import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
 import java.util.List;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -52,6 +54,11 @@ public final class ScreenshotDirector {
     private static final int TICKS_BEFORE_OPENING_THE_WORLD = 40;
     private static final int TICKS_TO_SETTLE_IN_THE_WORLD = 100;
     private static final int TICKS_TO_SETTLE_AFTER_A_CHANGE = 12;
+    // The charge check: when the button goes down, how long it is held (longer than the half second a charge takes), and how long
+    // after the press and the release the server's animation is read.
+    private static final int CHARGE_PROBE_PRESS_TICK = 6;
+    private static final int CHARGE_PROBE_HOLD = 14;
+    private static final int CHARGE_PROBE_CHECK_AFTER = 8;
     /** The pictures are written on another thread, so the game waits a little after the last one before it closes. */
     private static final int TICKS_TO_FINISH_WRITING = 40;
     /** The glow pulses, so every picture holds it at a point of its beat: the top of the strong throb, or the rest between beats. */
@@ -97,7 +104,7 @@ public final class ScreenshotDirector {
             new Shot("back_idle_glow_dim", CameraType.THIRD_PERSON_BACK, 0, null, 0, false, DIM_PHASE));
 
     private enum Phase {
-        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, SHOOTING, FINISHING, DONE
+        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, CHECKING_THE_CHARGE, SHOOTING, FINISHING, DONE
     }
 
     private static Phase phase = Phase.WAITING_FOR_THE_GAME;
@@ -140,10 +147,10 @@ public final class ScreenshotDirector {
                 if (ticksInPhase == 1) {
                     setUpTheScene(minecraft);
                 } else if (ticksInPhase >= TICKS_TO_SETTLE_IN_THE_WORLD) {
-                    enter(Phase.SHOOTING);
-                    show(minecraft, SHOTS.getFirst());
+                    enter(Phase.CHECKING_THE_CHARGE);
                 }
             }
+            case CHECKING_THE_CHARGE -> checkTheCharge(minecraft);
             case SHOOTING -> ticksSinceChange++;
             case FINISHING -> {
                 if (ticksInPhase >= TICKS_TO_FINISH_WRITING) {
@@ -184,6 +191,47 @@ public final class ScreenshotDirector {
             minecraft.options.mainHand().set(HumanoidArm.RIGHT);
             ScythePulseClient.hold(null);
             enter(Phase.FINISHING);
+        }
+    }
+
+    /**
+     * Holds the attack button down while looking at the ground, the way a player holds it at a block, and checks what the server
+     * makes of it: the charge pose while the button is down, and the reap once it is let go. The key is pressed as the game itself
+     * presses it, so everything the game does for a held button at a block happens (it sends a click for every tick of the hold).
+     */
+    private static void checkTheCharge(Minecraft minecraft) {
+        InputConstants.Key attack = minecraft.options.keyAttack.getKey();
+        int playerId = minecraft.player.getId();
+        switch (ticksInPhase) {
+            case 1 -> look(minecraft, 90);
+            case CHARGE_PROBE_PRESS_TICK -> {
+                LOGGER.info("[screenshots] Charge check: looking at {}, mouse grabbed: {}", minecraft.hitResult == null ? null : minecraft.hitResult.getType(),
+                        minecraft.mouseHandler.isMouseGrabbed());
+                KeyMapping.set(attack, true);
+                KeyMapping.click(attack);
+            }
+            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_CHECK_AFTER -> {
+                String animation = ScytheSwingStore.animation(playerId);
+                LOGGER.info("[screenshots] Charge check: {} ticks into the hold the animation is {}", CHARGE_PROBE_CHECK_AFTER, animation);
+                if (!ScytheAnimations.CHARGE.equals(animation)) {
+                    KeyMapping.set(attack, false);
+                    throw failed("Holding the attack button at a block did not start the charge (the animation is %s)".formatted(animation));
+                }
+            }
+            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD -> KeyMapping.set(attack, false);
+            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD + CHARGE_PROBE_CHECK_AFTER -> {
+                String animation = ScytheSwingStore.animation(playerId);
+                LOGGER.info("[screenshots] Charge check: {} ticks after the release the animation is {}", CHARGE_PROBE_CHECK_AFTER, animation);
+                if (!ScytheAnimations.REAP.equals(animation)) {
+                    throw failed("Letting go of a charge at a block did not reap (the animation is %s)".formatted(animation));
+                }
+            }
+            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD + 2 * CHARGE_PROBE_CHECK_AFTER + 20 -> {
+                enter(Phase.SHOOTING);
+                show(minecraft, SHOTS.getFirst());
+            }
+            default -> {
+            }
         }
     }
 
@@ -232,6 +280,20 @@ public final class ScreenshotDirector {
         });
     }
 
+    /** Turns the player to face south at this pitch. Every copy of the angles is set, or the view blends from the old ones for a while. */
+    private static void look(Minecraft minecraft, float pitch) {
+        if (minecraft.player != null) {
+            minecraft.player.setYRot(0);
+            minecraft.player.setXRot(pitch);
+            minecraft.player.yRotO = 0;
+            minecraft.player.xRotO = pitch;
+            minecraft.player.yHeadRot = 0;
+            minecraft.player.yHeadRotO = 0;
+            minecraft.player.yBodyRot = 0;
+            minecraft.player.yBodyRotO = 0;
+        }
+    }
+
     /** Puts the camera, the player's look and the hand of this picture in place, and starts counting down to taking it. */
     private static void show(Minecraft minecraft, Shot shot) {
         minecraft.options.setCameraType(shot.camera());
@@ -239,17 +301,7 @@ public final class ScreenshotDirector {
         // The game does not draw the hands of the first person view while the interface is hidden, so only the other views hide it.
         minecraft.options.hideGui = shot.camera() != CameraType.FIRST_PERSON;
         minecraft.options.mainHand().set(shot.leftHanded() ? HumanoidArm.LEFT : HumanoidArm.RIGHT);
-        if (minecraft.player != null) {
-            // Every copy of the angles is set, or the view blends from the old ones for a while.
-            minecraft.player.setYRot(0);
-            minecraft.player.setXRot(shot.pitch());
-            minecraft.player.yRotO = 0;
-            minecraft.player.xRotO = shot.pitch();
-            minecraft.player.yHeadRot = 0;
-            minecraft.player.yHeadRotO = 0;
-            minecraft.player.yBodyRot = 0;
-            minecraft.player.yBodyRotO = 0;
-        }
+        look(minecraft, shot.pitch());
         ticksSinceChange = 0;
         LOGGER.info("[screenshots] Showing {}", shot.name());
     }
