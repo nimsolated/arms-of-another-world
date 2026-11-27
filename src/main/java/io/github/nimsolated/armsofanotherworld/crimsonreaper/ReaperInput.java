@@ -5,10 +5,13 @@ import io.github.nimsolated.armsofanotherworld.classes.ClassWeaponItem;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.combat.AttackHold;
+import io.github.nimsolated.armsofanotherworld.hud.Connections;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload.Action;
+import io.github.nimsolated.armsofanotherworld.network.ReapDashPayload;
+import java.util.function.BiConsumer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Turns the attack button's press and release into a combo hit or a charged attack. The client only reports the edges, and
@@ -66,14 +69,35 @@ public final class ReaperInput {
      * when the dash is over. The first step is taken at once, so the lunge begins with the release.
      */
     static void startDash(ServerPlayer player, long now) {
-        player.setData(ReaperAttachments.REAP_DASH,
-                new ReapDash(now, ServerConfig.reaperChargedDashTicks(), ServerConfig.reaperChargedDashBlocks(), player.getYRot()));
+        ReapDash dash = new ReapDash(now, ServerConfig.reaperChargedDashTicks(), ServerConfig.reaperChargedDashBlocks(), player.getYRot());
+        player.setData(ReaperAttachments.REAP_DASH, dash);
+        // The player's movement belongs to their client, which counts its own ticks so that a stutter cannot cut the dash short. The server
+        // keeps the timing, the cancel and the sweep.
+        ReapDashPayload payload = new ReapDashPayload(dash.ticks(), ServerConfig.reaperChargedDashBlocks(), player.getYRot());
+        dashObserver.accept(player, payload);
+        if (Connections.canReceive(player, ReapDashPayload.TYPE)) {
+            PacketDistributor.sendToPlayer(player, payload);
+        }
         tickDash(player, now);
     }
 
+    /** Hears every dash that begins, before its message is sent. For tests, which have no client to receive it. */
+    private static volatile BiConsumer<ServerPlayer, ReapDashPayload> dashObserver = (player, payload) -> {
+    };
+
+    /** For tests only: listens to the dashes that begin. Always put it back with {@link #stopObservingDashes()}. */
+    public static void observeDashes(BiConsumer<ServerPlayer, ReapDashPayload> replacement) {
+        dashObserver = replacement;
+    }
+
+    public static void stopObservingDashes() {
+        dashObserver = (player, payload) -> {
+        };
+    }
+
     /**
-     * Carries a dash on by one tick: pushes the player on each tick of it, and on the tick it is over stops them and does the sweep
-     * where they stand. A player who died or put the scythe away loses the dash and the sweep with it. Whatever the pose of the
+     * Carries a dash on by one tick: on the tick it is over it does the sweep where the player stands (the pushes themselves are given by
+     * the player's own client). A player who died or put the scythe away loses the dash and the sweep with it. Whatever the pose of the
      * charge was, it holds until the sweep plays its own.
      */
     public static void tickDash(ServerPlayer player, long now) {
@@ -86,13 +110,7 @@ public final class ReaperInput {
             ScytheSwingSync.stop(player);
             return;
         }
-        ReapDash.Step step = dash.step(now);
-        // The game does not move a player on the server, it moves with what their client reports, so the push is given to the client
-        // each tick (hurtMarked sends it), and the height is left as it is for gravity and jumps.
-        Vec3 motion = player.getDeltaMovement();
-        player.setDeltaMovement(step.velocityX(), motion.y, step.velocityZ());
-        player.hurtMarked = true;
-        if (step.sweep()) {
+        if (dash.step(now).sweep()) {
             player.removeData(ReaperAttachments.REAP_DASH);
             ReaperCombat.reap(player, now);
         }

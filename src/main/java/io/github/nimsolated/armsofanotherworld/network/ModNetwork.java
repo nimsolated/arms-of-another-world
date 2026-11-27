@@ -9,6 +9,7 @@ import io.github.nimsolated.armsofanotherworld.hud.ComboHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsVisualStore;
 import io.github.nimsolated.armsofanotherworld.hud.PactAuraVisualStore;
+import io.github.nimsolated.armsofanotherworld.hud.ReapDashStore;
 import io.github.nimsolated.armsofanotherworld.hud.SiphonLinkVisualStore;
 import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
@@ -65,6 +66,7 @@ public final class ModNetwork {
                 .playToClient(HudStatePayload.TYPE, HudStatePayload.CODEC, (payload, context) -> HudStore.set(payload.state()))
                 .playToClient(DamageNumberPayload.TYPE, DamageNumberPayload.CODEC, (payload, context) -> showDamageNumber(payload, context.player().level().getGameTime()))
                 .playToClient(ComboStatePayload.TYPE, ComboStatePayload.CODEC, (payload, context) -> ComboHudStore.set(payload.hitNumber(), payload.endsAt()))
+                .playToClient(ReapDashPayload.TYPE, ReapDashPayload.CODEC, (payload, context) -> ReapDashStore.start(payload.ticks(), payload.blocks(), payload.yawDegrees()))
                 .playToClient(PactAuraPayload.TYPE, PactAuraPayload.CODEC,
                         (payload, context) -> PactAuraVisualStore.record(payload.reaperId(), payload.endsAt()))
                 .playToClient(SiphonLinkPayload.TYPE, SiphonLinkPayload.CODEC,
