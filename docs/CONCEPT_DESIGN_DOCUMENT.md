@@ -66,11 +66,11 @@ and blocks.
   the ultimate is cast.
 - **HUD:** ability slots next to the hotbar with an icon, a cooldown sweep and a live key label. The ultimate slot is
   larger and glows when ready.
-- **Damage type colors:** orange for weapon damage, lime for ability damage and light gold for damage that
+- **Damage type colors:** orange for weapon damage, teal green (`#3EB489`) for ability damage and Otherworldly Power and light gold for damage that
   ignores resistance, used for floating numbers, tooltips and particles.
 - **Audio:** distinct sounds for every cast and a musical sting for each ultimate.
 - **Crimson Reaper look:** a great scythe with a crimson stem shaft wrapped in weeping vines, a dark red blade with
-  glowing blood veins, and a shroomlight pommel. The sound is wet and visceral, with a heartbeat that speeds up as
+  glowing blood veins, and a glowing teal bulb as the pommel. The sound is wet and visceral, with a heartbeat that speeds up as
   the passive builds. The model ships with its own swing animation for each hit of the combo, a charge pose and a reap
   spin, its own swing and reap sounds and crimson blood particles. The swing and reap sounds and the blood sweep particle
   are in the game (generated sounds and pixel art that can be replaced by final ones). The model is built in code as cubes

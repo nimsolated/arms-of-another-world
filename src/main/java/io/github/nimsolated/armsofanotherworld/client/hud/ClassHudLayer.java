@@ -7,6 +7,7 @@ import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperCombat;
 import io.github.nimsolated.armsofanotherworld.framework.hud.ComboDisplay;
 import io.github.nimsolated.armsofanotherworld.framework.hud.CooldownText;
+import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberKind;
 import io.github.nimsolated.armsofanotherworld.framework.hud.HudFit;
 import io.github.nimsolated.armsofanotherworld.framework.hud.HudLayout;
 import io.github.nimsolated.armsofanotherworld.framework.hud.HudLayout.Rect;
@@ -22,6 +23,7 @@ import io.github.nimsolated.armsofanotherworld.hud.HudState;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -65,6 +67,8 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int LIGHT_GRAY = 0xFFCCCCCC;
     private static final int GOLD = 0xFFFFD54A;
+    /** The color of Otherworldly Power (and Otherworldly Damage), from the one place that says what it is. */
+    private static final int OTHERWORLDLY_POWER = 0xFF000000 | DamageNumberKind.OTHERWORLDLY.rgb();
     private static final int DARK_GOLD = 0xFF8A6A1F;
     private static final int SWEEP_ALPHA = 110;
     private static final int COMBO_LABEL_WIDTH = 50;
@@ -186,8 +190,9 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         int iconTop = area.y() + (area.height() - PACT_ICON_SIZE) / 2;
         graphics.blit(PACT_ICON, area.x(), iconTop, 0.0f, 0.0f, PACT_ICON_SIZE, PACT_ICON_SIZE, PACT_ICON_SIZE, PACT_ICON_SIZE);
         int textWidth = area.width() - PACT_ICON_SIZE - 3;
-        drawFitted(graphics, font, Component.translatable("hud.armsofanotherworld.pact_power", state.pactPower()).getString() + "  " + CooldownText.of(remaining),
-                area.x() + PACT_ICON_SIZE + 3 + textWidth / 2f, area.y(), textWidth, GOLD, area.height());
+        // The power bonus is written in the color of Otherworldly Power, and the time left in gold as before.
+        drawFitted(graphics, font, List.of(new TextPart(Component.translatable("hud.armsofanotherworld.pact_power", state.pactPower()).getString(), OTHERWORLDLY_POWER),
+                new TextPart("  " + CooldownText.of(remaining), GOLD)), area.x() + PACT_ICON_SIZE + 3 + textWidth / 2f, area.y(), textWidth, area.height());
     }
 
     /** The mastery bar across the HUD, and the level at its right end, or "Max" at the top. */
@@ -270,6 +275,16 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
      */
     private static void drawFitted(GuiGraphics graphics, Font font, String text, float centerX, float top, float maxWidth, int color,
             int rowHeight) {
+        drawFitted(graphics, font, List.of(new TextPart(text, color)), centerX, top, maxWidth, rowHeight);
+    }
+
+    /** A piece of a line of text with its own color. */
+    private record TextPart(String text, int color) {
+    }
+
+    /** Draws a line made of colored parts, centered and shrunk or cut to fit like a line of one color. */
+    private static void drawFitted(GuiGraphics graphics, Font font, List<TextPart> parts, float centerX, float top, float maxWidth, int rowHeight) {
+        String text = parts.stream().map(TextPart::text).collect(Collectors.joining());
         if (text.isEmpty()) {
             return;
         }
@@ -284,7 +299,18 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         graphics.pose().pushPose();
         graphics.pose().translate(centerX, y, 0);
         graphics.pose().scale(scale, scale, 1.0f);
-        graphics.drawString(font, text, -width / 2, 0, color, true);
+        int x = -width / 2;
+        int drawn = 0;
+        for (TextPart part : parts) {
+            int length = Math.min(part.text().length(), text.length() - drawn);
+            if (length <= 0) {
+                break;
+            }
+            String shown = part.text().substring(0, length);
+            graphics.drawString(font, shown, x, 0, part.color(), true);
+            x += font.width(shown);
+            drawn += length;
+        }
         graphics.pose().popPose();
     }
 
