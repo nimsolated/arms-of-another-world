@@ -59,7 +59,7 @@ public final class CrimsonPactGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void atTwentyHealthACastLeavesFifteenAndGivesFifteenPowerForNineSeconds(GameTestHelper helper) {
-        ServerPlayer reaper = GameTestSupport.activeHurtableReaper(helper);
+        ServerPlayer reaper = GameTestSupport.withMastery(GameTestSupport.activeHurtableReaper(helper), 2);
         near(helper, PowerSources.of(reaper, REAPER), 10, "the power before");
 
         ReaperAbilities.cast(reaper, 2, 0);
@@ -79,13 +79,13 @@ public final class CrimsonPactGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void lessHealthMeansLessPowerAndOneHealthPointIsSurvived(GameTestHelper helper) {
-        ServerPlayer reaper = GameTestSupport.activeHurtableReaper(helper);
+        ServerPlayer reaper = GameTestSupport.withMastery(GameTestSupport.activeHurtableReaper(helper), 2);
         reaper.setHealth(8f);
         ReaperAbilities.cast(reaper, 2, 0);
         near(helper, reaper.getHealth(), 6, "a quarter of 8 is 2");
         near(helper, PowerSources.of(reaper, REAPER), 16, "300% of 2 is 6");
 
-        ServerPlayer low = GameTestSupport.activeHurtableReaper(helper);
+        ServerPlayer low = GameTestSupport.withMastery(GameTestSupport.activeHurtableReaper(helper), 2);
         low.setHealth(1f);
         ReaperAbilities.cast(low, 2, 0);
         helper.assertTrue(low.isAlive(), "the cast cannot kill");
@@ -94,20 +94,20 @@ public final class CrimsonPactGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void atTheTopLevelThePowerGoesFromFifteenToThirty(GameTestHelper helper) {
+    public static void atTheTopLevelThePowerStaysAtTheBaseAndThePactAddsFifteen(GameTestHelper helper) {
         ServerPlayer reaper = attackerFacingSouth(helper);
         MasteryService.setXp(reaper, REAPER, 1_000_000);
-        near(helper, PowerSources.of(reaper, REAPER), 15, "the power at level 10");
+        near(helper, PowerSources.of(reaper, REAPER), 10, "the power at level 10 is still the base");
 
         ReaperAbilities.cast(reaper, 2, 0);
 
-        near(helper, PowerSources.of(reaper, REAPER), 30, "plus 15 from 20 health");
+        near(helper, PowerSources.of(reaper, REAPER), 25, "plus 15 from 20 health");
         helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)
     public static void theLossIgnoresArmorResistanceAbsorptionAndTotems(GameTestHelper helper) {
-        ServerPlayer reaper = GameTestSupport.activeHurtableReaper(helper);
+        ServerPlayer reaper = GameTestSupport.withMastery(GameTestSupport.activeHurtableReaper(helper), 2);
         reaper.getAttribute(Attributes.ARMOR).setBaseValue(20);
         reaper.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(20);
         reaper.setAbsorptionAmount(10f);
@@ -124,7 +124,7 @@ public final class CrimsonPactGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void aCastInsideTheCooldownChangesNothingAndOneAfterItWorks(GameTestHelper helper) {
-        ServerPlayer reaper = GameTestSupport.activeHurtableReaper(helper);
+        ServerPlayer reaper = GameTestSupport.withMastery(GameTestSupport.activeHurtableReaper(helper), 2);
         ReaperAbilities.cast(reaper, 2, 0);
         reaper.invulnerableTime = 0;
 
@@ -142,7 +142,7 @@ public final class CrimsonPactGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void aStackMadeDuringThePactKeepsTheHigherPowerAfterItEnds(GameTestHelper helper) {
-        ServerPlayer reaper = attackerFacingSouth(helper);
+        ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 2);
         Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
         Map<UUID, ServerPlayer> online = Map.of(reaper.getUUID(), reaper);
 
@@ -154,19 +154,19 @@ public final class CrimsonPactGameTests {
         CrimsonPactCast.tick(reaper, 180);
         near(helper, PowerSources.of(reaper, REAPER), 10, "the pact is over");
         DeepWounds.tick(target, 20, online::get);
-        expectLost(helper, target, 6 + 25 * 0.15, "the bleed still uses 25 power, 3.75 for one stack");
+        expectLost(helper, target, 6 + 25 * 0.18, "the bleed still uses 25 power, 4.5 for one stack at level 2 (a share of 18%)");
         helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)
     public static void aDeadReaperLosesThePowerAndInactiveOrOtherSlotsDoNothing(GameTestHelper helper) {
-        ServerPlayer dying = attackerFacingSouth(helper);
+        ServerPlayer dying = GameTestSupport.withMastery(attackerFacingSouth(helper), 2);
         ReaperAbilities.cast(dying, 2, 0);
         dying.setHealth(0f);
         CrimsonPactCast.tick(dying, 10);
         near(helper, dying.getAttributeValue(ModAttributes.OTHERWORLDLY_POWER), 0, "a dead Reaper has no pact power");
 
-        ServerPlayer active = attackerFacingSouth(helper);
+        ServerPlayer active = GameTestSupport.withMastery(attackerFacingSouth(helper), 2);
         for (int slot : new int[] {0, 3, 4}) {
             ReaperAbilities.cast(active, slot, 0);
         }

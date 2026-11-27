@@ -124,7 +124,8 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
             Rect slotRect = LAYOUT.slots().get(index);
             Rect labelRect = LAYOUT.labels().get(index);
             boolean ultimate = slot.kind() == ClassHudSlots.Kind.ULTIMATE;
-            boolean locked = ultimate && state.masteryLevel() < state.ultimateUnlockLevel();
+            int unlockLevel = slot.keyIndex() >= 0 && slot.keyIndex() < state.unlockLevels().size() ? state.unlockLevels().get(slot.keyIndex()) : 0;
+            boolean locked = slot.kind() != ClassHudSlots.Kind.PASSIVE && state.masteryLevel() < unlockLevel;
             HudState.AbilityCooldown cooldown = state.cooldowns().get(slot.id());
             long remaining = cooldown == null ? 0 : cooldown.readyAt() - now;
 
@@ -135,7 +136,7 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
             if (slot.kind() == ClassHudSlots.Kind.PASSIVE) {
                 label = Component.translatable("hud.armsofanotherworld.passive").getString();
             } else if (locked) {
-                label = Component.translatable("hud.armsofanotherworld.mastery_required", state.ultimateUnlockLevel()).getString();
+                label = Component.translatable("hud.armsofanotherworld.mastery_required", unlockLevel).getString();
                 labelColor = LIGHT_GRAY;
             } else {
                 label = KeyLabel.shorten(AbilityKeys.BY_SLOT[slot.keyIndex()].getTranslatedKeyMessage().getString());
@@ -250,10 +251,11 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
             drawBottomText(graphics, font, stacks.get().stacks() + "/" + stacks.get().max(), iconX, iconY);
         }
 
+        if (locked) {
+            drawPadlock(graphics, iconX + ICON_SIZE / 2, iconY + ICON_SIZE / 2);
+        }
         if (ultimate) {
-            if (locked) {
-                drawPadlock(graphics, iconX + ICON_SIZE / 2, iconY + ICON_SIZE / 2);
-            } else if (!coolingDown) {
+            if (!locked && !coolingDown) {
                 float pulse = 0.5f + 0.5f * (float) Math.sin(Util.getMillis() / 200.0);
                 int alpha = (int) (80 + 175 * pulse);
                 drawBorder(graphics, slotRect, (alpha << 24) | (GOLD & 0xFFFFFF));

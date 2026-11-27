@@ -67,7 +67,7 @@ public final class HudStateBuilder {
             pactTotalTicks = ServerConfig.crimsonPactDurationTicks();
             pactPower = (int) Math.round(pactModifier.amount());
         }
-        return new HudState(phase, held, phaseEndsAt, phaseTotalTicks, cooldowns, level, ServerConfig.verdictUnlockLevel(), pactEndsAt,
+        return new HudState(phase, held, phaseEndsAt, phaseTotalTicks, cooldowns, level, ReaperAbilities.unlockLevels(), pactEndsAt,
                 pactTotalTicks, pactPower, xpPermille);
     }
 }

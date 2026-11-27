@@ -29,7 +29,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Verdict of the Blood God against creepers with 200 health and no AI. The reaper is at mastery level 4 (power 12) unless
+ * Verdict of the Blood God against creepers with 200 health and no AI. The reaper is at mastery level 4 (power 10) unless
  * a test says otherwise. The default delay is 60 ticks and the cooldown 2,600 ticks, and the scythe is stepped by hand
  * so most tests do not have to wait.
  */
@@ -105,7 +105,7 @@ public final class VerdictGameTests {
 
         runDelay(helper, scythes(helper).get(0), lookupOf(reaper));
 
-        near(helper, target.getHealth(), 170 - (12 + 0.3 * 30), "12 power plus 30% of the 30 missing");
+        near(helper, target.getHealth(), 170 - (10 + 0.3 * 30), "10 power plus 30% of the 30 missing");
         near(helper, neighbor.getHealth(), HEALTH, "only the target is hit");
         helper.assertTrue(scythes(helper).isEmpty(), "the scythe is gone after landing");
         helper.succeed();
@@ -120,7 +120,7 @@ public final class VerdictGameTests {
         target.setHealth(100f);
         runDelay(helper, scythes(helper).get(0), lookupOf(reaper));
 
-        near(helper, target.getHealth(), 100 - (12 + 0.3 * 100), "hurt during the delay, so the missing 100 counts");
+        near(helper, target.getHealth(), 100 - (10 + 0.3 * 100), "hurt during the delay, so the missing 100 counts");
         helper.succeed();
     }
 
@@ -136,8 +136,8 @@ public final class VerdictGameTests {
         near(helper, reaper.getAttributeValue(ModAttributes.OTHERWORLDLY_POWER), 0, "the pact is over before the landing");
         runDelay(helper, scythe, lookupOf(reaper));
 
-        near(helper, scythe.opAtCast(), 27, "12 power and 15 from the pact");
-        near(helper, target.getHealth(), HEALTH - 27, "a full-health target takes only the power share");
+        near(helper, scythe.opAtCast(), 25, "10 power and 15 from the pact");
+        near(helper, target.getHealth(), HEALTH - 25, "a full-health target takes only the power share");
         helper.succeed();
     }
 
@@ -150,7 +150,7 @@ public final class VerdictGameTests {
         ReaperAbilities.cast(reaper, 4, 0);
         runDelay(helper, scythes(helper).get(0), lookupOf(reaper));
 
-        near(helper, target.getHealth(), HEALTH - 12 * 100.0 / 150.0, "resistance 50 leaves two thirds of 12");
+        near(helper, target.getHealth(), HEALTH - 10 * 100.0 / 150.0, "resistance 50 leaves two thirds of 10");
         helper.succeed();
     }
 
@@ -188,7 +188,7 @@ public final class VerdictGameTests {
 
         runDelay(helper, scythe, id -> null);
 
-        near(helper, target.getHealth(), HEALTH - 12, "the scythe still lands");
+        near(helper, target.getHealth(), HEALTH - 10, "the scythe still lands");
         near(helper, MasteryService.xpOf(reaper, REAPER), LEVEL_FOUR_XP, "and credits nobody, so the XP is unchanged");
 
         helper.succeed();
@@ -245,7 +245,7 @@ public final class VerdictGameTests {
         });
         helper.runAfterDelay(70, () -> {
             helper.assertTrue(scythe.isRemoved(), "the scythe is gone after its delay");
-            near(helper, target.getHealth(), HEALTH - 12, "and landed on the target where it had moved to");
+            near(helper, target.getHealth(), HEALTH - 10, "and landed on the target where it had moved to");
             helper.succeed();
         });
     }
