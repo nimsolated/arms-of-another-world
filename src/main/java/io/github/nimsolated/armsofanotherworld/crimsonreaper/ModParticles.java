@@ -64,6 +64,10 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> VERDICT_SHOCKWAVE =
             REGISTER.register("verdict_shockwave", () -> new SimpleParticleType(false));
 
+    /** A puff of dark mist that gathers on the target of Verdict of the Blood God while its scythe comes. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DARK_MIST =
+            REGISTER.register("dark_mist", () -> new SimpleParticleType(false));
+
     private ModParticles() {
     }
 }

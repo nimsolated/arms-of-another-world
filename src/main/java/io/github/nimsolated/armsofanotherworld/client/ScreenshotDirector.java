@@ -102,6 +102,8 @@ public final class ScreenshotDirector {
     private static final double TARGET_DISTANCE_BLOCKS = 3.5;
     private static final double ABILITY_TARGET_DISTANCE_BLOCKS = 4.0;
     private static final float FLOWER_AIM_PITCH = 35.0f;
+    private static final float FAR_SIDE_YAW_DEGREES = 90.0f;
+    private static final double FAR_SIDE_BLOCKS = 12.0;
     private static final int TICKS_TO_SETTLE_AFTER_THE_FLOWER_BURST = 6;
     private static final int TICKS_TO_SETTLE_AFTER_THE_FALL_BEGINS = 3;
     /** More than enough for the top mastery level, so that every ability is unlocked. */
@@ -198,7 +200,9 @@ public final class ScreenshotDirector {
             Shot.ability("verdict_first_person_appear", CameraType.FIRST_PERSON, 4, 4, -30, false),
             Shot.ability("verdict_first_person_hover", CameraType.FIRST_PERSON, 4, 25, -30, false),
             Shot.ability("verdict_from_above_sigil", CameraType.THIRD_PERSON_BACK, 4, 30, 90, false),
-            Shot.ability("verdict_third_person_fall", CameraType.THIRD_PERSON_BACK, 4, 50, -5, false),
+            Shot.ability("verdict_far_side_hover", CameraType.FIRST_PERSON, 4, 30, -15, false),
+            Shot.ability("verdict_far_side_fall", CameraType.FIRST_PERSON, 4, 50, -15, false),
+            Shot.ability("verdict_far_side_cut", CameraType.FIRST_PERSON, 4, 50, -15, false),
             Shot.ability("verdict_third_person_impact", CameraType.THIRD_PERSON_BACK, 4, 60, -5, false),
             Shot.ability("verdict_first_person_impact", CameraType.FIRST_PERSON, 4, 60, -20, false));
 
@@ -276,7 +280,11 @@ public final class ScreenshotDirector {
                     phaseSeenAt = ticksSinceChange;
                 }
                 if (shot.castSlot() > 0 && ticksSinceChange == TICKS_BEFORE_THE_LOOK_TURNS_AFTER_A_CAST) {
-                    look(minecraft, shot.pitchAfterCast());
+                    // A picture named "far_side" is taken from the side of the target, far enough away for the whole giant scythe and its arc to be in view.
+                    if (shot.name().contains("far_side")) {
+                        moveToTheFarSide(minecraft, shot.pitchAfterCast());
+                    }
+                    look(minecraft, shot.pitchAfterCast(), shot.name().contains("far_side") ? FAR_SIDE_YAW_DEGREES : 0);
                 }
             }
             case FINISHING -> {
@@ -449,6 +457,8 @@ public final class ScreenshotDirector {
         server.execute(() -> {
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
             ServerLevel level = player.serverLevel();
+            // Back at the middle, where an earlier picture may have moved the player from.
+            player.teleportTo(level, 0.5, player.getY(), 0.5, 0.0f, 0.0f);
             if (target == null || !target.isAlive()) {
                 target = EntityType.IRON_GOLEM.create(level);
                 target.moveTo(player.getX() + TARGET_SIDE_BLOCKS, player.getY(), player.getZ() + TARGET_DISTANCE_BLOCKS, 180.0f, 0.0f);
@@ -471,7 +481,7 @@ public final class ScreenshotDirector {
     /** The pictures of a flower bursting and of the giant scythe falling and landing are taken when the client has reached that moment. */
     private static boolean waitsForAPhase(Shot shot) {
         return (shot.castSlot() == 3 && shot.name().endsWith("burst"))
-                || (shot.castSlot() == 4 && (shot.name().endsWith("fall") || shot.name().endsWith("impact")));
+                || (shot.castSlot() == 4 && (shot.name().endsWith("fall") || shot.name().endsWith("cut") || shot.name().endsWith("impact")));
     }
 
     private static boolean thePhaseIsOn(Minecraft minecraft, Shot shot) {
@@ -483,11 +493,26 @@ public final class ScreenshotDirector {
             return !minecraft.level.getEntitiesOfClass(CrimsonFlowerEntity.class, around, CrimsonFlowerEntity::isBursting).isEmpty();
         }
         return !minecraft.level.getEntitiesOfClass(VerdictScytheEntity.class, around,
-                scythe -> shot.name().endsWith("fall") ? scythe.phase() == VerdictPhase.FALL : scythe.isLanded()).isEmpty();
+                scythe -> shot.name().endsWith("fall") || shot.name().endsWith("cut") ? scythe.phase() == VerdictPhase.FALL : scythe.isLanded()).isEmpty();
     }
 
     private static int ticksToSettleAfterThePhase(Shot shot) {
-        return shot.name().endsWith("fall") ? TICKS_TO_SETTLE_AFTER_THE_FALL_BEGINS : TICKS_TO_SETTLE_AFTER_THE_FLOWER_BURST;
+        return shot.name().endsWith("fall") ? TICKS_TO_SETTLE_AFTER_THE_FALL_BEGINS
+                : shot.name().endsWith("cut") ? TICKS_TO_SETTLE_AFTER_THE_FALL_BEGINS + 4 : TICKS_TO_SETTLE_AFTER_THE_FLOWER_BURST;
+    }
+
+    /** Puts the player on the far side of the target, across the way the scythe swings, facing it. Done on the server's thread. */
+    private static void moveToTheFarSide(Minecraft minecraft, float pitch) {
+        IntegratedServer server = minecraft.getSingleplayerServer();
+        if (server == null) {
+            return;
+        }
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            if (target != null) {
+                player.teleportTo(player.serverLevel(), target.getX() + FAR_SIDE_BLOCKS, player.getY(), target.getZ(), FAR_SIDE_YAW_DEGREES, pitch);
+            }
+        });
     }
 
     private static void castOnTheTarget(Minecraft minecraft, int slot) {
@@ -534,15 +559,20 @@ public final class ScreenshotDirector {
 
     /** Turns the player to face south at this pitch. Every copy of the angles is set, or the view blends from the old ones for a while. */
     private static void look(Minecraft minecraft, float pitch) {
+        look(minecraft, pitch, 0);
+    }
+
+    /** Turns the player to this yaw (0 is south) and pitch, every copy of it, so the view does not blend from the old look. */
+    private static void look(Minecraft minecraft, float pitch, float yaw) {
         if (minecraft.player != null) {
-            minecraft.player.setYRot(0);
+            minecraft.player.setYRot(yaw);
             minecraft.player.setXRot(pitch);
-            minecraft.player.yRotO = 0;
+            minecraft.player.yRotO = yaw;
             minecraft.player.xRotO = pitch;
-            minecraft.player.yHeadRot = 0;
-            minecraft.player.yHeadRotO = 0;
-            minecraft.player.yBodyRot = 0;
-            minecraft.player.yBodyRotO = 0;
+            minecraft.player.yHeadRot = yaw;
+            minecraft.player.yHeadRotO = yaw;
+            minecraft.player.yBodyRot = yaw;
+            minecraft.player.yBodyRotO = yaw;
         }
     }
 

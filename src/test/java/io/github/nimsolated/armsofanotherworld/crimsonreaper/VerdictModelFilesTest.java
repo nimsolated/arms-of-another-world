@@ -44,14 +44,14 @@ class VerdictModelFilesTest {
     void everyBoneTheAnimationsMoveIsInTheModel() throws IOException {
         Set<String> modelBones = matches("\"name\": \"(\\w+)\"", read("geo/entity/verdict_scythe.geo.json"));
         Set<String> animatedBones = matches("\"(\\w+)\": \\{\\s*\"(?:rotation|scale|position)\"", read("animations/entity/verdict_scythe.animation.json"));
-        assertTrue(animatedBones.contains("scythe"), "the animations move the root bone: " + animatedBones);
+        assertTrue(animatedBones.contains("swing"), "the animations move the swing bone: " + animatedBones);
         for (String bone : animatedBones) {
             assertTrue(modelBones.contains(bone), bone + " is animated but is not a bone of the model");
         }
     }
 
     @Test
-    void theModelHasItsOwnIdentifierAndIsTurnedBladeDown() throws IOException {
+    void theModelHasItsOwnIdentifierHangsFromAPommelBoneAndIsTurnedBladeDown() throws IOException {
         String geo = read("geo/entity/verdict_scythe.geo.json");
         assertTrue(geo.contains("\"geometry.verdict_scythe\""), "the geometry has its own identifier");
         assertTrue(Pattern.compile("\"rotation\": \\[\\s*180,").matcher(geo).find(), "the root bone is turned upside down so the blade points down");

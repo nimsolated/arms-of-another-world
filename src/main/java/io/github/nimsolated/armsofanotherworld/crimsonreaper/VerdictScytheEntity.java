@@ -12,6 +12,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -32,6 +33,11 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  */
 public final class VerdictScytheEntity extends Entity implements GeoEntity {
 
+    private static final double TRAIL_MIN_BLOCKS = 4.2;
+    private static final double TRAIL_MAX_BLOCKS = 5.9;
+    private static final int TRAIL_STEPS_PER_TICK = 3;
+    private static final int TRAIL_EMBERS_PER_STEP = 2;
+    private static final double AURA_REACH_BLOCKS = 1.6;
     private static final double SIGIL_MAX_BLOCKS = 2.6;
     private static final double SIGIL_MIN_BLOCKS = 0.8;
     private static final int SIGIL_EMBERS_WHILE_HOVERING = 10;
@@ -86,7 +92,15 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         entityData.set(STARTED_AT, now);
         entityData.set(LANDS_AT, now + delayTicks);
         entityData.set(TOTAL, totalTicks);
+        faceTheOwner(owner, target);
         followTarget(target);
+    }
+
+    /** Turned so that the blade points toward the Reaper and the scythe winds up behind the target, on the far side from them. */
+    private void faceTheOwner(ServerPlayer owner, LivingEntity target) {
+        float yaw = (float) (Mth.atan2(-(owner.getX() - target.getX()), owner.getZ() - target.getZ()) * 180.0 / Math.PI);
+        setYRot(yaw);
+        yRotO = yaw;
     }
 
     public int ticksLeft() {
@@ -122,6 +136,8 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
             step(serverLevel, serverLevel.getServer().getPlayerList()::getPlayer);
         } else if (level().isClientSide) {
             drawTheSigil();
+            drawTheSlash();
+            drawTheAura();
         }
     }
 
@@ -155,7 +171,7 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
     }
 
     private void followTarget(LivingEntity target) {
-        setPos(target.getX(), target.getY() + VerdictMath.height(Math.max(0, ticksLeft), totalTicks), target.getZ());
+        setPos(target.getX(), target.getY() + VerdictMath.LANDED_BLOCKS, target.getZ());
     }
 
     private void land(ServerLevel serverLevel, LivingEntity target, Function<UUID, ServerPlayer> online) {
@@ -211,7 +227,7 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         long now = level().getGameTime();
         long left = Math.max(0, entityData.get(LANDS_AT) - now);
         int total = Math.max(1, entityData.get(TOTAL));
-        double ground = getY() - VerdictMath.height((int) left, total);
+        double ground = getY() - VerdictMath.LANDED_BLOCKS;
         double radius = SIGIL_MIN_BLOCKS + (SIGIL_MAX_BLOCKS - SIGIL_MIN_BLOCKS) * Math.min(1.0, left / (double) total);
         boolean falling = phase == VerdictPhase.FALL;
         if (falling || now % 2 == 0) {
@@ -228,6 +244,70 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
                         0.0, 0.05, 0.0);
             }
         }
+    }
+
+    /**
+     * The trail of the slash: embers and a few teal motes laid along the arc the blade sweeps, between where it was a tick ago and where it
+     * is now, so the cut is a crescent in the air. Client side only.
+     */
+    private void drawTheSlash() {
+        if (phase() != VerdictPhase.FALL) {
+            return;
+        }
+        double ticksLeft = Math.max(0, entityData.get(LANDS_AT) - level().getGameTime());
+        double yaw = Math.toRadians(getYRot());
+        // Behind the target is away from the way the entity faces, which is toward the Reaper.
+        double backX = Math.sin(yaw);
+        double backZ = -Math.cos(yaw);
+        double pivotY = getY() - VerdictMath.LANDED_BLOCKS + VerdictMath.PIVOT_BLOCKS;
+        for (int step = 0; step < TRAIL_STEPS_PER_TICK; step++) {
+            double degrees = VerdictMath.swingDegrees(ticksLeft + 1.0 - (step + random.nextDouble()) / TRAIL_STEPS_PER_TICK);
+            double radians = Math.toRadians(degrees);
+            for (int ember = 0; ember < TRAIL_EMBERS_PER_STEP; ember++) {
+                double reach = TRAIL_MIN_BLOCKS + random.nextDouble() * (TRAIL_MAX_BLOCKS - TRAIL_MIN_BLOCKS);
+                double along = Math.sin(radians) * reach;
+                level().addParticle(step == 0 && ember == 0 ? ModParticles.OTHERWORLD_SPARK.get() : ModParticles.FLOWER_EMBER.get(),
+                        getX() + backX * along, pivotY - Math.cos(radians) * reach, getZ() + backZ * along, 0.0, 0.0, 0.0);
+            }
+        }
+    }
+
+    /** A dark mist that gathers on the target and thickens as the scythe comes, with a few teal glints in it. Client side only. */
+    private void drawTheAura() {
+        VerdictPhase phase = phase();
+        if (phase == VerdictPhase.IMPACT) {
+            return;
+        }
+        LivingEntity target = nearestLivingEntityOnTheSpot();
+        if (target == null) {
+            return;
+        }
+        long left = Math.max(0, entityData.get(LANDS_AT) - level().getGameTime());
+        int total = Math.max(1, entityData.get(TOTAL));
+        double progress = 1.0 - Math.min(1.0, left / (double) total);
+        int puffs = 1 + (int) Math.round(progress * 3) + (phase == VerdictPhase.FALL ? 1 : 0);
+        double width = Math.max(0.6, target.getBbWidth());
+        for (int puff = 0; puff < puffs; puff++) {
+            level().addParticle(ModParticles.DARK_MIST.get(), target.getX() + (random.nextDouble() - 0.5) * width * 1.4,
+                    target.getY() + random.nextDouble() * target.getBbHeight(), target.getZ() + (random.nextDouble() - 0.5) * width * 1.4,
+                    0.0, 0.02, 0.0);
+        }
+    }
+
+    /** The living thing the scythe is over: the nearest one to it on the ground that is not the scythe. */
+    @Nullable
+    private LivingEntity nearestLivingEntityOnTheSpot() {
+        AABB around = new AABB(getX(), getY() - 1.0, getZ(), getX(), getY() + 3.0, getZ()).inflate(AURA_REACH_BLOCKS, 0.0, AURA_REACH_BLOCKS);
+        LivingEntity nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (LivingEntity candidate : level().getEntitiesOfClass(LivingEntity.class, around)) {
+            double distance = candidate.distanceToSqr(getX(), candidate.getY(), getZ());
+            if (distance < nearestDistance) {
+                nearest = candidate;
+                nearestDistance = distance;
+            }
+        }
+        return nearest;
     }
 
     /** On the client, a landing shows as a shockwave over the ground, a splash of blood and a shower of embers the moment the server says it has landed. */
