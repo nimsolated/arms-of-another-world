@@ -64,13 +64,13 @@ public final class CrimsonPactGameTests {
 
         ReaperAbilities.cast(reaper, 2, 0);
 
-        near(helper, reaper.getHealth(), 15, "a quarter of 20 is lost");
-        near(helper, PowerSources.of(reaper, REAPER), 25, "300% of the 5 lost is added to the 10");
+        near(helper, reaper.getHealth(), 16, "a fifth of the 20 maximum health is lost");
+        near(helper, PowerSources.of(reaper, REAPER), 16, "150% of the 4 lost is added to the 10");
         helper.assertValueEqual(cooldownLeft(reaper, 0), 520L, "the 26 s cooldown starts at the cast");
         near(helper, MasteryService.xpOf(reaper, REAPER), 0, "hurting yourself earns no mastery XP");
 
         CrimsonPactCast.tick(reaper, 179);
-        near(helper, PowerSources.of(reaper, REAPER), 25, "still active on the last tick");
+        near(helper, PowerSources.of(reaper, REAPER), 16, "still active on the last tick");
         CrimsonPactCast.tick(reaper, 180);
         near(helper, PowerSources.of(reaper, REAPER), 10, "gone after 9 seconds");
         helper.assertTrue(!reaper.hasData(ReaperAttachments.PACT_BUFF), "and the state is removed");
@@ -78,30 +78,50 @@ public final class CrimsonPactGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void lessHealthMeansLessPowerAndOneHealthPointIsSurvived(GameTestHelper helper) {
+    public static void theCostIsAFifthOfMaximumHealthWhateverIsLeftAsLongAsOneHealthPointStays(GameTestHelper helper) {
         ServerPlayer reaper = GameTestSupport.withMastery(GameTestSupport.activeHurtableReaper(helper), 2);
         reaper.setHealth(8f);
         ReaperAbilities.cast(reaper, 2, 0);
-        near(helper, reaper.getHealth(), 6, "a quarter of 8 is 2");
-        near(helper, PowerSources.of(reaper, REAPER), 16, "300% of 2 is 6");
+        near(helper, reaper.getHealth(), 4, "a fifth of the 20 maximum is 4, not a fifth of the 8 left");
+        near(helper, PowerSources.of(reaper, REAPER), 16, "150% of 4 is 6");
 
-        ServerPlayer low = GameTestSupport.withMastery(GameTestSupport.activeHurtableReaper(helper), 2);
-        low.setHealth(1f);
-        ReaperAbilities.cast(low, 2, 0);
-        helper.assertTrue(low.isAlive(), "the cast cannot kill");
-        near(helper, low.getHealth(), 0.75, "a quarter of 1 is lost");
+        ServerPlayer big = GameTestSupport.withMastery(GameTestSupport.activeHurtableReaper(helper), 2);
+        big.getAttribute(Attributes.MAX_HEALTH).setBaseValue(40);
+        big.setHealth(40f);
+        ReaperAbilities.cast(big, 2, 0);
+        near(helper, big.getHealth(), 32, "with 40 maximum health the cost is 8");
+        near(helper, PowerSources.of(big, REAPER), 22, "and the power is 12");
         helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)
-    public static void atTheTopLevelThePowerStaysAtTheBaseAndThePactAddsFifteen(GameTestHelper helper) {
+    public static void aReaperWithLessThanTheCostPaysWhatIsLeftAndGainsOnThatAndNeverDies(GameTestHelper helper) {
+        ServerPlayer low = GameTestSupport.withMastery(GameTestSupport.activeHurtableReaper(helper), 2);
+        low.setHealth(3f);
+        ReaperAbilities.cast(low, 2, 0);
+        helper.assertTrue(low.isAlive(), "the cast cannot kill");
+        near(helper, low.getHealth(), 1, "3 health with a cost of 4 pays 2 and keeps 1");
+        near(helper, PowerSources.of(low, REAPER), 13, "and gains 150% of the 2 paid");
+
+        ServerPlayer lowest = GameTestSupport.withMastery(GameTestSupport.activeHurtableReaper(helper), 2);
+        lowest.setHealth(1f);
+        ReaperAbilities.cast(lowest, 2, 0);
+        helper.assertTrue(lowest.isAlive(), "a Reaper at the minimum cannot be killed either");
+        near(helper, lowest.getHealth(), 1, "they pay nothing");
+        near(helper, PowerSources.of(lowest, REAPER), 10, "gain nothing");
+        helper.assertValueEqual(cooldownLeft(lowest, 0), 520L, "and the cast still starts its cooldown");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void atTheTopLevelThePowerStaysAtTheBaseAndThePactAddsSix(GameTestHelper helper) {
         ServerPlayer reaper = attackerFacingSouth(helper);
         MasteryService.setXp(reaper, REAPER, 1_000_000);
         near(helper, PowerSources.of(reaper, REAPER), 10, "the power at level 10 is still the base");
 
         ReaperAbilities.cast(reaper, 2, 0);
 
-        near(helper, PowerSources.of(reaper, REAPER), 25, "plus 15 from 20 health");
+        near(helper, PowerSources.of(reaper, REAPER), 16, "plus 6 from the 4 sacrificed");
         helper.succeed();
     }
 
@@ -116,7 +136,7 @@ public final class CrimsonPactGameTests {
 
         ReaperAbilities.cast(reaper, 2, 0);
 
-        near(helper, reaper.getHealth(), 15, "the full 5 is lost despite armor and a Resistance V effect");
+        near(helper, reaper.getHealth(), 16, "the full 4 is lost despite armor and a Resistance V effect");
         near(helper, reaper.getAbsorptionAmount(), 10, "the absorption hearts are untouched");
         helper.assertTrue(reaper.getOffhandItem().is(Items.TOTEM_OF_UNDYING), "the totem was not used");
         helper.succeed();
@@ -129,14 +149,14 @@ public final class CrimsonPactGameTests {
         reaper.invulnerableTime = 0;
 
         ReaperAbilities.cast(reaper, 2, 100);
-        near(helper, reaper.getHealth(), 15, "no health lost inside the cooldown");
-        near(helper, PowerSources.of(reaper, REAPER), 25, "and the power did not change");
+        near(helper, reaper.getHealth(), 16, "no health lost inside the cooldown");
+        near(helper, PowerSources.of(reaper, REAPER), 16, "and the power did not change");
         helper.assertValueEqual(cooldownLeft(reaper, 100), 420L, "and the cooldown was not restarted");
 
         CrimsonPactCast.tick(reaper, 180);
         ReaperAbilities.cast(reaper, 2, 520);
-        near(helper, reaper.getHealth(), 11.25, "a quarter of 15 is lost at the next cast");
-        near(helper, PowerSources.of(reaper, REAPER), 10 + 3 * 3.75, "and the power follows the new loss");
+        near(helper, reaper.getHealth(), 12, "a fifth of the maximum, not of the 16 left, is lost at the next cast");
+        near(helper, PowerSources.of(reaper, REAPER), 10 + 1.5 * 4, "and the power follows the new loss");
         helper.succeed();
     }
 
@@ -148,13 +168,13 @@ public final class CrimsonPactGameTests {
 
         ReaperAbilities.cast(reaper, 2, 0);
         ReaperCombat.comboHit(reaper, target, 0);
-        helper.assertValueEqual(target.getData(ReaperAttachments.DEEP_WOUNDS).owners().get(reaper.getUUID()).opSnapshots().get(0), 25.0,
+        helper.assertValueEqual(target.getData(ReaperAttachments.DEEP_WOUNDS).owners().get(reaper.getUUID()).opSnapshots().get(0), 16.0,
                 "the stack stored the power with the pact");
 
         CrimsonPactCast.tick(reaper, 180);
         near(helper, PowerSources.of(reaper, REAPER), 10, "the pact is over");
         DeepWounds.tick(target, 20, online::get);
-        expectLost(helper, target, 6 + 25 * 0.18, "the bleed still uses 25 power, 4.5 for one stack at level 2 (a share of 18%)");
+        expectLost(helper, target, 6 + 16 * 0.18, "the bleed still uses 16 power, 2.88 for one stack at level 2 (a share of 18%)");
         helper.succeed();
     }
 

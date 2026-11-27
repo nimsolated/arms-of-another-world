@@ -122,10 +122,10 @@ public final class ServerConfig {
                 .defineInRange("bloodSiphonBreakDistanceBlocks", 18.0, 2.0, 128.0);
         SIPHON_COOLDOWN_SECONDS = builder.comment("Seconds before Blood Siphon can be cast again.")
                 .defineInRange("bloodSiphonCooldownSeconds", 16.0, 1.0, 600.0);
-        PACT_HEALTH_SHARE = builder.comment("The share of current health Crimson Pact takes as Pure Damage.")
-                .defineInRange("crimsonPactHealthShare", 0.25, 0.01, 0.9);
+        PACT_HEALTH_SHARE = builder.comment("The share of maximum health Crimson Pact takes as Pure Damage. It never takes the Reaper below half a heart.")
+                .defineInRange("crimsonPactMaxHealthShare", 0.20, 0.01, 1.0);
         PACT_POWER_PER_HEALTH_LOST = builder.comment("Otherworldly Power Crimson Pact gives for each health point it took.")
-                .defineInRange("crimsonPactPowerPerHealthLost", 3.0, 0.0, 10.0);
+                .defineInRange("crimsonPactPowerPerHealthSacrificed", 1.5, 0.0, 10.0);
         PACT_DURATION_SECONDS = builder.comment("Seconds the power from Crimson Pact lasts.")
                 .defineInRange("crimsonPactDurationSeconds", 9.0, 1.0, 60.0);
         PACT_COOLDOWN_SECONDS = builder.comment("Seconds before Crimson Pact can be cast again.")

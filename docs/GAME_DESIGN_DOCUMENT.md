@@ -420,7 +420,7 @@ server-authoritative.
 
 **Worked example (ML 10, OP 15):** two charged attacks and a combo put 6 stacks on a boss. The boss takes
 `6 * 4.5 = 27` per second while the stacks last. If Crimson Pact is cast afterwards, those stacks stay at 4.5 each
-because they stored OP 15, and only stacks applied during the Pact use OP 30 (9 each).
+because they stored OP 15, and only stacks applied during the Pact use OP 21 (15 plus the 6 from the Pact: 6.3 each).
 
 **As built:** the stacks are a transient attachment on the target, so a death, a reload or a logout clears them. Each
 second the target is hurt once per Reaper with the sum of that Reaper's stacks as Weapon Damage (the bleed type) caused by them.
@@ -535,23 +535,28 @@ class or dying ends it. Blood Siphon is not scaled by OP. A bloodless target can
 ## 7. Crimson Pact
 
 **Rules**
-- **Ability 2**, unlocked at mastery level 2 (D). Self-cast. The Reaper loses **25% of their current health** as **Pure Damage** that ignores totems,
-  and gains Otherworldly Power equal to **300% of the health lost**, for **9 s** (D).
+- **Ability 2**, unlocked at mastery level 2 (D). Self-cast. The Reaper sacrifices **20% of their maximum health** as **Pure Damage** that ignores totems,
+  and gains Otherworldly Power equal to **150% of the health sacrificed**, for **9 s** (D).
 - Pure Damage ignores resistances, absorption and shields (D). The loss has no knockback (P).
-- It cannot kill the user, because it takes only a share of current health.
+- **It cannot kill the user (D):** the Reaper always keeps **1 HP** (half a heart). A Reaper with less than the full cost pays what leaves them
+  1 HP, and gains power on what they actually paid. A Reaper at 1 HP or less pays nothing and gains nothing, and the cast still starts
+  its cooldown (the pose, sound and aura still play, with a power of 0).
 - Cooldown **26 s** (D). The OP bonus is an effect that counts toward the OP snapshots taken while it is active.
 
 | Variable | Symbol | Default | Range | Unit | Status |
 |---|---|---|---|---|---|
-| Health lost | | 25% of current | 1% to 90% | of current HP | D |
-| Power gained | | 300% | 0 to 1,000% | of health lost | D |
+| Health sacrificed | | 20% of max | 1% to 100% | of max HP | D |
+| Health always kept | | 1 | fixed | HP | D |
+| Power gained | | 150% | 0 to 1,000% | of health sacrificed | D |
 | Duration | | 9 | 1 to 60 | s | D |
 | Cooldown | | 26 | 1 to 600 | s | D |
 
-**Formulas:** health lost = `0.25 * current_hp`. Power gained = `3 * health_lost`. Power while active = `OP + gained`.
+**Formulas:** health sacrificed = `min(0.20 * max_hp, max(0, current_hp - 1))`. Power gained = `1.5 * health_sacrificed`.
+Power while active = `OP + gained`.
 
-**Worked example:** at 20 HP the Reaper loses 5 HP and gains 15 OP. At ML 0 their OP goes from 10 to 25 for 9 s. At
-8 HP they lose 2 and gain 6, so more health is worth more power. At ML 10, 15 becomes 30.
+**Worked example:** with 20 max HP at full health the Reaper sacrifices 4 HP and gains 6 OP, so an OP of 10 goes to 16 for 9 s. At
+8 HP the cost is still 4 (a fifth of the maximum, not of what is left), leaving 4. At 3 HP they can pay only 2, leaving 1, and gain 3. At
+1 HP they pay and gain nothing. With 40 max HP the cost is 8 and the gain 12.
 
 **As built:** the power is a transient attribute modifier on Otherworldly Power (`armsofanotherworld:crimson_pact`), so
 everything that reads OP sees it, including every snapshot taken while it lasts. The loss is Pure Damage with no causing
@@ -560,10 +565,11 @@ ends it, and the cooldown (saved with the player) keeps running. A cast on coold
 action bar and changes nothing. A creative player takes no damage but still gets the power, worked out from the health
 the cast would have taken. A player who has just joined or respawned is protected for 3 s and takes no loss from it
 either, but still gets the power (accepted, P). Health share, power ratio, duration and cooldown are in the server
-config (section 12).
+config (section 12; the two settings are named `crimsonPactMaxHealthShare` and `crimsonPactPowerPerHealthSacrificed`, and the
+older `crimsonPactHealthShare` and `crimsonPactPowerPerHealthLost` of a config file written before this change are no longer read).
 
-**Edge cases:** healing during the buff does not remove it. Casting at very low health still works and costs a tiny
-amount. Dying removes the effect. The buff is not extended by a recast, since the cooldown is longer than it.
+**Edge cases:** healing during the buff does not remove it. Casting at very low health still works, costs only what leaves 1 HP and
+never kills. Dying removes the effect. The buff is not extended by a recast, since the cooldown is longer than it.
 
 **Look and sound (everyone nearby sees and hears it)**
 - **The cast.** The scythe is swung across the body and pulled in a little, held for a heartbeat and let go (`ScytheAnimations.PACT`,
@@ -579,10 +585,11 @@ amount. Dying removes the effect. The buff is not extended by a recast, since th
 - **Sounds** (generated, with subtitles): `crimson_pact_cast` 0.65 s and `crimson_pact_end` 0.5 s, both quieter than the reap.
 
 **Acceptance criteria**
-- At 20 HP, casting leaves 15 HP and sets OP to base plus 15 for 9 s.
+- At 20 max HP and full health, casting leaves 16 HP and sets OP to base plus 6 for 9 s.
 - The loss ignores armor, Resistance effects, absorption hearts, shields and totems.
 - Stacks and flowers made within the 9 s keep the higher value after the buff ends.
-- It never reduces health to zero.
+- It never leaves the Reaper with less than 1 HP, at any health and any maximum health (`CrimsonPactMathTest`, `CrimsonPactGameTests`).
+- A Reaper with less than the full cost pays what is left and gains 150% of that; a Reaper at 1 HP pays and gains nothing and still gets the cooldown.
 - A cast announces the Pact to the players near the Reaper with the tick it ends at, its end is announced once when it runs out, and a
   cast inside the cooldown announces nothing (`CrimsonPactVisualGameTests`, `PactAuraVisualStoreTest`).
 - A Pact whose end message was never received stops being drawn after its end tick.
@@ -613,8 +620,8 @@ amount. Dying removes the effect. The buff is not extended by a recast, since th
 |---|---|---|
 | ML 0 | 10 | 26 |
 | ML 10 | 15 | 39 |
-| ML 0 during Crimson Pact (20 HP) | 25 | 65 |
-| ML 10 during Crimson Pact (20 HP) | 30 | 78 |
+| ML 0 during Crimson Pact (20 max HP) | 16 | 41.6 |
+| ML 10 during Crimson Pact (20 max HP) | 21 | 54.6 |
 
 **Worked example:** three zombies (20 HP, OR 0) stand together at ML 0. The burst deals 26 to each, killing all
 three. A player with OR 50 standing in the area takes `26 * 0.667 = 17.3`.
@@ -684,7 +691,7 @@ destroy blocks. Only one can be planted per cooldown.
 **Formula:** damage = `(1.0 * OP_at_cast + 0.3 * (max_hp - hp_at_landing)) * multiplier(OR of target)`.
 
 **Worked example:** at ML 4 (OP 12) against a target at 10 of 40 HP: `12 + 0.3 * 30 = 21`. Cast during Crimson Pact
-(OP 27): `27 + 9 = 36`. At full health the missing term is 0, so only the OP share counts.
+(OP 18): `18 + 9 = 27`. At full health the missing term is 0, so only the OP share counts.
 
 **As built:** the scythe is an invulnerable entity that is saved with the world and follows the target every tick,
 hovering high at first and lower as the delay runs out. It stores the Otherworldly Power at the cast (so a Crimson Pact
@@ -963,7 +970,7 @@ rows are in the game now; the others are planned.
 
 The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, tap threshold, charge time, charged
 damage, charged radius, charged cooldown, charged dash distance and time, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
-health share, power per health lost, duration and cooldown, Crimson Flower's cast range, fuse, burst radius, damage
+health share (of maximum health), power per health sacrificed, duration and cooldown, Crimson Flower's cast range, fuse, burst radius, damage
 share and cooldown, Verdict's unlock level, cast range, delay, power share, missing health share and cooldown, ability unlock levels, base power) are in the game
 now, with the defaults and ranges of sections 1, 4, 6, 7 and 9, and so are the three client rows below (`controls.shiftTapThresholdSeconds`, `hud.scale` and `hud.damageNumbers`).
 

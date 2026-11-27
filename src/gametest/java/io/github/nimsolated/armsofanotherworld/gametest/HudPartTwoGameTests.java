@@ -48,7 +48,7 @@ public final class HudPartTwoGameTests {
 
         helper.assertValueEqual(during.pactEndsAt(), 180L, "the 9 s pact ends at tick 180");
         helper.assertValueEqual(during.pactTotalTicks(), 180L, "and lasts 180 ticks");
-        helper.assertValueEqual(during.pactPower(), 15, "the 15 power from 5 health at 20");
+        helper.assertValueEqual(during.pactPower(), 6, "the 6 power from the 4 health sacrificed at 20 maximum");
         helper.assertValueEqual(HudStateBuilder.of(reaper, 179), during, "the state stays equal while the pact runs, so nothing is sent for it");
 
         CrimsonPactCast.tick(reaper, 180);
