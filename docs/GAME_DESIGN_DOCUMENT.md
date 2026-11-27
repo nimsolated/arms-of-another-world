@@ -638,8 +638,9 @@ they are not. Cast range, fuse, radius, damage share and cooldown are in the ser
   An arming flower is arming even if it is also still growing (a fuse under 1.5 s).
 - **The ring.** Embers rise off a ring on the ground at the burst's radius, a few every 6 ticks while it waits and many every 2
   ticks in the last second. The radius is the configured one, shared with the clients.
-- **The burst.** A deep wet boom, 36 petals thrown out that tumble and fall, a splash of blood drops, and teal Otherworldly
-  sparks on each target hit (at most 20 targets get sparks). The damage is dealt once at the burst, and the flower stays 8 ticks in
+- **The burst.** A deep wet boom, 36 leaf-shaped petals thrown out that tumble and fall (up to about 0.5 blocks a tick outward), a blood
+  splash at the middle (a star of streaks that breaks into drops, 1.8 blocks across over 12 ticks), and teal Otherworldly
+  sparks spread around each target hit, nine of them and spread over 0.45 of its width (at most 20 targets get sparks). The damage is dealt once at the burst, and the flower stays 8 ticks in
   its `burst` animation before it is removed. A flower saved while bursting loads back as burst and does not burst again.
 - **Cast.** The scythe is raised to the right and driven down toward the ground (`ScytheAnimations.FLOWER`, 0.75 s, not held), and the
   planting has a wet thud and a sprout squelch. A pulse that swells and quickens plays when the last second starts.

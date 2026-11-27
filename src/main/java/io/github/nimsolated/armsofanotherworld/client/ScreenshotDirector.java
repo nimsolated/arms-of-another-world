@@ -99,7 +99,7 @@ public final class ScreenshotDirector {
     private static final double TARGET_DISTANCE_BLOCKS = 3.5;
     private static final double ABILITY_TARGET_DISTANCE_BLOCKS = 4.0;
     private static final float FLOWER_AIM_PITCH = 35.0f;
-    private static final int TICKS_TO_SETTLE_AFTER_THE_FLOWER_BURST = 4;
+    private static final int TICKS_TO_SETTLE_AFTER_THE_FLOWER_BURST = 6;
     /** More than enough for the top mastery level, so that every ability is unlocked. */
     private static final double FULL_MASTERY_XP = 30_000;
     /** To the player's left, so that the player does not hide it from the camera behind them. */

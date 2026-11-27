@@ -56,6 +56,10 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FLOWER_PETAL =
             REGISTER.register("flower_petal", () -> new SimpleParticleType(false));
 
+    /** The splash of blood at the middle of a Crimson Flower's burst. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> FLOWER_SPLASH =
+            REGISTER.register("flower_splash", () -> new SimpleParticleType(false));
+
     private ModParticles() {
     }
 }

@@ -33,6 +33,9 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
 
     /** The most targets that get a burst of sparks, so a crowd does not flood the network with particles. */
     private static final int MOST_SPARKED_TARGETS = 20;
+    private static final int SPARKS_PER_TARGET = 9;
+    /** How far around a target the sparks spread, as a share of its width. */
+    private static final double SPARK_SPREAD = 0.45;
     private static final int RING_EMBERS_WHILE_WAITING = 8;
     private static final int RING_EMBERS_WHILE_ARMING = 14;
     private static final int TICKS_BETWEEN_RINGS_WHILE_WAITING = 6;
@@ -161,11 +164,11 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
         if (BURSTING.equals(accessor) && level().isClientSide && isBursting()) {
             for (int petal = 0; petal < PETALS_IN_A_BURST; petal++) {
                 double angle = random.nextDouble() * 2 * Math.PI;
-                double outward = 0.08 + random.nextDouble() * 0.25;
+                double outward = 0.12 + random.nextDouble() * 0.375;
                 level().addParticle(ModParticles.FLOWER_PETAL.get(), getX(), getY() + 0.4, getZ(), Math.cos(angle) * outward,
                         0.15 + random.nextDouble() * 0.3, Math.sin(angle) * outward);
             }
-            level().addParticle(ModParticles.PACT_BURST.get(), getX(), getY() + 0.5, getZ(), 0.0, 0.0, 0.0);
+            level().addParticle(ModParticles.FLOWER_SPLASH.get(), getX(), getY() + 0.9, getZ(), 0.0, 0.0, 0.0);
         }
     }
 
@@ -204,8 +207,8 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
                 entity -> canBeHit(entity) && entity.getBoundingBox().distanceToSqr(position()) <= radius * radius)) {
             target.hurt(source, damage);
             if (sparked++ < MOST_SPARKED_TARGETS) {
-                serverLevel.sendParticles(ModParticles.OTHERWORLD_SPARK.get(), target.getX(), target.getY(0.6), target.getZ(), 6,
-                        target.getBbWidth() * 0.3, target.getBbHeight() * 0.25, target.getBbWidth() * 0.3, 0.03);
+                serverLevel.sendParticles(ModParticles.OTHERWORLD_SPARK.get(), target.getX(), target.getY(0.6), target.getZ(), SPARKS_PER_TARGET,
+                        target.getBbWidth() * SPARK_SPREAD, target.getBbHeight() * SPARK_SPREAD * 0.8, target.getBbWidth() * SPARK_SPREAD, 0.04);
             }
         }
         serverLevel.playSound(null, getX(), getY(), getZ(), ModSounds.CRIMSON_FLOWER_BURST.get(), SoundSource.PLAYERS, 1.0f, 0.95f + random.nextFloat() * 0.1f);
