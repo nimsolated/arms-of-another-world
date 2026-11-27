@@ -2,6 +2,7 @@ package io.github.nimsolated.armsofanotherworld.config;
 
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import com.mojang.logging.LogUtils;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReapDash;
 import io.github.nimsolated.armsofanotherworld.framework.combat.AttackHold;
 import io.github.nimsolated.armsofanotherworld.framework.combat.ComboTracker;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.MasteryCurve;
@@ -38,6 +39,8 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue REAPER_CHARGED_DAMAGE;
     private static final ModConfigSpec.DoubleValue REAPER_CHARGED_RADIUS_BLOCKS;
     private static final ModConfigSpec.DoubleValue REAPER_CHARGED_COOLDOWN_SECONDS;
+    private static final ModConfigSpec.DoubleValue REAPER_CHARGED_DASH_BLOCKS;
+    private static final ModConfigSpec.DoubleValue REAPER_CHARGED_DASH_SECONDS;
     private static final ModConfigSpec.DoubleValue SIPHON_CAST_RANGE_BLOCKS;
     private static final ModConfigSpec.DoubleValue SIPHON_BREAK_DISTANCE_BLOCKS;
     private static final ModConfigSpec.DoubleValue SIPHON_COOLDOWN_SECONDS;
@@ -106,6 +109,11 @@ public final class ServerConfig {
                 .defineInRange("chargedRadiusBlocks", 3.5, 1.0, 8.0);
         REAPER_CHARGED_COOLDOWN_SECONDS = builder.comment("Seconds after a charged attack before the next one can be released.")
                 .defineInRange("chargedCooldownSeconds", 1.5, 0.0, 10.0);
+        REAPER_CHARGED_DASH_BLOCKS = builder.comment("How far the player dashes forward before the charged attack's sweep, in blocks. 0 means no dash.")
+                .defineInRange("chargedDashBlocks", 3.0, 0.0, 10.0);
+        REAPER_CHARGED_DASH_SECONDS = builder.comment("How long that dash lasts, in seconds, which is also how long the sweep waits after the release. "
+                + "The server counts 20 ticks a second, so this is rounded to a whole number of ticks.")
+                .defineInRange("chargedDashSeconds", 0.33, 0.05, 2.0);
         SIPHON_CAST_RANGE_BLOCKS = builder.comment("How far away Blood Siphon can pick its target, in blocks.")
                 .defineInRange("bloodSiphonCastRangeBlocks", 9.0, 1.0, 64.0);
         SIPHON_BREAK_DISTANCE_BLOCKS = builder.comment("How far the target can get from the Reaper before Blood Siphon breaks, in blocks.")
@@ -276,6 +284,15 @@ public final class ServerConfig {
 
     public static double reaperChargedRadiusBlocks() {
         return REAPER_CHARGED_RADIUS_BLOCKS.get();
+    }
+
+    public static double reaperChargedDashBlocks() {
+        return REAPER_CHARGED_DASH_BLOCKS.get();
+    }
+
+    /** How many ticks the charged attack's dash lasts, the nearest whole number to the configured seconds. */
+    public static int reaperChargedDashTicks() {
+        return ReapDash.ticksFor(REAPER_CHARGED_DASH_SECONDS.get(), TICKS_PER_SECOND);
     }
 
     public static double reaperArcDegrees() {

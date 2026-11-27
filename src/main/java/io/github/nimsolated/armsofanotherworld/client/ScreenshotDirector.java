@@ -63,6 +63,15 @@ public final class ScreenshotDirector {
     private static final int CHARGE_PROBE_PRESS_TICK = 6;
     private static final int CHARGE_PROBE_HOLD = 14;
     private static final int CHARGE_PROBE_CHECK_AFTER = 8;
+    // After the release the player dashes before the sweep: still the charge pose a few ticks in, and the sweep's swing once the
+    // dash (7 ticks) and the time for the message to arrive are over. The dash goes about 3 blocks, which is measured.
+    private static final int CHARGE_PROBE_STILL_DASHING_AFTER = 3;
+    private static final int CHARGE_PROBE_SWEPT_AFTER = 12;
+    private static final double DASH_BLOCKS_LEAST = 2.5;
+    private static final double DASH_BLOCKS_MOST = 3.5;
+    /** Where the player stood when the button was let go, to measure the dash from. */
+    private static double dashStartX;
+    private static double dashStartZ;
     /** The pictures are written on another thread, so the game waits a little after the last one before it closes. */
     private static final int TICKS_TO_FINISH_WRITING = 40;
     /** The glow pulses, so every picture holds it at a point of its beat: the top of the strong throb, or the rest between beats. */
@@ -241,15 +250,33 @@ public final class ScreenshotDirector {
                     throw failed("Holding the attack button at a block did not start the charge (the animation is %s)".formatted(animation));
                 }
             }
-            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD -> KeyMapping.set(attack, false);
-            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD + CHARGE_PROBE_CHECK_AFTER -> {
+            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD -> {
+                dashStartX = minecraft.player.getX();
+                dashStartZ = minecraft.player.getZ();
+                KeyMapping.set(attack, false);
+            }
+            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD + CHARGE_PROBE_STILL_DASHING_AFTER -> {
                 String animation = ScytheSwingStore.animation(playerId);
-                LOGGER.info("[screenshots] Charge check: {} ticks after the release the animation is {}", CHARGE_PROBE_CHECK_AFTER, animation);
+                LOGGER.info("[screenshots] Charge check: {} ticks after the release the animation is {}", CHARGE_PROBE_STILL_DASHING_AFTER, animation);
+                if (!ScytheAnimations.CHARGE.equals(animation)) {
+                    throw failed("The sweep came before the dash was over (the animation is %s)".formatted(animation));
+                }
+            }
+            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD + CHARGE_PROBE_SWEPT_AFTER -> {
+                String animation = ScytheSwingStore.animation(playerId);
+                // The player faces south (+z), and the dash goes the way they face whatever their pitch is.
+                double forward = minecraft.player.getZ() - dashStartZ;
+                double sideways = minecraft.player.getX() - dashStartX;
+                LOGGER.info("[screenshots] Charge check: {} ticks after the release the animation is {}, and the player dashed {} blocks forward and {} sideways",
+                        CHARGE_PROBE_SWEPT_AFTER, animation, "%.2f".formatted(forward), "%.2f".formatted(sideways));
                 if (!ScytheAnimations.REAP.equals(animation)) {
                     throw failed("Letting go of a charge at a block did not reap (the animation is %s)".formatted(animation));
                 }
+                if (forward < DASH_BLOCKS_LEAST || forward > DASH_BLOCKS_MOST || Math.abs(sideways) > 0.5) {
+                    throw failed("The charged attack's dash went %.2f blocks forward and %.2f sideways, not about 3 forward".formatted(forward, sideways));
+                }
             }
-            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD + 2 * CHARGE_PROBE_CHECK_AFTER + 20 -> {
+            case CHARGE_PROBE_PRESS_TICK + CHARGE_PROBE_HOLD + CHARGE_PROBE_SWEPT_AFTER + 20 -> {
                 enter(Phase.SHOOTING);
                 show(minecraft, SHOTS.getFirst());
             }
