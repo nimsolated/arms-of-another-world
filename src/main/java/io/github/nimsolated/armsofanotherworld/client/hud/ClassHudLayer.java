@@ -203,7 +203,7 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
     }
 
     /** The target whose Deep Wounds the passive slot shows: the one under the crosshair, or else the one hit last. */
-    private static Optional<StackDisplay.Entry> chooseStacks(Minecraft minecraft, long now) {
+    public static Optional<StackDisplay.Entry> chooseStacks(Minecraft minecraft, long now) {
         // A target that died or left the world has nothing left to show, whatever time its stacks had left.
         DeepWoundsHudStore.prune(id -> {
             Entity entity = minecraft.level.getEntity(id);

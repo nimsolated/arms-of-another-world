@@ -36,6 +36,7 @@ public final class ModItemExtensions {
                 // Made on first use, because the models are not loaded yet when the extensions are registered.
                 if (renderer == null) {
                     renderer = new GeoItemRenderer<>(new DefaultedItemGeoModel<>(scythe));
+                    renderer.addRenderLayer(new ScytheGlowLayer(renderer));
                 }
                 return renderer;
             }

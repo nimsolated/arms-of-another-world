@@ -112,7 +112,8 @@ class ScytheModelFilesTest {
         }
         double drop = highestAny - lowestBladeY;
         assertTrue(farthestForward < -22, "the blade should reach far forward (negative z), but the farthest cube starts at " + farthestForward);
-        assertTrue(mostBackward < 4, "and nothing but the shaft should be on the player's side, but a cube reaches " + mostBackward);
+        // The collar has a short spur on its back, opposite the blade, which reaches about 5 sixteenths.
+        assertTrue(mostBackward < 6, "and nothing but the shaft and that spur should be on the player's side, but a cube reaches " + mostBackward);
         assertTrue(drop < 0.6 * -farthestForward, "the blade reaches " + -farthestForward + " forward but droops " + drop + " down the shaft, so its tip would point down");
         assertTrue(widestAcross <= 3, "the blade is thin from side to side, but a cube of it is " + widestAcross + " from the middle");
     }
