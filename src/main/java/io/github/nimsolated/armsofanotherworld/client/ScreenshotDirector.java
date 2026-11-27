@@ -47,8 +47,8 @@ public final class ScreenshotDirector {
 
     private static final String WORLD_NAME = "shots";
     private static final long WORLD_SEED = 12345L;
-    /** A stuck run must not hang the build, so the game closes itself after this long. */
-    private static final long TIMEOUT_NANOS = 4L * 60 * 1_000_000_000L;
+    /** A stuck run must not hang the build, so it fails after this long. The limit is wide because CI draws with software rendering. */
+    private static final long TIMEOUT_NANOS = 8L * 60 * 1_000_000_000L;
     private static final int TICKS_BEFORE_OPENING_THE_WORLD = 40;
     private static final int TICKS_TO_SETTLE_IN_THE_WORLD = 100;
     private static final int TICKS_TO_SETTLE_AFTER_A_CHANGE = 12;
@@ -110,9 +110,7 @@ public final class ScreenshotDirector {
             minecraft.options.pauseOnLostFocus = false;
         }
         if (System.nanoTime() - startedAt > TIMEOUT_NANOS) {
-            LOGGER.error("[screenshots] Timed out in {} at shot {}", phase, shotIndex);
-            close(minecraft);
-            return;
+            throw failed("Timed out in %s at shot %d".formatted(phase, shotIndex));
         }
         ticksInPhase++;
         switch (phase) {
@@ -183,6 +181,12 @@ public final class ScreenshotDirector {
         ticksInPhase = 0;
     }
 
+    /** A failed run crashes the game, so that the Gradle task and the CI job that run it fail too (closing it would exit with success). */
+    private static IllegalStateException failed(String reason) {
+        phase = Phase.DONE;
+        return new IllegalStateException("[screenshots] " + reason);
+    }
+
     private static void close(Minecraft minecraft) {
         phase = Phase.DONE;
         minecraft.stop();
@@ -204,9 +208,7 @@ public final class ScreenshotDirector {
     private static void setUpTheScene(Minecraft minecraft) {
         IntegratedServer server = minecraft.getSingleplayerServer();
         if (server == null) {
-            LOGGER.error("[screenshots] There is no integrated server to set the scene on");
-            close(minecraft);
-            return;
+            throw failed("There is no integrated server to set the scene on");
         }
         server.execute(() -> {
             CommandSourceStack source = server.createCommandSourceStack().withSuppressedOutput();
