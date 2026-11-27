@@ -83,22 +83,36 @@ class ScytheModelFilesTest {
 
     /**
      * GeckoLib builds each cube from -(origin.x + size.x), so the blade, which is meant to point out to the player's right in the
-     * game (toward +x of the item), must be on the negative x side of the file. This keeps it from being mirrored back.
+     * game (toward +x of the item), must be on the negative x side of the file. The blade also lies flat and bends forward, away
+     * from the player, which is toward negative z, so its tip points outward and not down. This keeps both from being undone.
      */
     @Test
-    void theBladeIsOnTheNegativeSideOfTheFileBecauseGeckoLibFlipsX() throws IOException {
+    void theBladeReachesTowardNegativeXAndBendsTowardNegativeZ() throws IOException {
         String geometry = read("geo/item/crimson_reaper_scythe.geo.json");
-        Matcher origins = Pattern.compile("\"origin\"\\s*:\\s*\\[\\s*([-0-9.]+)\\s*,").matcher(geometry);
-        Matcher sizes = Pattern.compile("\"size\"\\s*:\\s*\\[\\s*([-0-9.]+)\\s*,").matcher(geometry);
+        String number = "\\s*([-0-9.]+)\\s*";
+        Matcher origins = Pattern.compile("\"origin\"\\s*:\\s*\\[" + number + "," + number + "," + number + "\\]").matcher(geometry);
+        Matcher sizes = Pattern.compile("\"size\"\\s*:\\s*\\[" + number + "," + number + "," + number + "\\]").matcher(geometry);
 
-        double leftmost = Double.MAX_VALUE;
-        double rightmost = -Double.MAX_VALUE;
+        double lowestX = Double.MAX_VALUE;
+        double highestX = -Double.MAX_VALUE;
+        double lowestZ = Double.MAX_VALUE;
+        double highestZ = -Double.MAX_VALUE;
+        double lowestBladeY = Double.MAX_VALUE;
         while (origins.find() && sizes.find()) {
-            double from = Double.parseDouble(origins.group(1));
-            leftmost = Math.min(leftmost, from);
-            rightmost = Math.max(rightmost, from + Double.parseDouble(sizes.group(1)));
+            double x = Double.parseDouble(origins.group(1));
+            double z = Double.parseDouble(origins.group(3));
+            lowestX = Math.min(lowestX, x);
+            highestX = Math.max(highestX, x + Double.parseDouble(sizes.group(1)));
+            lowestZ = Math.min(lowestZ, z);
+            highestZ = Math.max(highestZ, z + Double.parseDouble(sizes.group(3)));
+            if (z < -12) {
+                lowestBladeY = Math.min(lowestBladeY, Double.parseDouble(origins.group(2)));
+            }
         }
-        assertTrue(leftmost < -15, "the blade should reach far to the negative side, but the leftmost cube starts at " + leftmost);
-        assertTrue(rightmost < 6, "and nothing but the vines should be on the positive side, but a cube reaches " + rightmost);
+        assertTrue(lowestX < -15, "the blade should reach far to the negative x side, but the leftmost cube starts at " + lowestX);
+        assertTrue(highestX < 6, "and nothing but the vines should be on the positive x side, but a cube reaches " + highestX);
+        assertTrue(lowestZ < -20, "the blade should bend far toward negative z, away from the player, but the farthest cube starts at " + lowestZ);
+        assertTrue(highestZ < 4, "and nothing but the shaft should be on the player's side, but a cube reaches " + highestZ);
+        assertTrue(lowestBladeY > 10, "the tip of the blade stays up at the top of the shaft instead of drooping down it: " + lowestBladeY);
     }
 }
