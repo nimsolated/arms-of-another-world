@@ -7,6 +7,7 @@ import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.combat.AttackHold;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload.Action;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
@@ -27,6 +28,10 @@ public final class ReaperInput {
             }
             return;
         }
+        if (isDashing(player)) {
+            // The charged attack is under way: nothing else the button does counts until its sweep is over.
+            return;
+        }
         AttackHold hold = player.getData(ReaperAttachments.ATTACK_HOLD);
         switch (action) {
             case PRESS -> hold.press(now);
@@ -37,7 +42,7 @@ public final class ReaperInput {
             case RELEASE -> {
                 switch (hold.release(now, ServerConfig.reaperHoldTimings())) {
                     case TAP -> ReaperCombat.comboHit(player, ReaperCombat.pickTarget(player), now);
-                    case CHARGED -> ReaperCombat.reap(player, now);
+                    case CHARGED -> startDash(player, now);
                     case NONE -> ScytheSwingSync.stop(player);
                 }
             }
@@ -50,8 +55,52 @@ public final class ReaperInput {
      */
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            tickHold(player, player.level().getGameTime());
+            long now = player.level().getGameTime();
+            tickHold(player, now);
+            tickDash(player, now);
         }
+    }
+
+    /**
+     * Starts the dash that comes first in a charged attack: the player is pushed forward, the way they face, and the sweep follows
+     * when the dash is over. The first step is taken at once, so the lunge begins with the release.
+     */
+    static void startDash(ServerPlayer player, long now) {
+        player.setData(ReaperAttachments.REAP_DASH,
+                new ReapDash(now, ServerConfig.reaperChargedDashTicks(), ServerConfig.reaperChargedDashBlocks(), player.getYRot()));
+        tickDash(player, now);
+    }
+
+    /**
+     * Carries a dash on by one tick: pushes the player on each tick of it, and on the tick it is over stops them and does the sweep
+     * where they stand. A player who died or put the scythe away loses the dash and the sweep with it. Whatever the pose of the
+     * charge was, it holds until the sweep plays its own.
+     */
+    public static void tickDash(ServerPlayer player, long now) {
+        ReapDash dash = player.getExistingDataOrNull(ReaperAttachments.REAP_DASH);
+        if (dash == null) {
+            return;
+        }
+        if (!isActiveReaper(player)) {
+            player.removeData(ReaperAttachments.REAP_DASH);
+            ScytheSwingSync.stop(player);
+            return;
+        }
+        ReapDash.Step step = dash.step(now);
+        // The game does not move a player on the server, it moves with what their client reports, so the push is given to the client
+        // each tick (hurtMarked sends it), and the height is left as it is for gravity and jumps.
+        Vec3 motion = player.getDeltaMovement();
+        player.setDeltaMovement(step.velocityX(), motion.y, step.velocityZ());
+        player.hurtMarked = true;
+        if (step.sweep()) {
+            player.removeData(ReaperAttachments.REAP_DASH);
+            ReaperCombat.reap(player, now);
+        }
+    }
+
+    /** Whether a charged attack's dash is running for this player. */
+    public static boolean isDashing(ServerPlayer player) {
+        return player.getExistingDataOrNull(ReaperAttachments.REAP_DASH) != null;
     }
 
     /** The check of {@link #onPlayerTick}, at a time of the caller's choosing. */

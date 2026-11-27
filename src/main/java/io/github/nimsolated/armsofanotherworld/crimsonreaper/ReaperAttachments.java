@@ -25,6 +25,10 @@ public final class ReaperAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<AttackHold>> ATTACK_HOLD =
             REGISTER.register("attack_hold", () -> AttachmentType.builder(AttackHold::new).build());
 
+    /** On the Reaper: the dash that comes before a charged attack's sweep, while it runs. Gone with a logout or a death. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ReapDash>> REAP_DASH =
+            REGISTER.register("reap_dash", () -> AttachmentType.<ReapDash>builder(() -> null).build());
+
     public static final Codec<CooldownTracker<ResourceLocation>> COOLDOWNS_CODEC =
             Codec.unboundedMap(ResourceLocation.CODEC, Codec.LONG).xmap(CooldownTracker::new, CooldownTracker::entries);
 

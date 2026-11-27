@@ -258,9 +258,15 @@ attack button's press and release.
   resets. (P, D that the combo is custom per class)
 - Each hit deals Weapon Damage to every living target in a frontal arc and applies **1 Deep Wounds stack** to each
   target hit (D).
-- **Holding** the attack button charges. Releasing after the charge time performs a 360° reap around the user for
-  Weapon Damage to every living target in range, applying **2 Deep Wounds stacks** to each (D). The combo starts
-  again after a reap (P). The cooldown only blocks the next reap, and taps still work during it (P).
+- **Holding** the attack button charges. Releasing after the charge time (and outside the cooldown) does the charged
+  attack: first the user **dashes 3 blocks forward over 0.33 s** (D), the way they face on the level (looking up or down
+  does not tilt it), and only when the dash is over does the **360° reap** happen around the user, where they now stand,
+  for Weapon Damage to every living target in range, applying **2 Deep Wounds stacks** to each (D). The combo starts
+  again after the reap (P). The cooldown starts at the release and only blocks the next charged attack, and taps still work
+  during it (P).
+- **During the dash** the scythe keeps the charge pose and the reap's own swing, sound and ring start with the sweep. The
+  attack button does nothing until the sweep is over. A wall stops the dash where it is, and the sweep happens there. If
+  the user dies or puts the scythe away during the dash, there is no sweep (P).
 - The attack never targets the user, allies by team, or items.
 
 | Variable | Default | Range | Unit | Status |
@@ -276,11 +282,16 @@ attack button's press and release.
 | Tap threshold | 0.25 | 0.1 to 1 | s | P |
 | Charge time | 0.5 | 0.3 to 5 | s | D |
 | Charged radius | 3.5 | 1 to 8 | blocks | P |
+| Dash distance before the charged sweep (`dash`) | 3 | 0 to 10 | blocks | D |
+| Dash time (`dash_s`), which is also how long the sweep waits after the release | 0.33 | 0.05 to 2 | s | D |
 | Stacks per combo hit | 1 | 1 to 6 | stacks | D |
 | Stacks per charged attack | 2 | 1 to 6 | stacks | D |
 | Cooldown after a charged attack | 1.5 | 0 to 10 | s | P |
 
 **Formula:** Weapon Damage dealt = `weapon_damage_of_hit * multiplier(WR of target)`. It is not scaled by OP.
+Dash: `dash_ticks = max(1, round(dash_s * 20))` (the server counts 20 ticks a second, so 0.33 s is 7 ticks, 0.35 s) and the push is
+`dash / dash_ticks` blocks on each of those ticks along the facing `(-sin(yaw), cos(yaw))`, so it ends exactly `dash` blocks away
+in open ground; the sweep is on the tick after the last push, `dash_ticks` ticks after the release.
 
 **Worked example:** a full combo on a zombie (20 HP, WR 0) deals `6 + 6 + 9 = 21`, killing it on the third hit, and
 leaves 3 Deep Wounds stacks. Against a target with 50 WR, the combo deals `21 * 0.667 = 14`.
@@ -365,8 +376,11 @@ server-authoritative.
 **Acceptance criteria**
 - Three presses within the window play three distinct swings with the listed damage, and a fourth restarts the combo.
 - A hit on three zombies in the arc damages and stacks all three.
-- Holding for the charge time then releasing hits everything around the user for the charged damage and adds 2 stacks
-  to each, and a second release inside the cooldown does nothing.
+- Holding for the charge time then releasing dashes the user 3 blocks forward over 0.35 s (7 ticks), then hits everything
+  around the user, where they stand then, for the charged damage and adds 2 stacks to each, and nothing is hit before the
+  dash is over. A second release inside the cooldown does nothing and does not dash. Presses during the dash are ignored,
+  and putting the scythe away during it cancels the sweep (`ReapDashTest`, `ReaperInputGameTests`, and the charge check of
+  `runClientShots`, which measures the real dash: 3.00 blocks forward).
 - A tap with nothing in front still counts as a hit of the combo.
 - Looking at a block and holding the attack button charges and never mines.
 
@@ -803,7 +817,7 @@ rows are in the game now; the others are planned.
 | Client | `hud.damageNumbers` | true | true or false | P |
 
 The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, tap threshold, charge time, charged
-damage, charged radius, charged cooldown, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
+damage, charged radius, charged cooldown, charged dash distance and time, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
 health share, power per health lost, duration and cooldown, Crimson Flower's cast range, fuse, burst radius, damage
 share and cooldown, Verdict's unlock level, cast range, delay, power share, missing health share and cooldown, base power and power per mastery level) are in the game
 now, with the defaults and ranges of sections 1, 4, 6, 7 and 9, and so are the three client rows below (`controls.shiftTapThresholdSeconds`, `hud.scale` and `hud.damageNumbers`).
