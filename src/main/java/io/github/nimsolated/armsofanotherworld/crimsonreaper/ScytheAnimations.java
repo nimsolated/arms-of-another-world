@@ -16,9 +16,11 @@ public final class ScytheAnimations {
     public static final String CHARGE = "charge";
     /** The spin of the charged attack. */
     public static final String REAP = "reap";
+    /** The scythe thrust out toward the target of a Blood Siphon, which stays out until the link ends. */
+    public static final String SIPHON = "siphon";
 
     public static final List<String> COMBO = List.of(COMBO_1, COMBO_2, COMBO_3);
-    public static final List<String> ALL = List.of(COMBO_1, COMBO_2, COMBO_3, CHARGE, REAP);
+    public static final List<String> ALL = List.of(COMBO_1, COMBO_2, COMBO_3, CHARGE, REAP, SIPHON);
 
     private ScytheAnimations() {
     }
@@ -30,6 +32,6 @@ public final class ScytheAnimations {
 
     /** Whether the animation stays on its last pose until another one starts, instead of ending. */
     public static boolean holdsLastPose(String trigger) {
-        return CHARGE.equals(trigger);
+        return CHARGE.equals(trigger) || SIPHON.equals(trigger);
     }
 }

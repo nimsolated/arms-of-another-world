@@ -7,7 +7,6 @@ import io.github.nimsolated.armsofanotherworld.framework.damage.DamageResistance
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -20,7 +19,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class BloodSiphonCast {
 
     private static final long TICKS_PER_SECOND = 20;
-    private static final long DRAIN_INTERVAL_TICKS = TICKS_PER_SECOND;
+    static final long DRAIN_INTERVAL_TICKS = TICKS_PER_SECOND;
 
     private BloodSiphonCast() {
     }
@@ -51,6 +50,13 @@ public final class BloodSiphonCast {
                 cooldowns.pruned(now).started(ReaperAbilities.BLOOD_SIPHON, now, ServerConfig.bloodSiphonCooldownTicks()));
         reaper.setData(ReaperAttachments.SIPHON_LINK,
                 SiphonLink.start(target.getUUID(), now, BloodSiphon.INSTANCES, DRAIN_INTERVAL_TICKS));
+        BloodSiphonSync.started(reaper, target, now + BloodSiphon.INSTANCES * DRAIN_INTERVAL_TICKS);
+    }
+
+    /** Ends the link, whether it ran out or broke, and tells the players near it. */
+    private static void endLink(ServerPlayer reaper) {
+        reaper.removeData(ReaperAttachments.SIPHON_LINK);
+        BloodSiphonSync.ended(reaper);
     }
 
     /** Runs for every player every tick, so a player with no link must cost next to nothing. */
@@ -73,7 +79,7 @@ public final class BloodSiphonCast {
                 || !(found instanceof LivingEntity target)
                 || !target.isAlive()
                 || target.distanceToSqr(reaper) > breakDistance * breakDistance) {
-            reaper.removeData(ReaperAttachments.SIPHON_LINK);
+            endLink(reaper);
             return;
         }
         if (!link.due(now)) {
@@ -83,7 +89,7 @@ public final class BloodSiphonCast {
         drain(reaper, target);
         SiphonLink next = link.afterDrain(now, DRAIN_INTERVAL_TICKS);
         if (next == null) {
-            reaper.removeData(ReaperAttachments.SIPHON_LINK);
+            endLink(reaper);
         } else {
             reaper.setData(ReaperAttachments.SIPHON_LINK, next);
         }
@@ -99,8 +105,6 @@ public final class BloodSiphonCast {
         // Not capped by the target's health: the link heals the full drain even from a target that was nearly dead.
         double dealt = DamageResistance.apply(drain, target.getAttributeValue(ModAttributes.OTHERWORLDLY_RESISTANCE));
         reaper.heal((float) dealt);
-        if (target.isAlive()) {
-            level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY(0.5), target.getZ(), 3, 0.2, 0.2, 0.2, 0.0);
-        }
+        BloodSiphonSync.drained(reaper, target, dealt);
     }
 }
