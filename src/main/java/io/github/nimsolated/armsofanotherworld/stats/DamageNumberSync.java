@@ -68,7 +68,7 @@ public final class DamageNumberSync {
 
     @Nullable
     private static DamageNumberKind kindOf(DamageSource source) {
-        if (source.is(ModDamageTypes.WEAPON_DAMAGE)) {
+        if (source.is(ModDamageTypes.WEAPON_DAMAGE_TYPES)) {
             return DamageNumberKind.WEAPON;
         }
         if (source.is(ModDamageTypes.OTHERWORLDLY_DAMAGE)) {

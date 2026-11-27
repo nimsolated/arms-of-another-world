@@ -16,7 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** The Crimson Reaper's passive: a bleed that deals Otherworldly Damage to its target once a second. */
+/** The Crimson Reaper's passive: a bleed that deals Weapon Damage (with no knockback) to its target once a second. */
 public final class DeepWounds {
 
     private DeepWounds() {
@@ -94,7 +94,7 @@ public final class DeepWounds {
         ticked.damage().forEach((owner, damage) -> {
             ServerPlayer reaper = online.apply(owner);
             if (reaper != null && damage > 0) {
-                target.hurt(ModDamageTypes.source(level, ModDamageTypes.OTHERWORLDLY_DAMAGE, reaper), damage.floatValue());
+                target.hurt(ModDamageTypes.source(level, ModDamageTypes.BLEED_DAMAGE, reaper), damage.floatValue());
             }
         });
         if (target.isAlive()) {

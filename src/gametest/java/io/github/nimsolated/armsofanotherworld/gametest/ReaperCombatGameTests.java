@@ -211,6 +211,25 @@ public final class ReaperCombatGameTests {
     }
 
     @GameTest(template = TEMPLATE)
+    public static void theBleedTickIsWeaponDamageSoOnlyWeaponResistanceReducesItAndItNeverPushes(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        Map<UUID, ServerPlayer> online = Map.of(attacker.getUUID(), attacker);
+        Mob weaponResistant = spawnAt(helper, EntityType.CREEPER, 0, 2);
+        weaponResistant.getAttribute(ModAttributes.WEAPON_RESISTANCE).setBaseValue(100);
+        Mob otherworldlyResistant = spawnAt(helper, EntityType.CREEPER, 1, 2);
+        otherworldlyResistant.getAttribute(ModAttributes.OTHERWORLDLY_RESISTANCE).setBaseValue(100);
+        for (Mob target : new Mob[] {weaponResistant, otherworldlyResistant}) {
+            // One stack of 10 power bleeds for 15% of it, 1.5, once a second.
+            DeepWounds.apply(attacker, target, 1, 0, 10.0);
+            DeepWounds.tick(target, 20, online::get);
+        }
+        expectLost(helper, weaponResistant, 0.75, "100 Weapon Resistance halves a bleed tick of 1.5");
+        expectLost(helper, otherworldlyResistant, 1.5, "Otherworldly Resistance does not touch it");
+        helper.assertTrue(weaponResistant.getDeltaMovement().horizontalDistanceSqr() < 1e-9, "and a bleed tick does not push its target");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
     public static void theBleedHurtsOnceASecondForSixSecondsAtTheOpFromTheApplication(GameTestHelper helper) {
         ServerPlayer attacker = attackerFacingSouth(helper);
         Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);

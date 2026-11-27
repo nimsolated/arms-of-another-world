@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "armsofanotherworld:otherworldly_damage"
+    "armsofanotherworld:otherworldly_damage",
+    "armsofanotherworld:bleed_damage"
   ]
 }

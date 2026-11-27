@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "armsofanotherworld:weapon_damage",
+    "armsofanotherworld:bleed_damage"
+  ]
+}

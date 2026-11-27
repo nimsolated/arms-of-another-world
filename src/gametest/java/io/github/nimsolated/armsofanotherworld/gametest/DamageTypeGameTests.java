@@ -1,6 +1,9 @@
 package io.github.nimsolated.armsofanotherworld.gametest;
 
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
+import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberKind;
+import io.github.nimsolated.armsofanotherworld.network.DamageNumberPayload;
+import io.github.nimsolated.armsofanotherworld.stats.DamageNumberSync;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
 import java.util.List;
@@ -10,6 +13,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
@@ -46,7 +50,7 @@ public final class DamageTypeGameTests {
     /** Armor is added to an entity's attributes on its next tick, so armor tests wait this many ticks. */
     private static final long EQUIPMENT_SETTLE_TICKS = 2L;
     private static final List<ResourceKey<DamageType>> MOD_TYPES = List.of(
-            ModDamageTypes.WEAPON_DAMAGE, ModDamageTypes.OTHERWORLDLY_DAMAGE, ModDamageTypes.PURE_DAMAGE);
+            ModDamageTypes.WEAPON_DAMAGE, ModDamageTypes.OTHERWORLDLY_DAMAGE, ModDamageTypes.PURE_DAMAGE, ModDamageTypes.BLEED_DAMAGE);
 
     private DamageTypeGameTests() {
     }
@@ -130,6 +134,41 @@ public final class DamageTypeGameTests {
             pig.hurt(modSource(helper, ModDamageTypes.WEAPON_DAMAGE), HIT);
             expectLost(helper, pig, testCase[1], "weapon damage against " + testCase[0] + " resistance");
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void theBleedIsWeaponDamageSoWeaponResistanceReducesItAndOtherworldlyResistanceDoesNot(GameTestHelper helper) {
+        Pig weaponResistant = spawnPig(helper);
+        setStat(weaponResistant, ModAttributes.WEAPON_RESISTANCE, 100);
+        weaponResistant.hurt(modSource(helper, ModDamageTypes.BLEED_DAMAGE), HIT);
+        expectLost(helper, weaponResistant, 5, "100 Weapon Resistance halves the bleed");
+
+        Pig otherworldlyResistant = spawnPig(helper);
+        setStat(otherworldlyResistant, ModAttributes.OTHERWORLDLY_RESISTANCE, 100);
+        otherworldlyResistant.hurt(modSource(helper, ModDamageTypes.BLEED_DAMAGE), HIT);
+        expectLost(helper, otherworldlyResistant, HIT, "Otherworldly Resistance does not touch the bleed");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void theBleedCountsAsWeaponDamageInTheTagAndTheNumberButOtherworldlyDamageDoesNot(GameTestHelper helper) {
+        DamageSource bleed = modSource(helper, ModDamageTypes.BLEED_DAMAGE);
+        helper.assertTrue(bleed.is(ModDamageTypes.WEAPON_DAMAGE_TYPES), "the bleed is in the Weapon Damage tag");
+        helper.assertTrue(modSource(helper, ModDamageTypes.WEAPON_DAMAGE).is(ModDamageTypes.WEAPON_DAMAGE_TYPES), "and so is a hit");
+        helper.assertTrue(!modSource(helper, ModDamageTypes.OTHERWORLDLY_DAMAGE).is(ModDamageTypes.WEAPON_DAMAGE_TYPES), "Otherworldly Damage is not");
+
+        ServerPlayer attacker = GameTestSupport.fakePlayer(helper);
+        Pig pig = spawnPig(helper);
+        DamageNumberPayload number = DamageNumberSync.numberFor(pig, ModDamageTypes.source(helper.getLevel(), ModDamageTypes.BLEED_DAMAGE, attacker), 5f);
+        helper.assertTrue(number != null && number.kind() == DamageNumberKind.WEAPON.id(), "the bleed's number is the Weapon color");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void theBleedHasNoKnockbackAndAHitHas(GameTestHelper helper) {
+        helper.assertTrue(modSource(helper, ModDamageTypes.BLEED_DAMAGE).is(DamageTypeTags.NO_KNOCKBACK), "the bleed does not push");
+        helper.assertTrue(!modSource(helper, ModDamageTypes.WEAPON_DAMAGE).is(DamageTypeTags.NO_KNOCKBACK), "a weapon hit does");
         helper.succeed();
     }
 
