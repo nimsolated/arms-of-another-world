@@ -294,6 +294,15 @@ Dash: `dash_ticks = max(1, round(dash_s * 20))` (the server counts 20 ticks a se
 `dash / dash_ticks` blocks on each of those ticks along the facing `(-sin(yaw), cos(yaw))`, so it ends exactly `dash` blocks away
 in open ground; the sweep is on the tick after the last push, `dash_ticks` ticks after the release.
 
+**How the dash is driven (as built):** the player's movement belongs to their client, so the server does not push the player. At the release it
+sends the player one message (ticks, distance and facing) and their client runs the dash, counting its own ticks: one push for each, then the
+stop, through the player's normal movement, so it is smooth and a wall stops it. Counting its own ticks, the client always covers the whole
+distance, however it stutters or whenever messages arrive (a version that pushed from the server's clock came up short, 1.78 blocks in a test
+with a 250 ms stutter). The keys do not push the player while the dash runs, so a held key cannot lengthen or bend it. The server keeps
+the timing, the cancel and the sweep, which still happens on its tick and where the server sees the player, so after a stutter the sweep can
+come from a position a little short of the dash's end (accepted, P). A client that skips the dash only costs itself the lunge, since the
+sweep is decided by the server (accepted).
+
 **Worked example:** a full combo on a zombie (20 HP, WR 0) deals `6 + 6 + 9 = 21`, killing it on the third hit, and
 leaves 3 Deep Wounds stacks. Against a target with 50 WR, the combo deals `21 * 0.667 = 14`.
 
@@ -381,7 +390,8 @@ server-authoritative.
   around the user, where they stand then, for the charged damage and adds 2 stacks to each, and nothing is hit before the
   dash is over. A second release inside the cooldown does nothing and does not dash. Presses during the dash are ignored,
   and putting the scythe away during it cancels the sweep (`ReapDashTest`, `ReaperInputGameTests`, and the charge check of
-  `runClientShots`, which measures the real dash: 3.00 blocks forward).
+  `runClientShots`, which measures the real dash: 3.00 blocks forward, within 0.05, with a 250 ms stutter of the client right after the
+  release and the forward key held through the dash; `ReapDashRunTest`).
 - A tap with nothing in front still counts as a hit of the combo.
 - Looking at a block and holding the attack button charges and never mines.
 

@@ -8,13 +8,18 @@ import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ClassSwitching;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReapDash;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReapDashRun;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Timings;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload.Action;
+import io.github.nimsolated.armsofanotherworld.network.ReapDashPayload;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,7 +27,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -129,42 +133,55 @@ public final class ReaperInputGameTests {
         helper.succeed();
     }
 
+    /** Releases a hold the way the client's two messages would arrive, and returns the dashes the server told the client to run. */
+    private static List<ReapDashPayload> holdAndCollectTheDashes(ServerPlayer player, long pressAt, long releaseAt) {
+        List<ReapDashPayload> sent = new ArrayList<>();
+        ReaperInput.observeDashes((target, payload) -> sent.add(payload));
+        try {
+            hold(player, pressAt, releaseAt);
+        } finally {
+            ReaperInput.stopObservingDashes();
+        }
+        return sent;
+    }
+
     @GameTest(template = TEMPLATE)
-    public static void theDashPushesTheChargerForwardOnEachTickAndTheSweepWaitsForItsEnd(GameTestHelper helper) {
+    public static void theReleaseTellsTheClientToRunTheDashAndTheSweepWaitsForItsEnd(GameTestHelper helper) {
         ServerPlayer attacker = attackerFacingSouth(helper);
         Mob ahead = spawnAt(helper, EntityType.CREEPER, 0, 2);
         int ticks = ServerConfig.reaperChargedDashTicks();
-        double step = ServerConfig.reaperChargedDashBlocks() / ticks;
 
-        hold(attacker, 0, 20);
+        List<ReapDashPayload> sent = holdAndCollectTheDashes(attacker, 0, 20);
         helper.assertTrue(ReaperInput.isDashing(attacker), "a full charge starts the dash");
-        helper.assertTrue(Math.abs(attacker.getDeltaMovement().z - step) < 1e-6 && Math.abs(attacker.getDeltaMovement().x) < 1e-6,
-                "the first push comes with the release, toward the south, the way the player faces: " + attacker.getDeltaMovement());
+        helper.assertValueEqual(sent.size(), 1, "and tells the client once");
+        helper.assertValueEqual(sent.get(0).ticks(), ticks, "to dash for the configured ticks");
+        helper.assertTrue(sent.get(0).blocks() == ServerConfig.reaperChargedDashBlocks(), "for the configured distance");
+        helper.assertTrue(sent.get(0).yawDegrees() == attacker.getYRot(), "the way the player faces");
+        helper.assertTrue(attacker.getDeltaMovement().horizontalDistanceSqr() < 1e-12, "the server does not push the player itself: their client moves them");
         for (long tick = 21; tick < 20 + ticks; tick++) {
             ReaperInput.tickDash(attacker, tick);
-            Vec3 motion = attacker.getDeltaMovement();
-            helper.assertTrue(Math.abs(motion.z - step) < 1e-6 && Math.abs(motion.x) < 1e-6, "pushed " + step + " forward on tick " + tick + ": " + motion);
+            helper.assertTrue(attacker.getDeltaMovement().horizontalDistanceSqr() < 1e-12, "still no push from the server, tick " + tick);
             expectLost(helper, ahead, 0, "nothing is hit while the dash runs, tick " + tick);
         }
         ReaperInput.tickDash(attacker, 20 + ticks);
         expectLost(helper, ahead, 12, "the sweep comes when the dash is over");
-        helper.assertTrue(attacker.getDeltaMovement().horizontalDistanceSqr() < 1e-12, "and the push stops");
         helper.assertTrue(!ReaperInput.isDashing(attacker), "and the dash is done");
         helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)
-    public static void theSweepIsCenteredWhereTheDashEndsAndNotWhereItBegan(GameTestHelper helper) {
+    public static void theSweepIsCenteredWhereTheClientsDashEndsAndNotWhereItBegan(GameTestHelper helper) {
         ServerPlayer attacker = attackerFacingSouth(helper);
         Mob far = spawnAt(helper, EntityType.CREEPER, 0, 6);
         int ticks = ServerConfig.reaperChargedDashTicks();
 
-        hold(attacker, 0, 20);
-        // The game moves the player itself on the server from the client's reports, so the test moves the fake player by the push.
-        movedByThePush(attacker);
+        List<ReapDashPayload> sent = holdAndCollectTheDashes(attacker, 0, 20);
+        // The game moves the player from their client, so the test plays the client: it runs the dash the message describes, a step a tick.
+        ReapDashRun run = new ReapDashRun(sent.get(0).ticks(), sent.get(0).blocks(), sent.get(0).yawDegrees());
+        movedByTheClient(attacker, run);
         for (long tick = 21; tick < 20 + ticks; tick++) {
             ReaperInput.tickDash(attacker, tick);
-            movedByThePush(attacker);
+            movedByTheClient(attacker, run);
             expectLost(helper, far, 0, "6 blocks away is out of the 3.5 block circle while the dash runs, tick " + tick);
         }
         ReaperInput.tickDash(attacker, 20 + ticks);
@@ -172,9 +189,29 @@ public final class ReaperInputGameTests {
         helper.succeed();
     }
 
-    private static void movedByThePush(ServerPlayer player) {
-        Vec3 push = player.getDeltaMovement();
-        player.setPos(player.getX() + push.x, player.getY(), player.getZ() + push.z);
+    private static void movedByTheClient(ServerPlayer player, ReapDashRun run) {
+        ReapDash.Step step = run.next();
+        player.setPos(player.getX() + step.velocityX(), player.getY(), player.getZ() + step.velocityZ());
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void aTapACancelledHoldAndAChargeInsideTheCooldownTellTheClientNothing(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        helper.assertTrue(holdAndCollectTheDashes(attacker, 0, 3).isEmpty(), "a tap does not dash");
+
+        helper.assertValueEqual(holdAndCollectTheDashes(attacker, 100, 120).size(), 1, "a full charge does");
+        ReaperInput.tickDash(attacker, 120 + ServerConfig.reaperChargedDashTicks());
+        helper.assertTrue(holdAndCollectTheDashes(attacker, 125, 145).isEmpty(), "a charge inside the cooldown does not");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void theDashMessageSurvivesItsCodec(GameTestHelper helper) {
+        ByteBuf buffer = Unpooled.buffer();
+        ReapDashPayload.CODEC.encode(buffer, new ReapDashPayload(7, 3.0, -123.5f));
+        helper.assertValueEqual(ReapDashPayload.CODEC.decode(buffer), new ReapDashPayload(7, 3.0, -123.5f), "the message read back");
+        helper.assertValueEqual(buffer.readableBytes(), 0, "nothing left over");
+        helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)

@@ -8,6 +8,7 @@ import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.BloodSiphonCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonFlowerEntity;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonPactCast;
+import io.github.nimsolated.armsofanotherworld.hud.ReapDashStore;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.VerdictPhase;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.VerdictScytheEntity;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWounds;
@@ -91,9 +92,14 @@ public final class ScreenshotDirector {
     private static final int CHARGE_PROBE_SETTLE_AFTER_SWEEP = 8;
     /** The dash is over before the sweep, so the player has gone at least this far by the time its swing shows (the last push may not have landed). */
     private static final double DASH_BLOCKS_AT_SWEEP_LEAST = 1.5;
-    private static final double DASH_BLOCKS_LEAST = 2.0;
-    private static final double DASH_BLOCKS_MOST = 3.5;
+    private static final double DASH_BLOCKS_LEAST = 2.95;
+    private static final double DASH_BLOCKS_MOST = 3.05;
+    private static final long CLIENT_HITCH_MILLISECONDS = 250;
     /** Where the player stood when the button was let go, to measure the dash from. */
+    private static double dashEndForward;
+    private static double dashEndSideways;
+    private static boolean dashKeyDone;
+    private static boolean dashSeenRunning;
     private static double dashStartX;
     private static double dashStartZ;
     private static int chargePoseSeenAt;
@@ -347,9 +353,27 @@ public final class ScreenshotDirector {
         InputConstants.Key attack = minecraft.options.keyAttack.getKey();
         int playerId = minecraft.player.getId();
         String animation = ScytheSwingStore.animation(playerId);
+        if (releasedAt != 0 && !dashKeyDone) {
+            boolean running = ReapDashStore.current() != null;
+            if (running) {
+                if (!dashSeenRunning) {
+                    // The forward key is held for as long as the client runs the dash, which must ignore it: it would add to a dash that did not.
+                    dashSeenRunning = true;
+                    KeyMapping.set(minecraft.options.keyUp.getKey(), true);
+                }
+                // The last position seen while the dash runs is where it ends: the tick after, the player has the keys back.
+                dashEndForward = minecraft.player.getZ() - dashStartZ;
+                dashEndSideways = minecraft.player.getX() - dashStartX;
+            } else if (dashSeenRunning) {
+                KeyMapping.set(minecraft.options.keyUp.getKey(), false);
+                dashKeyDone = true;
+            }
+        }
         if (ticksInPhase == 1) {
             look(minecraft, 90);
             chargePoseSeenAt = 0;
+            dashSeenRunning = false;
+            dashKeyDone = false;
             releasedAt = 0;
             sweepSeenAt = 0;
         } else if (ticksInPhase == CHARGE_PROBE_PRESS_TICK) {
@@ -372,6 +396,9 @@ public final class ScreenshotDirector {
                 throw failed("Holding the attack button at a block did not start the charge (the animation is %s)".formatted(animation));
             }
         } else if (releasedAt != 0 && sweepSeenAt == 0) {
+            if (ticksInPhase == releasedAt + 1) {
+                hitchTheClient();
+            }
             if (ScytheAnimations.REAP.equals(animation)) {
                 sweepSeenAt = ticksInPhase;
                 // The dash comes first: by the time the sweep's swing shows, the player has already gone (nearly) all the way.
@@ -386,8 +413,8 @@ public final class ScreenshotDirector {
             }
         } else if (sweepSeenAt != 0 && ticksInPhase == sweepSeenAt + CHARGE_PROBE_SETTLE_AFTER_SWEEP) {
             // The player faces south (+z), and the dash goes the way they face whatever their pitch is.
-            double forward = minecraft.player.getZ() - dashStartZ;
-            double sideways = minecraft.player.getX() - dashStartX;
+            double forward = dashEndForward;
+            double sideways = dashEndSideways;
             LOGGER.info("[screenshots] Charge check: the player dashed {} blocks forward and {} sideways", "%.2f".formatted(forward), "%.2f".formatted(sideways));
             if (forward < DASH_BLOCKS_LEAST || forward > DASH_BLOCKS_MOST || Math.abs(sideways) > 0.5) {
                 throw failed("The charged attack's dash went %.2f blocks forward and %.2f sideways, not about 3 forward".formatted(forward, sideways));
@@ -395,6 +422,20 @@ public final class ScreenshotDirector {
         } else if (sweepSeenAt != 0 && ticksInPhase == sweepSeenAt + CHARGE_PROBE_SETTLE_AFTER_SWEEP + 20) {
             enter(Phase.SHOOTING);
             show(minecraft, SHOTS.getFirst());
+        }
+    }
+
+    /**
+     * A stutter of the client, as a busy machine or a loading chunk gives: this thread stops for a while, and the integrated server, which
+     * has a thread of its own, goes on ticking. The client then has several ticks to catch up on at once, and the messages that came in
+     * meanwhile (a push, then the stop) are all there before it has run them. The dash must still be 3 blocks.
+     */
+    private static void hitchTheClient() {
+        LOGGER.info("[screenshots] Charge check: the client stops for {} ms, right after the release", CLIENT_HITCH_MILLISECONDS);
+        try {
+            Thread.sleep(CLIENT_HITCH_MILLISECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
         }
     }
 
