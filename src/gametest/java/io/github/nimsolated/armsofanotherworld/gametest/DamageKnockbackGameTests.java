@@ -101,7 +101,7 @@ public final class DamageKnockbackGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void aCrimsonFlowerBurstDoesNotPush(GameTestHelper helper) {
-        ServerPlayer reaper = attackerFacingSouth(helper);
+        ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 3);
         Mob target = spawnAt(helper, EntityType.CREEPER, 0, 3);
         for (int y = 1; y <= 3; y++) {
             helper.setBlock(new BlockPos(2, y, 8), Blocks.STONE);

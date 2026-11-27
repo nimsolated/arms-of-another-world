@@ -19,6 +19,7 @@ import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.network.HudStatePayload;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.gametest.framework.GameTest;
@@ -58,7 +59,7 @@ public final class HudStateGameTests {
         helper.assertValueEqual(state.cooldowns().get(ReaperAbilities.BLOOD_SIPHON), new HudState.AbilityCooldown(320, 320), "the cooldown of Blood Siphon");
         helper.assertValueEqual(state.cooldowns().size(), 1, "and only that one");
         helper.assertValueEqual(state.masteryLevel(), 4, "the mastery level");
-        helper.assertValueEqual(state.ultimateUnlockLevel(), 4, "the unlock level of the ultimate");
+        helper.assertValueEqual(state.unlockLevels(), List.of(0, 2, 3, 4), "the unlock level of each ability");
         helper.assertTrue(HudStateBuilder.of(reaper, 400).cooldowns().isEmpty(), "a cooldown that is over is no longer listed");
         helper.assertValueEqual(HudStateBuilder.of(reaper, 100), state, "and the state stays equal while nothing changes");
         helper.succeed();
@@ -103,8 +104,8 @@ public final class HudStateGameTests {
         HudState full = new HudState(Phase.ATTUNING, Optional.of(REAPER), 1234, 60,
                 Map.of(ReaperAbilities.BLOOD_SIPHON, new HudState.AbilityCooldown(320, 320),
                         ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD, new HudState.AbilityCooldown(2_600_000_000L, 2600)),
-                7, 4, 1_000, 180, 15, 640);
-        HudState empty = new HudState(Phase.NEUTRAL, Optional.empty(), 0, 0, Map.of(), 0, 4, 0, 0, 0, 0);
+                7, List.of(0, 2, 3, 4), 1_000, 180, 15, 640);
+        HudState empty = new HudState(Phase.NEUTRAL, Optional.empty(), 0, 0, Map.of(), 0, List.of(), 0, 0, 0, 0);
         for (HudState state : new HudState[] {full, empty}) {
             FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
             HudStatePayload.CODEC.encode(buffer, new HudStatePayload(state));

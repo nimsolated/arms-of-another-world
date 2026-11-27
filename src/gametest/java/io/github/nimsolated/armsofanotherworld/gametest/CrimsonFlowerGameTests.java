@@ -7,6 +7,7 @@ import static io.github.nimsolated.armsofanotherworld.gametest.ReaperCombatGameT
 
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
+import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonFlowerCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonFlowerEntity;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonPactCast;
@@ -84,7 +85,7 @@ public final class CrimsonFlowerGameTests {
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200)
     public static void aCastPlantsOneFlowerAndItBurstsAfterThreeSecondsForTwentySixWithoutChangingBlocks(GameTestHelper helper) {
-        ServerPlayer reaper = attackerFacingSouth(helper);
+        ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 3);
         Mob near = spawnAt(helper, EntityType.CREEPER, 0, 4);
         Mob behindWall = spawnAt(helper, EntityType.CREEPER, -3, 6);
         Mob far = spawnAt(helper, EntityType.CREEPER, 0, -1.5);
@@ -113,7 +114,7 @@ public final class CrimsonFlowerGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void aBlockOutOfRangeIsNotAimedAtAndACastInsideTheCooldownPlantsNothingNew(GameTestHelper helper) {
-        ServerPlayer reaper = attackerFacingSouth(helper);
+        ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 3);
         placeWall(helper);
         helper.assertTrue(CrimsonFlowerCast.aimedPoint(reaper, 2.0) == null, "the wall is 5.5 blocks away, past a range of 2");
         helper.assertTrue(CrimsonFlowerCast.aimedPoint(reaper, 10.0) != null, "and within a range of 10");
@@ -130,7 +131,7 @@ public final class CrimsonFlowerGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void theBurstSparesTheOwnerTheirTeamAndTheirTamedPets(GameTestHelper helper) {
-        ServerPlayer owner = GameTestSupport.activeHurtableReaper(helper);
+        ServerPlayer owner = GameTestSupport.withMastery(GameTestSupport.activeHurtableReaper(helper), 3);
         faceSouthAtTheMiddle(helper, owner);
         Mob teammate = spawnAt(helper, EntityType.CREEPER, 0, 4);
         Wolf pet = (Wolf) spawnAt(helper, EntityType.WOLF, 1, 4);
@@ -160,7 +161,7 @@ public final class CrimsonFlowerGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void thePowerIsStoredAtPlantingSoAPactThatEndsBeforeTheBurstStillCountsAndResistanceApplies(GameTestHelper helper) {
-        ServerPlayer reaper = attackerFacingSouth(helper);
+        ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 3);
         Mob plain = spawnAt(helper, EntityType.CREEPER, 0, 4);
         Mob resistant = spawnAt(helper, EntityType.CREEPER, -2, 4);
         resistant.getAttribute(ModAttributes.OTHERWORLDLY_RESISTANCE).setBaseValue(50);
@@ -179,7 +180,7 @@ public final class CrimsonFlowerGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void aFlowerCannotBeHurtAndKeepsItsFuseAndPowerThroughASave(GameTestHelper helper) {
-        ServerPlayer reaper = attackerFacingSouth(helper);
+        ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 3);
         CrimsonFlowerEntity flower = plantOne(helper, reaper);
 
         helper.assertTrue(!flower.hurt(helper.getLevel().damageSources().generic(), 100f), "damage does nothing");
@@ -197,12 +198,12 @@ public final class CrimsonFlowerGameTests {
 
     @GameTest(template = TEMPLATE)
     public static void aBurstWhoseOwnerIsNotAroundStillHurtsButCreditsNobody(GameTestHelper helper) {
-        ServerPlayer away = attackerFacingSouth(helper);
+        ServerPlayer away = GameTestSupport.withMastery(attackerFacingSouth(helper), 3);
         Mob first = spawnAt(helper, EntityType.CREEPER, 0, 4);
         CrimsonFlowerEntity flower = plantOne(helper, away);
         flower.burst(helper.getLevel());
         expectLost(helper, first, 26, "the burst still hurts when the owner is not in the world");
-        near(helper, MasteryService.xpOf(away, REAPER), 0, "and credits nobody");
+        near(helper, MasteryService.xpOf(away, REAPER), ServerConfig.masteryCurve().totalXpForLevel(3), "and credits nobody, so the XP is only what the test gave");
         flower.discard();
 
         helper.succeed();

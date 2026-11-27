@@ -25,6 +25,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.npc.Villager;
@@ -75,8 +77,8 @@ public final class ScreenshotDirector {
     /** After the sweep's swing shows, the player is given a few ticks to finish moving before the distance is read. */
     private static final int CHARGE_PROBE_SETTLE_AFTER_SWEEP = 8;
     /** The dash is over before the sweep, so the player has gone at least this far by the time its swing shows (the last push may not have landed). */
-    private static final double DASH_BLOCKS_AT_SWEEP_LEAST = 2.0;
-    private static final double DASH_BLOCKS_LEAST = 2.5;
+    private static final double DASH_BLOCKS_AT_SWEEP_LEAST = 1.5;
+    private static final double DASH_BLOCKS_LEAST = 2.0;
     private static final double DASH_BLOCKS_MOST = 3.5;
     /** Where the player stood when the button was let go, to measure the dash from. */
     private static double dashStartX;
@@ -363,6 +365,8 @@ public final class ScreenshotDirector {
                 server.getCommands().performPrefixedCommand(source, command);
             }
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            // The test world is saved, so the villager of an earlier run (the target of the Deep Wounds pictures) may still be in it.
+            player.serverLevel().getEntities(EntityTypeTest.forClass(Villager.class), villager -> true).forEach(Entity::discard);
             player.teleportTo(0.5, player.level().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0), 0.5);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
         });

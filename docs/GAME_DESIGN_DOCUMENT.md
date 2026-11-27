@@ -19,7 +19,8 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
 - The Forge of Another World, structures, dormant weapons and trials.
 - Gear, enchantments and effects that give power or resistance. Resistances start at zero and can only be changed
   with commands and data packs.
-- Mastery choices (sidegrades) and cosmetics. Levels give scaling and the ultimate unlock only.
+- The mastery picks (option A or B at levels 1, 5, 6, 7, 8 and 9), level 10's enhancement and the level 8 cosmetic: the ladder is decided
+  (section 10) but not built, so levels give the ability unlocks and the Deep Wounds and Blood Siphon scaling only.
 - Sprint, airborne and fourth-hit attacks, and prestige.
 - Other cast styles than cast on press, ability recasts, the cancel key and controller support.
 - Terrain destruction, block creation, parties, friendly-fire rules beyond teams, arena mode, worlds as dimensions
@@ -64,13 +65,13 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
 - Health values: 1 OP is worth 1 HP of damage when an ability says 100% of OP.
 
 **Sources of OP.** The game adds them where OP is read (`PowerSources.of`): the Otherworldly Power attribute, which
-carries gear, potions and effects, plus the class base and the mastery bonus. The last two are not attribute modifiers,
-so `/attribute` shows only the first part.
+carries gear, potions and effects, plus the class base. The base is not an attribute modifier, so `/attribute` shows only
+the first part. Mastery levels give no power.
 
 | Source | In the MVP | Status |
 |---|---|---|
 | Class base power | The Reaper has 10 (`crimsonReaper.basePower`) | P |
-| Mastery level | +0.5 OP per level, so +5 at level 10 (`crimsonReaper.powerPerMasteryLevel`) | P |
+| Mastery level | None. Mastery levels no longer give OP (the owner's decision); obtainable Fragments are planned for power | D |
 | Potions and effects | Crimson Pact (in the game, as an attribute modifier); others by command | D (sources), P (values) |
 | Gear and enchantments | Out of scope | D (source) |
 
@@ -83,12 +84,11 @@ so `/attribute` shows only the first part.
 | Damage taken (Weapon, Otherworldly) | `damage * multiplier(R)` with `R` the target's WR or OR |
 | Damage taken (Pure) | `damage` |
 | Effective health against a type | `health * (1 + R / 100)` |
-| Reaper power at mastery level `ML` | `OP(ML) = 10 + 0.5 * ML` |
+| Reaper power | `OP = 10 + gear, potions and effects` (it does not depend on the mastery level) |
 
 | Variable | Symbol | Default | Range | Unit | Status |
 |---|---|---|---|---|---|
 | Otherworldly Power | `OP` | 10 | 0 to 10,000 | HP of damage per 100% | P |
-| Power per mastery level | | 0.5 | 0 to 10 | OP per level | P |
 | Weapon Resistance | `WR` | 0 | -1,000 to 10,000 | points | D |
 | Otherworldly Resistance | `OR` | 0 | -1,000 to 10,000 | points | D |
 
@@ -457,7 +457,7 @@ shulker, vex and wither, in the tag `armsofanotherworld:bloodless`, which data p
 ## 6. Blood Siphon
 
 **Rules**
-- **Ability 1.** Targets a mob or another player and links to them for 6 s, draining their life in **6 instances, one
+- **Ability 1**, unlocked at mastery level 0 (D). Targets a mob or another player and links to them for 6 s, draining their life in **6 instances, one
   per second**, dealing Otherworldly Damage (D). The first instance lands 1 s after the cast (P).
 - Cast range **9 blocks** from the crosshair target (D). The target is the living entity under the crosshair (P).
 - The Reaper **heals for 100% of the amount drained** (D), up to their maximum health, with any excess lost (P).
@@ -515,7 +515,7 @@ class or dying ends it. Blood Siphon is not scaled by OP. A bloodless target can
 ## 7. Crimson Pact
 
 **Rules**
-- **Ability 2.** Self-cast. The Reaper loses **25% of their current health** as **Pure Damage** that ignores totems,
+- **Ability 2**, unlocked at mastery level 2 (D). Self-cast. The Reaper loses **25% of their current health** as **Pure Damage** that ignores totems,
   and gains Otherworldly Power equal to **300% of the health lost**, for **9 s** (D).
 - Pure Damage ignores resistances, absorption and shields (D). The loss has no knockback (P).
 - It cannot kill the user, because it takes only a share of current health.
@@ -528,7 +528,7 @@ class or dying ends it. Blood Siphon is not scaled by OP. A bloodless target can
 | Duration | | 9 | 1 to 60 | s | D |
 | Cooldown | | 26 | 1 to 600 | s | D |
 
-**Formulas:** health lost = `0.25 * current_hp`. Power gained = `3 * health_lost`. Power while active = `OP(ML) + gained`.
+**Formulas:** health lost = `0.25 * current_hp`. Power gained = `3 * health_lost`. Power while active = `OP + gained`.
 
 **Worked example:** at 20 HP the Reaper loses 5 HP and gains 15 OP. At ML 0 their OP goes from 10 to 25 for 9 s. At
 8 HP they lose 2 and gain 6, so more health is worth more power. At ML 10, 15 becomes 30.
@@ -554,7 +554,7 @@ amount. Dying removes the effect. The buff is not extended by a recast, since th
 ## 8. Crimson Flower
 
 **Rules**
-- **Ability 3.** A skillshot that plants a **crimson flower entity** on the ground at the crosshair point, within
+- **Ability 3**, unlocked at mastery level 3 (D). A skillshot that plants a **crimson flower entity** on the ground at the crosshair point, within
   **21 blocks** (D). If no block is in range, the cast fails and starts no cooldown (P).
 - After **3 s** the flower bursts, dealing **260% of OP** as Otherworldly Damage to every living target within
   **6 blocks** of it (D). It does not hurt the user or allies, and there is no falloff (P).
@@ -654,8 +654,8 @@ normally.
   toward a level, so 149.9 XP is still level 0. Stored values that are negative or not numbers load as 0.
 - It persists through death, logouts and the weapon being lost. Any copy of the scythe uses the holder's mastery.
 - It is sent only to its owner's client, since nobody else's client needs it.
-- In the MVP a level gives: scaling for Deep Wounds and Blood Siphon (D), +0.5 OP (P), and the ultimate at level 4 (D).
-  There are no choices, so respec is not used yet. Its rule is already decided: always free, with a 5 min cooldown per
+- A level gives the unlocks of the ladder below, and the scaling of Deep Wounds and Blood Siphon (D). It gives no OP. The picks of the
+  ladder are not built yet, so respec is not used yet. Its rule is already decided: always free, with a 5 min cooldown per
   class.
 - Gaining a level plays a sound and shows a chat message. The HUD message comes with the HUD. Losing a level (a lower
   `set`) shows nothing.
@@ -671,14 +671,38 @@ normally.
 - **Which mobs (D):** hostile mobs and bosses only, which is every mob of the monster category. Healing and ability-hit
   experience wait for the abilities.
 
+**The level ladder (D, the owner's design for every class).** Each mastery level gives something fixed, the same for all classes:
+
+| Level | What it gives | Status |
+|---|---|---|
+| 0 | The first ability is available from the start | In the game |
+| 1 | Pick option A or option B, either of which enhances the 1st ability | Decided, not built |
+| 2 | Unlocks the 2nd ability | In the game |
+| 3 | Unlocks the 3rd ability | In the game |
+| 4 | Unlocks the 4th ability, the ultimate | In the game |
+| 5 | Pick A or B, either of which enhances the 2nd ability | Decided, not built |
+| 6 | Pick A or B, either of which enhances the 3rd ability | Decided, not built |
+| 7 | Pick A or B, either of which enhances the ultimate | Decided, not built |
+| 8 | Pick A or B, either of which enhances the weapon's basic attacks and charged attacks; the weapon's appearance is also visually improved as a cosmetic bonus | Decided, not built |
+| 9 | Pick A or B, either of which enhances the passive ability | Decided, not built |
+| 10 | No pick. All abilities are enhanced again (a new mechanic or a plain stat buff) | Decided, not built |
+
+What option A and option B do, what the level 10 enhancement is and what the level 8 cosmetic looks like are not designed yet (open
+questions in the CDD). A pick is saved per player per class and can be changed for free with a 5 minute cooldown (the respec rule
+below). Mastery levels give **no Otherworldly Power** (the owner's decision): power comes from the class's base power and from gear,
+potions and effects, and a different system for it, obtainable **Fragments** (items bought or found, in the spirit of a MOBA's shop but
+made for Minecraft), is planned and not designed. The ability unlock levels are config values (`crimsonReaper.bloodSiphonUnlockLevel`,
+`crimsonPactUnlockLevel`, `crimsonFlowerUnlockLevel`, `verdictUnlockLevel`), and a cast of a locked ability does nothing, costs no
+cooldown and shows "<ability> needs mastery level N" on the action bar.
+
 **XP curve (D that the base is 150 and the exponent 1.6, adjustable):** level `n` costs `round(150 * n^1.6)` XP.
 
 | Level | XP for the level | Total XP | Time at about 1,200 XP/h |
 |---|---|---|---|
 | 1 | 150 | 150 | 8 min |
-| 2 | 455 | 605 | 30 min |
-| 3 | 870 | 1,475 | 1.2 h |
-| 4 (ultimate) | 1,378 | 2,853 | 2.4 h |
+| 2 (ability 2 unlocks) | 455 | 605 | 30 min |
+| 3 (ability 3 unlocks) | 870 | 1,475 | 1.2 h |
+| 4 (ultimate unlocks) | 1,378 | 2,853 | 2.4 h |
 | 5 | 1,970 | 4,823 | 4 h |
 | 6 | 2,637 | 7,460 | 6.2 h |
 | 7 | 3,375 | 10,835 | 9 h |
@@ -750,7 +774,7 @@ cooldown still shows the seconds left on the action bar when it is cast, and a l
 there, as a fallback.
 
 **Part 1 as built:** the server sends the client one small message with the class phase, the running cooldowns and the
-unlock level, and sends it again only when one of them changes (a relog, a respawn or a dimension change sends it
+unlock levels of the four abilities, and sends it again only when one of them changes (a relog, a respawn or a dimension change sends it
 afresh). The client draws nothing until it has a state, and nothing unless a class weapon is held. The layout is worked
 out from the sizes alone (`HudLayout`) and tested so that nothing overlaps. It starts 10 pixels to the right of the
 hotbar and, from the bottom up, has a row of slots (the passive and three abilities of 32 pixels and the ultimate of 40,
@@ -788,7 +812,7 @@ icon with no number when there is none. The server tells the player's client whe
 stacks, with the tick they run out at, so the client works out the expiry by itself. A target that dies or leaves the world
 stops being shown at once. While an ability cools down its icon is dark,
 a dark layer over it shrinks clockwise and ends at the top, and the seconds are written at the bottom of the slot, centered
-across it (tenths under 10 s). The locked ultimate has a dark icon with a padlock, and "Mastery 4" in its label row in
+across it (tenths under 10 s). A locked ability has a dark icon with a padlock, and "Mastery N" (its unlock level) in its label row in
 place of its key. When the ultimate becomes ready its border pulses and a sound plays once, but not when joining a world
 in which it is already ready. The attunement bar and its "Attuning" text are in the status row. Only the Crimson Reaper has slots so far. A main arm set to left puts the offhand slot
 where this HUD is, which is not handled yet.
@@ -798,7 +822,7 @@ where this HUD is, which is not handled yet.
   ultimate, which is larger.
 - Each slot shows an icon and its label: the live key, or "Passive". A cooling-down ability also shows a radial sweep
   with the seconds left.
-- A locked ultimate shows a lock and "Mastery 4". A ready ultimate pulses and plays a sound.
+- A locked ability (Crimson Pact below level 2, Crimson Flower below 3, the ultimate below 4) shows a lock and "Mastery N". A ready ultimate pulses and plays a sound.
 - An attunement bar shows during the 2 s delay.
 - A combo counter shows the hit number in the string, while a combo is running.
 - The passive slot shows the number of Deep Wounds stacks on the target (for example 4/6). An effect icon with a timer
@@ -839,7 +863,7 @@ rows are in the game now; the others are planned.
 The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, tap threshold, charge time, charged
 damage, charged radius, charged cooldown, charged dash distance and time, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
 health share, power per health lost, duration and cooldown, Crimson Flower's cast range, fuse, burst radius, damage
-share and cooldown, Verdict's unlock level, cast range, delay, power share, missing health share and cooldown, base power and power per mastery level) are in the game
+share and cooldown, Verdict's unlock level, cast range, delay, power share, missing health share and cooldown, ability unlock levels, base power) are in the game
 now, with the defaults and ranges of sections 1, 4, 6, 7 and 9, and so are the three client rows below (`controls.shiftTapThresholdSeconds`, `hud.scale` and `hud.damageNumbers`).
 
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.

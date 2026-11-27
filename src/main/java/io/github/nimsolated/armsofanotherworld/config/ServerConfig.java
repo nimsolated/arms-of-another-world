@@ -53,6 +53,9 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue FLOWER_BURST_RADIUS_BLOCKS;
     private static final ModConfigSpec.DoubleValue FLOWER_DAMAGE_SHARE;
     private static final ModConfigSpec.DoubleValue FLOWER_COOLDOWN_SECONDS;
+    private static final ModConfigSpec.IntValue SIPHON_UNLOCK_LEVEL;
+    private static final ModConfigSpec.IntValue PACT_UNLOCK_LEVEL;
+    private static final ModConfigSpec.IntValue FLOWER_UNLOCK_LEVEL;
     private static final ModConfigSpec.IntValue VERDICT_UNLOCK_LEVEL;
     private static final ModConfigSpec.DoubleValue VERDICT_CAST_RANGE_BLOCKS;
     private static final ModConfigSpec.DoubleValue VERDICT_DELAY_SECONDS;
@@ -60,7 +63,6 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue VERDICT_MISSING_HEALTH_SHARE;
     private static final ModConfigSpec.DoubleValue VERDICT_COOLDOWN_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_BASE_POWER;
-    private static final ModConfigSpec.DoubleValue REAPER_POWER_PER_LEVEL;
 
     /** Asked for every tick for every player, so the same settings return the same object instead of a new one. */
     private static volatile Timings cachedTimings;
@@ -138,6 +140,12 @@ public final class ServerConfig {
                 .defineInRange("crimsonFlowerDamageShare", 2.6, 0.0, 10.0);
         FLOWER_COOLDOWN_SECONDS = builder.comment("Seconds before Crimson Flower can be cast again.")
                 .defineInRange("crimsonFlowerCooldownSeconds", 33.0, 1.0, 600.0);
+        SIPHON_UNLOCK_LEVEL = builder.comment("The mastery level at which the Crimson Reaper's first ability, Blood Siphon, unlocks.")
+                .defineInRange("bloodSiphonUnlockLevel", 0, 0, 10);
+        PACT_UNLOCK_LEVEL = builder.comment("The mastery level at which the Crimson Reaper's second ability, Crimson Pact, unlocks.")
+                .defineInRange("crimsonPactUnlockLevel", 2, 0, 10);
+        FLOWER_UNLOCK_LEVEL = builder.comment("The mastery level at which the Crimson Reaper's third ability, Crimson Flower, unlocks.")
+                .defineInRange("crimsonFlowerUnlockLevel", 3, 0, 10);
         VERDICT_UNLOCK_LEVEL = builder.comment("The mastery level at which the Crimson Reaper's ultimate unlocks.")
                 .defineInRange("verdictUnlockLevel", 4, 0, 10);
         VERDICT_CAST_RANGE_BLOCKS = builder.comment("How far away Verdict of the Blood God can pick its target, in blocks.")
@@ -152,8 +160,6 @@ public final class ServerConfig {
                 .defineInRange("verdictCooldownSeconds", 130.0, 1.0, 3600.0);
         REAPER_BASE_POWER = builder.comment("Otherworldly Power the Crimson Reaper has while its class is active.")
                 .defineInRange("basePower", 10.0, 0.0, 10_000.0);
-        REAPER_POWER_PER_LEVEL = builder.comment("Otherworldly Power the Crimson Reaper gains for each mastery level.")
-                .defineInRange("powerPerMasteryLevel", 0.5, 0.0, 10.0);
         builder.pop();
 
         SPEC = builder.build();
@@ -254,6 +260,18 @@ public final class ServerConfig {
         return Math.round(FLOWER_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND);
     }
 
+    public static int bloodSiphonUnlockLevel() {
+        return SIPHON_UNLOCK_LEVEL.get();
+    }
+
+    public static int crimsonPactUnlockLevel() {
+        return PACT_UNLOCK_LEVEL.get();
+    }
+
+    public static int crimsonFlowerUnlockLevel() {
+        return FLOWER_UNLOCK_LEVEL.get();
+    }
+
     public static int verdictUnlockLevel() {
         return VERDICT_UNLOCK_LEVEL.get();
     }
@@ -306,10 +324,6 @@ public final class ServerConfig {
     /** Power a class gives while it is active. Only the Crimson Reaper exists, so any other class gives none. */
     public static double classBasePower(ResourceLocation classId) {
         return ModClasses.CRIMSON_REAPER.equals(classId) ? REAPER_BASE_POWER.get() : 0.0;
-    }
-
-    public static double classPowerPerMasteryLevel(ResourceLocation classId) {
-        return ModClasses.CRIMSON_REAPER.equals(classId) ? REAPER_POWER_PER_LEVEL.get() : 0.0;
     }
 
     public static Timings classSwitchTimings() {
