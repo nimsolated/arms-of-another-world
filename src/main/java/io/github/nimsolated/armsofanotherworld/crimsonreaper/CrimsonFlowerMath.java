@@ -15,6 +15,10 @@ public final class CrimsonFlowerMath {
     public static final int MIDDLE_STACKS = 4;
     public static final int EDGE_STACKS = 2;
 
+    /** The level 10 enhancement: a Reaper inside the burst of their own flower gets this much Weapon and Otherworldly Resistance for this long (12 seconds). */
+    public static final double GUARD_RESISTANCE = 30.0;
+    public static final long GUARD_TICKS = 12 * 20;
+
     private CrimsonFlowerMath() {
     }
 

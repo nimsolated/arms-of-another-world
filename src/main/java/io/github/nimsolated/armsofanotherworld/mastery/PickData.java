@@ -23,11 +23,14 @@ public record PickData(Map<ResourceLocation, ClassPicks> byClass) {
     /** At most this many classes and picks are read from a message, so a broken one cannot ask for a huge map. */
     private static final int MAX_CLASSES = 64;
     private static final int MAX_PICKS = 64;
+    private static final int MAX_COUNTERS = 32;
+    private static final int MAX_COUNTER_NAME_LENGTH = 64;
 
     private static final Codec<ClassPicks> CLASS_CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("picks", Map.of()).forGetter(classPicks -> toStored(classPicks.picks())),
-            Codec.LONG.optionalFieldOf("respecReadyAt", 0L).forGetter(ClassPicks::respecReadyAt))
-            .apply(instance, (stored, readyAt) -> new ClassPicks(fromStored(stored), Math.max(0L, readyAt))));
+            Codec.LONG.optionalFieldOf("respecReadyAt", 0L).forGetter(ClassPicks::respecReadyAt),
+            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("counters", Map.of()).forGetter(ClassPicks::counters))
+            .apply(instance, (stored, readyAt, counters) -> new ClassPicks(fromStored(stored), Math.max(0L, readyAt), sanitizedCounters(counters))));
 
     public static final Codec<PickData> CODEC = Codec.unboundedMap(ResourceLocation.CODEC, CLASS_CODEC).xmap(PickData::new, PickData::byClass);
 
@@ -45,6 +48,17 @@ public record PickData(Map<ResourceLocation, ClassPicks> byClass) {
         Map<ResourceLocation, ClassPicks> updated = new HashMap<>(byClass);
         updated.put(classId, picks);
         return new PickData(updated);
+    }
+
+    /** Stored data can be edited by hand: a counter with no name or a negative value is dropped. */
+    private static Map<String, Integer> sanitizedCounters(Map<String, Integer> stored) {
+        Map<String, Integer> clean = new HashMap<>();
+        stored.forEach((name, value) -> {
+            if (!name.isBlank() && name.length() <= MAX_COUNTER_NAME_LENGTH && value >= 0) {
+                clean.put(name, value);
+            }
+        });
+        return clean;
     }
 
     private static Map<String, String> toStored(MasteryPicks picks) {
@@ -80,6 +94,11 @@ public record PickData(Map<ResourceLocation, ClassPicks> byClass) {
                 buffer.writeVarInt(level);
                 buffer.writeVarInt(option.id());
             });
+            buffer.writeVarInt(classPicks.counters().size());
+            classPicks.counters().forEach((name, value) -> {
+                buffer.writeUtf(name, MAX_COUNTER_NAME_LENGTH);
+                buffer.writeVarInt(value);
+            });
         });
     }
 
@@ -105,7 +124,19 @@ public record PickData(Map<ResourceLocation, ClassPicks> byClass) {
                     picks = picks.with(level, option);
                 }
             }
-            byClass.put(classId, new ClassPicks(picks, readyAt));
+            int counterCount = buffer.readVarInt();
+            if (counterCount < 0 || counterCount > MAX_COUNTERS) {
+                throw new DecoderException("too many counters in a class: " + counterCount);
+            }
+            Map<String, Integer> counters = new HashMap<>();
+            for (int counter = 0; counter < counterCount; counter++) {
+                String name = buffer.readUtf(MAX_COUNTER_NAME_LENGTH);
+                int value = buffer.readVarInt();
+                if (!name.isBlank() && value >= 0) {
+                    counters.put(name, value);
+                }
+            }
+            byClass.put(classId, new ClassPicks(picks, readyAt, counters));
         }
         return new PickData(byClass);
     }

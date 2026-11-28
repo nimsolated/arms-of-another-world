@@ -4,6 +4,7 @@ import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.stats.PowerSources;
 import net.minecraft.network.chat.Component;
@@ -55,6 +56,11 @@ public final class VerdictCast {
         double power = objective ? PowerSources.weaponPower(reaper, ModClasses.CRIMSON_REAPER) : PowerSources.of(reaper, ModClasses.CRIMSON_REAPER);
         double share = reaching ? VerdictMath.REACHING_POWER_SHARE : ServerConfig.verdictOpShare();
         scythe.start(reaper, target, power, PowerSources.of(reaper, ModClasses.CRIMSON_REAPER), share, objective, objective, ServerConfig.verdictDelayTicks());
+        // The level 10 enhancement: the missing health share grows with the Verdict's kills, and a kill by this landing counts.
+        if (ReaperPicks.isCapstone(reaper)) {
+            int kills = MasteryPickService.counter(reaper, ModClasses.CRIMSON_REAPER, ReaperPicks.COUNTER_VERDICT_KILLS);
+            scythe.rememberCapstone(VerdictMath.missingShare(ServerConfig.verdictMissingHealthShare(), kills));
+        }
         level.addFreshEntity(scythe);
         ScytheSwingSync.play(reaper, ScytheAnimations.VERDICT);
         level.playSound(null, reaper.getX(), reaper.getY(), reaper.getZ(), ModSounds.VERDICT_CAST.get(), SoundSource.PLAYERS, 1.0f, 1.0f);

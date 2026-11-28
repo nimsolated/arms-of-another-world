@@ -19,8 +19,7 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
 - The Forge of Another World, structures, dormant weapons and trials.
 - Gear, enchantments and effects that give power or resistance. Resistances start at zero and can only be changed
   with commands and data packs.
-- The mastery picks (option A or B at levels 1, 5, 6, 7, 8 and 9), level 10's enhancement and the level 8 cosmetic: the ladder is decided
-  (section 10) but not built, so levels give the ability unlocks and the Deep Wounds and Blood Siphon scaling only.
+- The scythe's two visual upgrades (the level 8 and level 10 cosmetics): their look is not decided (section 10).
 - Sprint, airborne and fourth-hit attacks, and prestige.
 - Other cast styles than cast on press, ability recasts, the cancel key and controller support.
 - Terrain destruction, block creation, parties, friendly-fire rules beyond teams, arena mode, worlds as dimensions
@@ -476,6 +475,13 @@ changes stacks that exist.
   it, a reset keeps the twelve and adds no more, and the Objective Verdict then applies 12 (`DeepWoundsPickStacksTest`, `AttackDeepWoundsPickGameTests`, and the `runClientShots` check of the work in
   progress when it was built: the display showed 12 of 12 stacks).
 
+**Level 10 (D, the owner's design, built).** Read when a stack is applied (like a pick, with no pick to make): a Reaper of level 10 applies stacks that last
+**12 s** instead of 6 (twice as long, `DeepWoundsMath.durationTicks`; a later hit refreshes all of that Reaper's stacks on the target to 12 s). While **any target has this
+Reaper's maximum stacks** (6, or 12 with Deeper Wounds), the Reaper's **Weapon Power and Otherworldly Power are x1.3** (+30%, a named factor on the whole power, so it covers the
+class base, gear and a Pact's bonus alike; `PowerMultipliers`), until no target does. A target stops counting when it dies, leaves the dimension, or its stacks run out or drop
+below the maximum; this is looked at every 5 ticks, so the boost can outlast the last stack by up to a quarter of a second. Worked example: at base 10 and six stacks on a
+zombie, WP and OP are 13; with a Pact's +6 on top they are 20.8 (16 x 1.3). The HUD shows no mark for the boost (P).
+
 **As built:** the stacks are a transient attachment on the target, so a death, a reload or a logout clears them. Each
 second the target is hurt once per Reaper with the sum of that Reaper's stacks as Weapon Damage (the bleed type) caused by them.
 A Reaper who is offline or dead loses their stacks on that target. A late tick does not make up for missed ones. The
@@ -581,6 +587,10 @@ class or dying ends it. Blood Siphon is not scaled by OP. A bloodless target can
 - **Deeper Siphon (B):** each drain that lands also applies **1 Deep Wounds stack** to the target (with the Weapon Power at that drain, section 5), unless the
   target is bloodless (it can still be drained) or the drain killed it. Six drains give up to 6 stacks, the cap.
 
+**Level 10 (D, built).** Read at the cast and kept in the link: the link has **no end but the target dying or the link breaking** (a drain every second, so 30 s
+is 30 drains and the healing goes on), it breaks **6 blocks farther away** (24 instead of 18 blocks), and every drain tells the viewers a new end so they keep drawing it. The
+picks of level 1 still apply (Deeper Siphon stacks on every drain). A cast while a link is running still does nothing, and the cooldown starts at the cast as before.
+
 **Acceptance criteria**
 - Casting on a target within 9 blocks starts the link, and the HUD shows the cooldown immediately.
 - Six instances occur at one second intervals and total the table value at each ML before resistance.
@@ -643,6 +653,10 @@ never kills. Dying removes the effect. The buff is not extended by a recast, sin
 - **Pact of the Blade (B):** the bonus (150% of the health sacrificed) is **Weapon Power** instead of Otherworldly Power: its modifier is on the Weapon Power
   attribute. While it lasts the attack button and the Deep Wounds stacks made are stronger (at WP 16 the first combo hit deals 9.6 and a stack stores 16),
   and the abilities that scale with OP (Crimson Flower, Verdict) are not. The HUD writes "+6 WP" in the Weapon Damage orange.
+
+**Level 10 (D, built).** The cast **costs no health and does not hurt**, and the bonus is always what a cast at full health would have cost: **150% of 20% of the
+maximum health** (6 at 20 maximum health), however little health the Reaper has. Worked example: at 5 health the usual Pact pays 4 (it never takes the Reaper below 1 health) and
+gives 6; at level 10 it pays nothing and gives 6.
 
 **Look and sound (everyone nearby sees and hears it)**
 - **The cast.** The scythe is swung across the body and pulled in a little, held for a heartbeat and let go (`ScytheAnimations.PACT`,
@@ -717,6 +731,10 @@ nothing.
   Power of the burst), use the same rule as the attack button (a bloodless target is hurt and does not bleed), and need the owner to be online (a burst of a flower whose
   owner is away still hurts and gives none).
 - **Worked example (Sharpened Petals, WP 10, OP 10):** three zombies at 2, 4 and 7 blocks from the flower each take 26 and get 6, 4 and 2 stacks; one at 9.5 blocks takes nothing.
+
+**Level 10 (D, built).** The flower remembers when it is planted whether its owner has the enhancement. At the burst, if the owner is online, alive, in the same
+dimension and inside the burst (the same distance as for a target), they take no damage (the burst never hurt its owner) and get **+30 Weapon Resistance and +30 Otherworldly
+Resistance for 12 s** (`TimedAttributeBoosts`). A second burst refreshes the 12 s and the two do not add up. An owner outside the burst, far away or offline gets nothing.
 
 **Look and sound (everyone nearby sees and hears it)**
 - **The model** is built from cubes (`Assets/Models/build_flower.py`): a root-stem with four leaves, six petals on hinges around a dark
@@ -798,6 +816,13 @@ shorten the cooldown by 30 s (130 s becomes 100 s, never below 0).
   the damage type `verdict_damage`, section 1). After the damage, if the target survived, is alive and not bloodless, and the owner is online, it applies the **maximum Deep
   Wounds stacks** (`DeepWounds.maxStacks`, 6 now) with the Weapon Power of the cast. Its range stays 6 blocks.
 - **Worked example (Objective Verdict, WP 10) against a target at 10 of 40 HP and WR 0:** `10 + 0.3 * 30 = 19` Weapon Damage and 6 stacks. **Reaching Verdict, OP 10:** `20 + 9 = 29`.
+
+**Level 10 (D, built).** Each time the **landing's own damage kills the target**, the class's `verdict_kills` counter goes up by 1, and the next cast adds
+**30% x 1.013^kills** of the target's missing health (compounding, so 10 kills make 34.1%, and the count is limited to 5,000 so the share stays a finite number). The count belongs to the
+class: it is kept through resets of the picks, deaths and restarts, and the mastery menu shows it. The share is read at the cast and kept in the scythe. **A target that dies
+before the scythe lands makes the scythe vanish, gives the cooldown back and adds nothing, so the count cannot be farmed that way** (the owner's rule), and neither does a
+target that survives, one killed by something else afterwards, a landing whose owner is not online, or a Reaper below level 10. Worked example: the first kill (at 0 kills the share is 30%)
+makes the next landing add 30.39% of the missing health; with 30 health missing the damage is the power plus 9.12.
 
 **Look and sound (everyone nearby sees and hears it)**
 - **The cast.** The Reaper's scythe is raised overhead and held there until the giant scythe lands or fades (`ScytheAnimations.VERDICT`,
@@ -897,7 +922,7 @@ normally.
 | 7 | Pick A or B, either of which enhances the ultimate | Decided, not built |
 | 8 | Pick A or B, either of which enhances the weapon's basic attacks and charged attacks; the weapon's appearance is also visually improved as a cosmetic bonus | Decided, not built |
 | 9 | Pick A or B, either of which enhances the passive ability | Decided, not built |
-| 10 | No pick. All abilities are enhanced again (a new mechanic or a plain stat buff) | Decided, not built |
+| 10 | No pick. All abilities are enhanced again (a new mechanic or a plain stat buff) | Built (the scythe's visual upgrade is not) |
 
 What every option and the level 10 enhancement do is designed (the Picks table below). What the two scythe cosmetics (levels 8 and 10)
 look like is not (open in the CDD). A pick is saved per player per class and can be changed for free by resetting all picks of the class,
@@ -918,7 +943,9 @@ cooldown and shows "<ability> needs mastery level N" on the action bar.
   A reset when nothing is picked does nothing and starts no cooldown. After a reset, picking is free at once.
 - **The server decides.** The menu's client only asks (the class, the level, the option), and the server checks the class, the level reached,
   the one pick per level and the cooldown, and says why in chat when it refuses. An option id this version does not have is ignored.
-- **Stored** per player per class (the picks and the time the next reset is allowed), saved, kept through death and sent only to its owner,
+- **Counters:** a class can keep counters, permanent progress such as the kills of an ultimate. They are stored with the picks, saved, sent to the owner, kept through death and
+  **kept by every reset of the picks** (the operator's too); a pick book lists them and the menu draws a line for each (`MasteryPickService.counter/addCounter`).
+- **Stored** per player per class (the picks, the counters and the time the next reset is allowed), saved, kept through death and sent only to its owner,
   like the mastery itself (`PickData`, `MasteryPickService`). The pure rules are in the framework (`MasteryPicks`, `PickRules`), and a class
   lists its pick levels in a pick book (`ClassPickBook`, the Reaper's is `ReaperPicks.BOOK`), whose texts are found by a naming convention in the
   language file, so a new class needs no new code for the menu.
@@ -928,14 +955,14 @@ cooldown and shows "<ability> needs mastery level N" on the action bar.
 - **Menu (P for the layout):** the key M (rebindable) opens it for the class the player holds, or the first class. It shows the class, its level and a
   bar of the way to the next level, a row for each pick level with both options (hover a button for what it does), the chosen option in green and the
   other one disabled, rows above the player's level disabled, a row for the capstone level, and a Reset button that shows the seconds left of the
-  cooldown. It does not pause the game. The button is called "Reset Picks".
+  cooldown, and under it a line for each counter (the Reaper's: "Verdict of the Blood God kills: N"). It does not pause the game. The button is called "Reset Picks".
 - **Operator commands (D):** `/armsofanotherworld mastery <player> <class> pick <level> <a|b>` (the same rules as the menu) and `respec` (resets the picks
   and clears the cooldown, so an operator can set picks up again at once), permission level 2.
 
 **The Crimson Reaper's picks (D, the owner's design).** A pick is the owner's wording with its numbers. The option names are the owner's: Longer Siphon and Deeper
 Siphon (1), Stabilized Pact and Pact of the Blade (5), Quicker Bloom and Sharpened Petals (6), Reaching Verdict and Objective Verdict (7), Infused
 Blade and Agile Reaper (8), Infected Wounds and Deeper Wounds (9).
-Status: levels 1, 5, 6, 7, 8 and 9 (every pick) are **built**; the level 10 enhancements and the scythe's two visual upgrades are designed (the look is not) and **not built yet**.
+Status: every pick (levels 1, 5, 6, 7, 8 and 9) and the level 10 enhancements are **built**; the scythe's two visual upgrades (levels 8 and 10) are designed (the look is not) and **not built yet**.
 
 | Level | Enhances | Option A | Option B |
 |---|---|---|---|
@@ -945,7 +972,7 @@ Status: levels 1, 5, 6, 7, 8 and 9 (every pick) are **built**; the level 10 enha
 | 7 | Verdict of the Blood God | Cooldown -30 s, cast range x2, deals 200% of OP plus 30% of the target's missing health as Otherworldly Damage | Cooldown -30 s, the damage becomes Weapon Damage that scales with WP, and it applies the maximum Deep Wounds stacks after the delay |
 | 8 | Combo and charged attack | Each hit also deals 50% of its Weapon Damage as bonus Otherworldly Damage | Time between the combo's attacks -50% and the charged attack's dash distance x2 |
 | 9 | Deep Wounds | The bleed becomes Otherworldly Damage and scales with OP | Stacks up to 12 times |
-| 10 | Everything (no pick) | Deep Wounds: duration x2, and while any target has the maximum stacks the wielder's WP and OP are +30%. Blood Siphon: lasts until the target dies or it breaks, break distance +6 blocks. Crimson Pact: no health is lost, the bonus is always 150% of 20% of the maximum health. Crimson Flower: being hit by its burst gives the wielder +30 WR and +30 OR for 12 s (and no damage). Verdict: each kill by its own damage permanently raises its missing health share by 1.3%, compounding, without limit. The scythe is visually upgraded (levels 8 and 10, not designed). | |
+| 10 | Everything (no pick) | Deep Wounds: duration x2, and while any target has the maximum stacks the wielder's WP and OP are +30%. Blood Siphon: lasts until the target dies or it breaks, break distance +6 blocks. Crimson Pact: no health is lost, the bonus is always 150% of 20% of the maximum health. Crimson Flower: being hit by its burst gives the wielder +30 WR and +30 OR for 12 s (and no damage). Verdict: each kill by its own landing permanently raises its missing health share by 1.3%, compounding (a target that dies before the scythe lands counts nothing). The scythe is visually upgraded (levels 8 and 10, not designed, not built). | |
 
 **Acceptance criteria (as built, the system):** a pick at a reached level is stored and only that option counts; a level not reached, a level without a
 pick, an unknown class and a second pick are refused and store nothing; a pick below the level stops counting and counts again when the level is back; a

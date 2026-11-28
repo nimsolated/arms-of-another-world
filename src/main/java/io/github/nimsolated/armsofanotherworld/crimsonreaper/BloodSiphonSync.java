@@ -29,6 +29,10 @@ public final class BloodSiphonSync {
         default void started(ServerPlayer reaper, LivingEntity target, long endsAt) {
         }
 
+        /** An endless link has a new end, a little past its next drain. */
+        default void extended(ServerPlayer reaper, LivingEntity target, long endsAt) {
+        }
+
         default void drained(ServerPlayer reaper, LivingEntity target, double healed) {
         }
 
@@ -58,6 +62,13 @@ public final class BloodSiphonSync {
         observer.started(reaper, target, endsAt);
         ScytheSwingSync.play(reaper, ScytheAnimations.SIPHON);
         sound(reaper.serverLevel(), reaper, ModSounds.BLOOD_SIPHON_CAST.get(), 1.0f);
+        tell(reaper, new SiphonLinkPayload(reaper.getId(), target.getId(), endsAt));
+    }
+
+    /** An endless link (the level 10 enhancement) tells the clients its next end after each drain, so they keep drawing it for as long as it runs. */
+    public static void extended(ServerPlayer reaper, LivingEntity target, long nextDrainAt) {
+        long endsAt = nextDrainAt + CLIENT_MARGIN_TICKS;
+        observer.extended(reaper, target, endsAt);
         tell(reaper, new SiphonLinkPayload(reaper.getId(), target.getId(), endsAt));
     }
 
@@ -91,7 +102,7 @@ public final class BloodSiphonSync {
         }
         Entity target = reaper.serverLevel().getEntity(link.target());
         if (target != null) {
-            long lastDrainAt = link.nextDrainAt() + (link.instancesLeft() - 1) * BloodSiphonCast.DRAIN_INTERVAL_TICKS;
+            long lastDrainAt = link.endless() ? link.nextDrainAt() : link.nextDrainAt() + (link.instancesLeft() - 1) * BloodSiphonCast.DRAIN_INTERVAL_TICKS;
             PacketDistributor.sendToPlayer(viewer, new SiphonLinkPayload(reaper.getId(), target.getId(), lastDrainAt + CLIENT_MARGIN_TICKS));
         }
     }

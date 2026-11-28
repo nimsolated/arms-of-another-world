@@ -178,6 +178,13 @@ public final class MasteryScreen extends Screen {
             boolean reached = level >= row.level();
             graphics.drawString(font, Language.getInstance().getVisualOrder(font.substrByWidth(name, LABEL_WIDTH)), left, row.optionA().getY() + 6, reached ? LABEL_COLOR : LOCKED_COLOR);
         }
+        // The class's counters, which a reset of the picks does not touch.
+        int counterY = respec.getY() + BUTTON_HEIGHT + 6;
+        ClassPicks classPicks = picks();
+        for (String counter : book.counters()) {
+            graphics.drawCenteredString(font, Component.translatable(book.counterKey(counter), classPicks.counter(counter)), width / 2, counterY, LABEL_COLOR);
+            counterY += 11;
+        }
     }
 
     /** The button of an option, for the real-client check that clicks it. */

@@ -42,9 +42,11 @@ public final class DeepWounds {
         boolean infected = ReaperPicks.isPicked(owner, ReaperPicks.DEEP_WOUNDS_LEVEL, PickOption.A);
         int cap = maxStacks(owner);
         DeepWoundsStacks updated = target.getData(ReaperAttachments.DEEP_WOUNDS)
-                .hit(owner.getUUID(), infected ? otherworldlyPowerSnapshot : weaponPowerSnapshot, infected, stacks, cap, now);
+                .hit(owner.getUUID(), infected ? otherworldlyPowerSnapshot : weaponPowerSnapshot, infected, stacks, cap,
+                        DeepWoundsMath.durationTicks(ReaperPicks.isCapstone(owner)), now);
         target.setData(ReaperAttachments.DEEP_WOUNDS, updated);
         tellOwner(owner, target, updated, cap);
+        DeepWoundsPower.onApplied(owner, target, updated, cap);
         DeepWoundsVisualSync.tell(target, updated);
         spatter(target, ModSounds.DEEP_WOUNDS_APPLY.get(), 6, 0.9f);
     }

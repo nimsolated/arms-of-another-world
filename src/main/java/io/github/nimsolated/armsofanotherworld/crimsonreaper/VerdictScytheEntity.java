@@ -1,7 +1,9 @@
 package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 
 import io.github.nimsolated.armsofanotherworld.ModTags;
+import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
 import java.util.UUID;
 import java.util.function.Function;
@@ -54,6 +56,8 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
     private static final String POWER_SHARE_KEY = "power_share";
     private static final String WEAPON_DAMAGE_KEY = "weapon_damage";
     private static final String MAX_STACKS_KEY = "max_stacks";
+    private static final String MISSING_SHARE_KEY = "missing_share";
+    private static final String COUNTS_KILLS_KEY = "counts_kills";
     private static final String TICKS_LEFT_KEY = "ticks_left";
     private static final String TOTAL_TICKS_KEY = "total_ticks";
     private static final String LANDED_KEY = "landed";
@@ -80,6 +84,9 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
     private double powerShare;
     private boolean weaponDamage;
     private boolean maxStacks;
+    /** The share of the target's missing health the landing adds, and whether a kill by the landing counts for the level 10 enhancement. Set on the server. */
+    private double missingShare;
+    private boolean countsKills;
     private int ticksLeft;
     private int totalTicks = 1;
     private int lingerTicks;
@@ -112,6 +119,7 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         this.powerShare = powerShare;
         this.weaponDamage = weaponDamage;
         this.maxStacks = maxStacks;
+        this.missingShare = ServerConfig.verdictMissingHealthShare();
         this.ticksLeft = delayTicks;
         this.totalTicks = Math.max(1, delayTicks);
         long now = level().getGameTime();
@@ -127,6 +135,23 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         float yaw = (float) (Mth.atan2(-(owner.getX() - target.getX()), owner.getZ() - target.getZ()) * 180.0 / Math.PI);
         setYRot(yaw);
         yRotO = yaw;
+    }
+
+    /**
+     * The level 10 enhancement, stored at the cast: the landing adds this share of the missing health (grown by the kills the Verdict has made), and
+     * a target the landing itself kills adds to the count. A target that dies before the landing never gets this far.
+     */
+    public void rememberCapstone(double missingShare) {
+        this.missingShare = missingShare;
+        this.countsKills = true;
+    }
+
+    public double missingShare() {
+        return missingShare;
+    }
+
+    public boolean countsKills() {
+        return countsKills;
     }
 
     public int ticksLeft() {
@@ -213,8 +238,7 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         lingerTicks = VerdictPhase.LINGER_TICKS;
         releaseThePose(online);
         // The missing health is read now, so a target that was hurt during the delay takes more.
-        float damage = (float) VerdictMath.damage(powerAtCast, powerShare, target.getMaxHealth(), target.getHealth(),
-                ServerConfig.verdictMissingHealthShare());
+        float damage = (float) VerdictMath.damage(powerAtCast, powerShare, target.getMaxHealth(), target.getHealth(), missingShare);
         // The owner is the cause only when they are around, so a landing that outlives them still hurts but credits nobody.
         ServerPlayer owner = ownerId == null ? null : online.apply(ownerId);
         var damageType = weaponDamage ? ModDamageTypes.VERDICT_DAMAGE : ModDamageTypes.OTHERWORLDLY_DAMAGE;
@@ -225,6 +249,10 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         // The same rule as the attack button: a bloodless target is hurt but does not bleed, and one that died has nothing to bleed. No owner, no stacks.
         if (maxStacks && landed && owner != null && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
             DeepWounds.apply(owner, target, DeepWounds.maxStacks(owner), serverLevel.getGameTime(), powerAtCast, otherworldlyAtCast);
+        }
+        // Only a kill by the landing counts: the scythe never lands on a target that died before it, so those cannot be farmed.
+        if (countsKills && landed && owner != null && !target.isAlive()) {
+            MasteryPickService.addCounter(owner, ModClasses.CRIMSON_REAPER, ReaperPicks.COUNTER_VERDICT_KILLS, 1);
         }
         serverLevel.playSound(null, target.getX(), target.getY(), target.getZ(), ModSounds.VERDICT_IMPACT.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         serverLevel.sendParticles(ModParticles.OTHERWORLD_SPARK.get(), target.getX(), target.getY(0.6), target.getZ(), SPARKS_ON_THE_TARGET,
@@ -408,6 +436,8 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         powerShare = tag.contains(POWER_SHARE_KEY) ? tag.getDouble(POWER_SHARE_KEY) : ServerConfig.verdictOpShare();
         weaponDamage = tag.getBoolean(WEAPON_DAMAGE_KEY);
         maxStacks = tag.getBoolean(MAX_STACKS_KEY);
+        missingShare = tag.contains(MISSING_SHARE_KEY) ? tag.getDouble(MISSING_SHARE_KEY) : ServerConfig.verdictMissingHealthShare();
+        countsKills = tag.getBoolean(COUNTS_KILLS_KEY);
         ticksLeft = tag.getInt(TICKS_LEFT_KEY);
         totalTicks = Math.max(1, tag.getInt(TOTAL_TICKS_KEY));
         lingerTicks = tag.getInt(LINGER_KEY);
@@ -430,6 +460,8 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         tag.putDouble(POWER_KEY, powerAtCast);
         tag.putDouble(OP_KEY, otherworldlyAtCast);
         tag.putDouble(POWER_SHARE_KEY, powerShare);
+        tag.putDouble(MISSING_SHARE_KEY, missingShare);
+        tag.putBoolean(COUNTS_KILLS_KEY, countsKills);
         tag.putBoolean(WEAPON_DAMAGE_KEY, weaponDamage);
         tag.putBoolean(MAX_STACKS_KEY, maxStacks);
         tag.putInt(TICKS_LEFT_KEY, ticksLeft);

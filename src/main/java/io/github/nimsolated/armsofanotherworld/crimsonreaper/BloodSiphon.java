@@ -17,6 +17,9 @@ public final class BloodSiphon {
     private BloodSiphon() {
     }
 
+    /** The level 10 enhancement: the link breaks this much farther away (and has no end but the target dying or the break). */
+    public static final double CAPSTONE_BREAK_BONUS_BLOCKS = 6.0;
+
     /** How many drains a cast makes: six, or half as many more with the Longer Siphon pick. */
     public static int instances(boolean longer) {
         return longer ? (int) Math.round(BASE_INSTANCES * (1 + LONGER_DURATION_SHARE)) : BASE_INSTANCES;

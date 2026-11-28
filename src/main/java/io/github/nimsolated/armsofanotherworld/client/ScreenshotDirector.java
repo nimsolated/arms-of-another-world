@@ -1,25 +1,22 @@
 package io.github.nimsolated.armsofanotherworld.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonFlowerEntity;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWounds;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ModEntities;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperPicks;
-import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheAnimations;
 import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
-import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
-import io.github.nimsolated.armsofanotherworld.hud.ComboHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
-import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsVisualStore;
-import io.github.nimsolated.armsofanotherworld.hud.ReapDashStore;
-import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
+import io.github.nimsolated.armsofanotherworld.hud.SiphonLinkVisualStore;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
+import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import java.util.List;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.NarratorStatus;
 import net.minecraft.client.Screenshot;
@@ -35,6 +32,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -64,8 +62,8 @@ import org.slf4j.Logger;
  * <p>It holds only the check of the work in progress, so a run stays short. With none in progress the run still loads the client, opens
  * a world and closes, which is what the CI job needs to catch a crash while the client loads. The checks of finished work (the swing and
  * ability pictures, the charge and dash check, the mastery menu check, the Blood Siphon and Crimson Pact pick check, the Crimson Flower and
- * Verdict pick check) are in the git history of this file and can be brought back when that work changes again. The check in it now is the
- * Agile Reaper and Deeper Wounds pick check, with real key input.
+ * Verdict pick check, the attack and Deep Wounds pick check) are in the git history of this file and can be brought back when that work changes again.
+ * The check in it now is the level 10 check.
  */
 @EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
 public final class ScreenshotDirector {
@@ -90,21 +88,20 @@ public final class ScreenshotDirector {
     // pace when the game draws slowly (CI draws with software rendering). Each wait has a long limit, past which it fails.
     private static final int PICKS_SETTLE_TICKS = 10;
     private static final int PICKS_WAIT_LIMIT_TICKS = 400;
-    /** The attack button is held longer than the half second a charge takes, so the hold is surely long enough on the server. */
-    private static final int CHARGE_HOLD_TICKS = 16;
-    private static final double DASH_BLOCKS_LEAST = 5.95;
-    private static final double DASH_BLOCKS_MOST = 6.05;
-    /** A tap is held shorter than the quarter second after which a hold is no longer a tap. */
-    private static final int TAP_HOLD_TICKS = 2;
-    /** From the start of the first tap to the start of the second: more than the 8 ticks of the picked interval, less than the 16 of the usual one. */
-    private static final int TICKS_BETWEEN_TAPS = 10;
-    /** The combo's swing lasts 10 ticks, and 5 at twice the speed. */
-    private static final int FASTEST_SWING_TICKS = 7;
+    /** The flower's guard lasts 240 ticks on the server; the client sees it start and end a tick or two off. */
+    private static final int GUARD_LEAST_TICKS = 235;
+    private static final int GUARD_MOST_TICKS = 260;
+    private static final double GUARD_RESISTANCE = 30.0;
+    /** With the level 10 enhancement a Deep Wounds stack lasts 240 ticks (120 without it). */
+    private static final long STACK_TICKS_LEAST = 200;
+    private static final long STACK_TICKS_MOST = 245;
+    /** The Blood Siphon of level 10 must still be drawn this long after the cast, where the usual one ends after about 6 s. */
+    private static final long SIPHON_STILL_DRAWN_TICKS = 300;
     /** A cow is lower than the player's eyes (1.4 blocks against 1.62), so the Reaper looks down a little to have it under the crosshair 2.5 blocks away. */
     private static final float COW_AIM_PITCH = 20.0f;
 
     private enum Phase {
-        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, CHECKING_THE_PICKS, FINISHING, DONE
+        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, CHECKING_LEVEL_TEN, FINISHING, DONE
     }
 
     private static Phase phase = Phase.WAITING_FOR_THE_GAME;
@@ -113,11 +110,9 @@ public final class ScreenshotDirector {
     private static int stage;
     private static int stageStart;
     private static String shotName;
-    private static double startZ;
-    private static boolean dashSeenRunning;
-    private static int swingSeenAt = -1;
-    private static int swingGoneAt = -1;
-    private static int firstTapAt;
+    private static long guardSeenAt = -1;
+    private static long guardGoneAt = -1;
+    private static long siphonSeenAt = -1;
     private static volatile int cowId;
 
     private ScreenshotDirector() {
@@ -173,10 +168,10 @@ public final class ScreenshotDirector {
                 if (ticksInPhase == 1) {
                     setUpTheScene(minecraft);
                 } else if (ticksInPhase >= TICKS_TO_SETTLE_IN_THE_WORLD) {
-                    enter(Phase.CHECKING_THE_PICKS);
+                    enter(Phase.CHECKING_LEVEL_TEN);
                 }
             }
-            case CHECKING_THE_PICKS -> checkThePicks(minecraft);
+            case CHECKING_LEVEL_TEN -> checkLevelTen(minecraft);
             case FINISHING -> {
                 if (ticksInPhase >= TICKS_TO_FINISH_WRITING) {
                     close(minecraft);
@@ -189,7 +184,7 @@ public final class ScreenshotDirector {
 
     @SubscribeEvent
     public static void onFrameEnd(RenderFrameEvent.Post event) {
-        if (ENABLED && phase == Phase.CHECKING_THE_PICKS && shotName != null) {
+        if (ENABLED && phase == Phase.CHECKING_LEVEL_TEN && shotName != null) {
             Minecraft minecraft = Minecraft.getInstance();
             Screenshot.grab(minecraft.gameDirectory, "01_" + shotName + ".png", minecraft.getMainRenderTarget(), message -> LOGGER.info("[screenshots] {}", message.getString()));
             shotName = null;
@@ -197,17 +192,19 @@ public final class ScreenshotDirector {
     }
 
     /**
-     * The Agile Reaper and Deeper Wounds picks, as the real client sees them, with real key presses. The player holds the attack button and lets it go:
-     * the client must run a dash of 6 blocks, not 3. Then the player taps twice 10 ticks apart at a cow: the second tap must count as the second hit of
-     * the combo (the usual 16 tick interval would refuse it, the picked 8 tick one does not), and the swing of the first must be over in 7 ticks (twice
-     * the speed; it takes 10). Last, twelve Deep Wounds stacks are put on the cow, which the client's display must show as 12 of 12, with a picture.
+     * The level 10 enhancements, as the real client sees them. A Crimson Flower that grants its guard is planted on the player: the client must see +30
+     * Weapon and Otherworldly Resistance on its own attributes, and see them gone about 12 seconds later. The Verdict then kills a cow with 1 health
+     * and the client's synced kill counter must read 1. A Deep Wounds stack put on a cow must be shown to last about 240 ticks (the usual is 120). A
+     * Blood Siphon on a cow with a great deal of health must still be drawn 15 seconds after the cast (the usual one ends after 6), and be gone once the
+     * cow is. Last, the mastery menu is shown with its kill counter line, with a picture.
      */
-    private static void checkThePicks(Minecraft minecraft) {
+    private static void checkLevelTen(Minecraft minecraft) {
         ResourceLocation reaper = ModClasses.CRIMSON_REAPER;
         IntegratedServer server = minecraft.getSingleplayerServer();
-        InputConstants.Key attack = minecraft.options.keyAttack.getKey();
         int waited = ticksInPhase - stageStart;
         int playerId = minecraft.player.getId();
+        long clientNow = minecraft.level.getGameTime();
+        trackTheGuard(minecraft, clientNow);
         switch (stage) {
             case 0 -> {
                 minecraft.options.hideGui = false;
@@ -215,45 +212,66 @@ public final class ScreenshotDirector {
                 server.execute(() -> {
                     ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
                     MasteryPickService.forceRespec(player, reaper);
-                    MasteryPickService.pick(player, reaper, ReaperPicks.ATTACKS_LEVEL, PickOption.B);
-                    MasteryPickService.pick(player, reaper, ReaperPicks.DEEP_WOUNDS_LEVEL, PickOption.B);
+                    MasteryPickService.addCounter(player, reaper, ReaperPicks.COUNTER_VERDICT_KILLS,
+                            -MasteryPickService.counter(player, reaper, ReaperPicks.COUNTER_VERDICT_KILLS));
                     player.setData(ReaperAttachments.ABILITY_COOLDOWNS, CooldownTracker.<ResourceLocation>empty());
-                    player.getData(ReaperAttachments.ATTACK_HOLD).clearChargedCooldown();
                     player.setHealth(player.getMaxHealth());
                     player.teleportTo(0.5, player.level().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0), 0.5);
                     player.setYRot(0.0f);
                     player.setXRot(0.0f);
                     player.setYHeadRot(0.0f);
                     player.serverLevel().getEntities(EntityTypeTest.forClass(Mob.class), mob -> true).forEach(Entity::discard);
+                    player.serverLevel().getEntities(EntityTypeTest.forClass(CrimsonFlowerEntity.class), flower -> true).forEach(Entity::discard);
                 });
                 nextStage();
             }
             case 1 -> {
                 look(minecraft, 0.0f, 0.0f);
                 if (waited >= PICKS_SETTLE_TICKS) {
-                    startZ = minecraft.player.getZ();
-                    KeyMapping.click(attack);
-                    KeyMapping.set(attack, true);
+                    server.execute(() -> {
+                        ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
+                        CrimsonFlowerEntity flower = new CrimsonFlowerEntity(ModEntities.CRIMSON_FLOWER.get(), player.serverLevel());
+                        flower.moveTo(player.getX(), player.getY(), player.getZ());
+                        flower.plant(player, 10, 10, 10, 6.0, false, true);
+                        player.serverLevel().addFreshEntity(flower);
+                    });
                     nextStage();
                 }
             }
             case 2 -> {
                 look(minecraft, 0.0f, 0.0f);
-                if (waited >= CHARGE_HOLD_TICKS) {
-                    KeyMapping.set(attack, false);
+                if (guardSeenAt >= 0) {
+                    LOGGER.info("[screenshots] Level 10 check: the client sees +{} Weapon and Otherworldly Resistance", GUARD_RESISTANCE);
+                    server.execute(() -> {
+                        ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
+                        player.serverLevel().getEntities(EntityTypeTest.forClass(Mob.class), mob -> true).forEach(Entity::discard);
+                        Mob cow = EntityType.COW.create(player.serverLevel());
+                        cow.moveTo(0.5, player.getY(), player.getZ() + 2.5, 180.0f, 0.0f);
+                        cow.setNoAi(true);
+                        cow.setHealth(1.0f);
+                        player.serverLevel().addFreshEntity(cow);
+                    });
                     nextStage();
+                } else if (waited > PICKS_WAIT_LIMIT_TICKS) {
+                    throw failed("The client never saw the flower's +30 Weapon and Otherworldly Resistance");
                 }
             }
             case 3 -> {
-                look(minecraft, 0.0f, 0.0f);
-                boolean running = ReapDashStore.current() != null;
-                dashSeenRunning |= running;
-                if (dashSeenRunning && !running && waited > 12) {
-                    double forward = minecraft.player.getZ() - startZ;
-                    if (forward < DASH_BLOCKS_LEAST || forward > DASH_BLOCKS_MOST) {
-                        throw failed("The player dashed %.2f blocks, but 6 were expected with the Agile Reaper pick".formatted(forward));
+                look(minecraft, COW_AIM_PITCH, 0.0f);
+                if (waited >= PICKS_SETTLE_TICKS) {
+                    server.execute(() -> ReaperAbilities.cast(server.getPlayerList().getPlayer(minecraft.player.getUUID()), 4,
+                            minecraft.level.getGameTime()));
+                    nextStage();
+                }
+            }
+            case 4 -> {
+                look(minecraft, COW_AIM_PITCH, 0.0f);
+                int kills = MasteryPickService.counter(minecraft.player, reaper, ReaperPicks.COUNTER_VERDICT_KILLS);
+                if (kills >= 1) {
+                    if (kills != 1) {
+                        throw failed("The client's kill counter reads %d, but 1 was expected".formatted(kills));
                     }
-                    LOGGER.info("[screenshots] Pick check: the real client ran a dash of {} blocks", "%.2f".formatted(forward));
+                    LOGGER.info("[screenshots] Level 10 check: the Verdict killed the cow and the client's counter reads {}", kills);
                     server.execute(() -> {
                         ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
                         player.serverLevel().getEntities(EntityTypeTest.forClass(Mob.class), mob -> true).forEach(Entity::discard);
@@ -261,87 +279,125 @@ public final class ScreenshotDirector {
                     });
                     nextStage();
                 } else if (waited > PICKS_WAIT_LIMIT_TICKS) {
-                    throw failed("The dash never ran or never ended on the client (seen running: %s)".formatted(dashSeenRunning));
-                }
-            }
-            case 4 -> {
-                look(minecraft, COW_AIM_PITCH, 0.0f);
-                // The reap of the charged attack is still swinging for a moment, and would be taken for the first swing of the combo.
-                if (waited >= PICKS_SETTLE_TICKS && ScytheSwingStore.animation(playerId) == null) {
-                    KeyMapping.click(attack);
-                    KeyMapping.set(attack, true);
-                    firstTapAt = ticksInPhase;
-                    nextStage();
+                    throw failed("The Verdict never killed the cow with 1 health, or the client was never told (counter %d)".formatted(kills));
                 }
             }
             case 5 -> {
                 look(minecraft, COW_AIM_PITCH, 0.0f);
-                int sinceFirstTap = ticksInPhase - firstTapAt;
-                if (sinceFirstTap >= TAP_HOLD_TICKS && sinceFirstTap < TICKS_BETWEEN_TAPS) {
-                    KeyMapping.set(attack, false);
-                }
-                // The swing of the first hit (the combo's first animation): from the tick it shows to the tick it is gone.
-                boolean swinging = ScytheAnimations.COMBO_1.equals(ScytheSwingStore.animation(playerId));
-                if (swinging && swingSeenAt < 0) {
-                    swingSeenAt = ticksInPhase;
-                } else if (!swinging && swingSeenAt >= 0 && swingGoneAt < 0) {
-                    swingGoneAt = ticksInPhase;
-                }
-                if (sinceFirstTap == TICKS_BETWEEN_TAPS) {
-                    KeyMapping.click(attack);
-                    KeyMapping.set(attack, true);
-                }
-                if (sinceFirstTap == TICKS_BETWEEN_TAPS + TAP_HOLD_TICKS) {
-                    KeyMapping.set(attack, false);
+                if (waited >= PICKS_SETTLE_TICKS) {
+                    server.execute(() -> {
+                        ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
+                        DeepWounds.apply(player, (LivingEntity) player.serverLevel().getEntity(cowId), 1, player.level().getGameTime(), 10, 10);
+                    });
                     nextStage();
                 }
             }
             case 6 -> {
                 look(minecraft, COW_AIM_PITCH, 0.0f);
-                if (ComboHudStore.hitNumber() >= 2) {
-                    int swingTicks = swingGoneAt - swingSeenAt;
-                    if (swingSeenAt < 0 || swingGoneAt < 0 || swingTicks > FASTEST_SWING_TICKS) {
-                        throw failed("The first swing lasted %d ticks (seen at %d, gone at %d), but at twice the speed it should be over in %d".formatted(swingTicks, swingSeenAt, swingGoneAt, FASTEST_SWING_TICKS));
+                var entry = DeepWoundsHudStore.entries().get(cowId);
+                if (entry != null) {
+                    long lasts = entry.expiresAt() - clientNow;
+                    if (lasts < STACK_TICKS_LEAST || lasts > STACK_TICKS_MOST) {
+                        throw failed("The stack was shown to last %d more ticks, but about 240 were expected at level 10".formatted(lasts));
                     }
-                    LOGGER.info("[screenshots] Pick check: the second tap {} ticks after the first counted as hit {}, and the first swing lasted {} ticks", TICKS_BETWEEN_TAPS, ComboHudStore.hitNumber(), swingTicks);
+                    LOGGER.info("[screenshots] Level 10 check: a Deep Wounds stack lasts {} more ticks", lasts);
                     server.execute(() -> {
                         ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
-                        Entity cow = player.serverLevel().getEntity(cowId);
-                        DeepWounds.apply(player, (net.minecraft.world.entity.LivingEntity) cow, 12, player.level().getGameTime(), 10, 10);
+                        player.setData(ReaperAttachments.ABILITY_COOLDOWNS, CooldownTracker.<ResourceLocation>empty());
+                        ReaperAbilities.cast(player, 1, player.level().getGameTime());
                     });
                     nextStage();
                 } else if (waited > PICKS_WAIT_LIMIT_TICKS) {
-                    throw failed("The second tap, %d ticks after the first, was not counted as the second hit (combo at %d)".formatted(TICKS_BETWEEN_TAPS, ComboHudStore.hitNumber()));
+                    throw failed("The Deep Wounds stack never reached the client");
                 }
             }
             case 7 -> {
                 look(minecraft, COW_AIM_PITCH, 0.0f);
-                var entry = DeepWoundsHudStore.entries().get(cowId);
-                if (entry != null && entry.stacks() >= 12) {
-                    int drawn = DeepWoundsVisualStore.stacks(cowId, minecraft.level.getGameTime());
-                    if (entry.stacks() != 12 || entry.max() != 12 || drawn != 12) {
-                        throw failed("The display was told %d of %d stacks and %d drops to draw, but 12 of 12 and 12 drops (two rows) were expected".formatted(entry.stacks(), entry.max(), drawn));
-                    }
-                    LOGGER.info("[screenshots] Pick check: the display shows {} of {} stacks and draws {} drops", entry.stacks(), entry.max(), drawn);
+                boolean drawn = SiphonLinkVisualStore.links().containsKey(playerId);
+                if (drawn && siphonSeenAt < 0) {
+                    siphonSeenAt = clientNow;
+                } else if (!drawn && siphonSeenAt >= 0) {
+                    throw failed("The Blood Siphon stopped being drawn %d ticks after the cast, but it should last until the cow is gone".formatted(clientNow - siphonSeenAt));
+                } else if (siphonSeenAt >= 0 && clientNow - siphonSeenAt >= SIPHON_STILL_DRAWN_TICKS) {
+                    LOGGER.info("[screenshots] Level 10 check: the Blood Siphon is still drawn {} ticks after the cast", clientNow - siphonSeenAt);
+                    server.execute(() -> {
+                        ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
+                        player.serverLevel().getEntities(EntityTypeTest.forClass(Mob.class), mob -> true).forEach(Entity::discard);
+                    });
                     nextStage();
-                } else if (waited > PICKS_WAIT_LIMIT_TICKS) {
-                    throw failed("The twelve stacks never reached the client (entry: %s)".formatted(entry));
+                } else if (waited > PICKS_WAIT_LIMIT_TICKS + (int) SIPHON_STILL_DRAWN_TICKS) {
+                    throw failed("The Blood Siphon was never drawn on the client");
                 }
             }
             case 8 -> {
                 look(minecraft, COW_AIM_PITCH, 0.0f);
-                if (waited >= PICKS_SETTLE_TICKS) {
-                    shotName = "deep_wounds_twelve_of_twelve";
+                if (!SiphonLinkVisualStore.links().containsKey(playerId)) {
+                    LOGGER.info("[screenshots] Level 10 check: the Blood Siphon is gone with its target");
                     nextStage();
+                } else if (waited > PICKS_WAIT_LIMIT_TICKS) {
+                    throw failed("The Blood Siphon is still drawn after its target is gone");
                 }
             }
             case 9 -> {
+                look(minecraft, 0.0f, 0.0f);
+                if (guardGoneAt >= 0 || waited > PICKS_WAIT_LIMIT_TICKS) {
+                    if (guardGoneAt < 0) {
+                        throw failed("The flower's resistance never ended on the client");
+                    }
+                    long guarded = guardGoneAt - guardSeenAt;
+                    if (guarded < GUARD_LEAST_TICKS || guarded > GUARD_MOST_TICKS) {
+                        throw failed("The flower's resistance lasted %d ticks, but about 240 (12 s) were expected".formatted(guarded));
+                    }
+                    LOGGER.info("[screenshots] Level 10 check: the flower's resistance lasted {} ticks", guarded);
+                    MasteryMenuClient.open(minecraft);
+                    if (!(minecraft.screen instanceof MasteryScreen)) {
+                        throw failed("The mastery menu did not open");
+                    }
+                    nextStage();
+                }
+            }
+            case 10 -> {
+                parkTheCursor(minecraft);
+                if (waited >= PICKS_SETTLE_TICKS) {
+                    shotName = "mastery_menu_with_verdict_kills";
+                    nextStage();
+                }
+            }
+            case 11 -> {
                 if (shotName == null) {
+                    minecraft.setScreen(null);
                     enter(Phase.FINISHING);
                 }
             }
             default -> {
             }
+        }
+    }
+
+    /**
+     * A menu opened by the game puts the cursor where the screen was opened from, which may be over a button and then covers rows with its tooltip.
+     * The mouse handler keeps the position in fields that only the window's own events move, so they are set directly.
+     */
+    private static void parkTheCursor(Minecraft minecraft) {
+        try {
+            for (String field : new String[] {"xpos", "ypos"}) {
+                var handle = net.minecraft.client.MouseHandler.class.getDeclaredField(field);
+                handle.setAccessible(true);
+                handle.setDouble(minecraft.mouseHandler, 2.0);
+            }
+        } catch (ReflectiveOperationException exception) {
+            throw failed("The cursor could not be moved out of the way: " + exception);
+        }
+    }
+
+    /** Notes the client ticks at which its own player's resistances went up by 30 and came back down, whatever the check is doing meanwhile. */
+    private static void trackTheGuard(Minecraft minecraft, long clientNow) {
+        double weapon = minecraft.player.getAttributeValue(ModAttributes.WEAPON_RESISTANCE);
+        double otherworldly = minecraft.player.getAttributeValue(ModAttributes.OTHERWORLDLY_RESISTANCE);
+        if (guardSeenAt < 0 && weapon == GUARD_RESISTANCE && otherworldly == GUARD_RESISTANCE) {
+            guardSeenAt = clientNow;
+        } else if (guardSeenAt >= 0 && guardGoneAt < 0 && weapon == 0 && otherworldly == 0) {
+            guardGoneAt = clientNow;
         }
     }
 

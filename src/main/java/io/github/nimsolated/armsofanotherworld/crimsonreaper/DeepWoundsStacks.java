@@ -71,6 +71,14 @@ public final class DeepWoundsStacks {
      * meant that none could be added. Stacks above a cap that was lowered since stay until they expire, and no more are added until there is room.
      */
     public DeepWoundsStacks hit(UUID owner, double powerSnapshot, boolean otherworldly, int stacksToAdd, int cap, long now) {
+        return hit(owner, powerSnapshot, otherworldly, stacksToAdd, cap, DURATION_TICKS, now);
+    }
+
+    /** The same with the time the owner's stacks now last (the level 10 enhancement makes it twice the usual). */
+    public DeepWoundsStacks hit(UUID owner, double powerSnapshot, boolean otherworldly, int stacksToAdd, int cap, long durationTicks, long now) {
+        if (durationTicks < 1) {
+            throw new IllegalArgumentException("a stack lasts at least one tick: " + durationTicks);
+        }
         if (!Double.isFinite(powerSnapshot) || powerSnapshot < 0) {
             throw new IllegalArgumentException("powerSnapshot must be finite and not negative: " + powerSnapshot);
         }
@@ -87,7 +95,7 @@ public final class DeepWoundsStacks {
             stacks.add(new Stack(powerSnapshot, otherworldly));
         }
         Map<UUID, OwnerStacks> updated = new HashMap<>(owners);
-        updated.put(owner, new OwnerStacks(stacks, now + DURATION_TICKS));
+        updated.put(owner, new OwnerStacks(stacks, now + durationTicks));
         return new DeepWoundsStacks(updated, owners.isEmpty() ? now + TICK_INTERVAL_TICKS : nextTickAt);
     }
 

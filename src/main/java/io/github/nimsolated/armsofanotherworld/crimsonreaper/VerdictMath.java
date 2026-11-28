@@ -24,7 +24,21 @@ public final class VerdictMath {
     public static final double REACHING_RANGE_FACTOR = 2.0;
     public static final double REACHING_POWER_SHARE = 2.0;
 
+    /** The level 10 enhancement: each kill by the Verdict's own landing raises its missing health share by this much, compounding. */
+    public static final double KILL_GROWTH = 1.013;
+    /**
+     * The kills that count towards the share, so that the number stays a number that damage can be made of (1.013 to this power is about 10^28). It is far
+     * beyond what anyone reaches: the Verdict can kill once in 100 seconds.
+     */
+    public static final int MAX_COUNTED_KILLS = 5_000;
+
     private VerdictMath() {
+    }
+
+    /** The share of the target's missing health the landing adds: the usual share, grown by 1.3% for each kill the Verdict has made (the level 10 enhancement). */
+    public static double missingShare(double baseShare, int kills) {
+        requireFiniteNotNegative(baseShare, "baseShare");
+        return baseShare * Math.pow(KILL_GROWTH, Math.min(Math.max(kills, 0), MAX_COUNTED_KILLS));
     }
 
     /** The cooldown in ticks, shortened by either level 7 pick but never below nothing. */
