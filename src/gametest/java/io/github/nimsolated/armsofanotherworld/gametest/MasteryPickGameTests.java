@@ -125,6 +125,31 @@ public final class MasteryPickGameTests {
     }
 
     @GameTest(template = TEMPLATE)
+    public static void refreshingCooldownsClearsTheResetPicksWaitAndKeepsThePicks(GameTestHelper helper) throws CommandSyntaxException {
+        ServerPlayer player = reaperAtLevel(helper, 9);
+        MasteryPickService.pick(player, REAPER, 1, PickOption.A);
+        MasteryPickService.respec(player, REAPER, 100);
+        MasteryPickService.pick(player, REAPER, 9, PickOption.B);
+        helper.assertValueEqual(MasteryPickService.respec(player, REAPER, 200), RespecOutcome.ON_COOLDOWN, "the wait is running before");
+
+        run(helper, operator(player), "armsofanotherworld cooldowns refresh");
+
+        helper.assertValueEqual(MasteryPickService.picksOf(player, REAPER).respecReadyAt(), 0L, "the wait is gone");
+        helper.assertTrue(MasteryPickService.isPicked(player, REAPER, 9, PickOption.B), "and the picks are kept");
+        helper.assertValueEqual(MasteryPickService.respec(player, REAPER, 200), RespecOutcome.RESET, "so a reset works at once");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void refreshingCooldownsForAPlayerWithNoPicksChangesNothing(GameTestHelper helper) throws CommandSyntaxException {
+        ServerPlayer player = reaperAtLevel(helper, 1);
+        run(helper, operator(player), "armsofanotherworld cooldowns refresh");
+        helper.assertValueEqual(MasteryPickService.picksOf(player, REAPER), ClassPicks.EMPTY, "still nothing");
+        helper.assertTrue(!player.hasData(io.github.nimsolated.armsofanotherworld.mastery.ModAttachments.MASTERY_PICKS), "and no picks data was made");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
     public static void aRespecWithNothingPickedOrForAnUnknownClassDoesNothingAndStartsNoCooldown(GameTestHelper helper) {
         ServerPlayer player = reaperAtLevel(helper, 5);
 

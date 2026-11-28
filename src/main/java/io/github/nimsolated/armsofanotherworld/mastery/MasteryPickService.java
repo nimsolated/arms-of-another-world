@@ -104,6 +104,23 @@ public final class MasteryPickService {
         return true;
     }
 
+    /** For operators: clears the wait before the next reset of every class, and keeps the picks. */
+    public static void clearRespecCooldowns(ServerPlayer player) {
+        PickData data = player.getExistingDataOrNull(ModAttachments.MASTERY_PICKS);
+        if (data == null) {
+            return;
+        }
+        PickData updated = data;
+        for (var entry : data.byClass().entrySet()) {
+            if (entry.getValue().respecReadyAt() != 0L) {
+                updated = updated.with(entry.getKey(), new ClassPicks(entry.getValue().picks(), 0L));
+            }
+        }
+        if (!updated.equals(data)) {
+            player.setData(ModAttachments.MASTERY_PICKS, updated);
+        }
+    }
+
     private static void store(ServerPlayer player, ResourceLocation classId, ClassPicks picks) {
         player.setData(ModAttachments.MASTERY_PICKS, player.getData(ModAttachments.MASTERY_PICKS).with(classId, picks));
     }
