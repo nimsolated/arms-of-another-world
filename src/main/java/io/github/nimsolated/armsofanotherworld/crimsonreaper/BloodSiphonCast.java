@@ -57,8 +57,12 @@ public final class BloodSiphonCast {
         // The picks are read now and kept in the link, so a reset while it runs does not change it.
         int instances = BloodSiphon.instances(ReaperPicks.isPicked(reaper, ReaperPicks.SIPHON_LEVEL, PickOption.A));
         boolean stacksDeepWounds = ReaperPicks.isPicked(reaper, ReaperPicks.SIPHON_LEVEL, PickOption.B);
-        reaper.setData(ReaperAttachments.SIPHON_LINK, SiphonLink.start(target.getUUID(), now, instances, DRAIN_INTERVAL_TICKS, stacksDeepWounds));
-        BloodSiphonSync.started(reaper, target, now + instances * DRAIN_INTERVAL_TICKS);
+        // The level 10 enhancement: no end but the target dying or the link breaking, and it breaks 6 blocks farther away.
+        boolean endless = ReaperPicks.isCapstone(reaper);
+        double breakBlocks = ServerConfig.bloodSiphonBreakDistanceBlocks() + (endless ? BloodSiphon.CAPSTONE_BREAK_BONUS_BLOCKS : 0.0);
+        reaper.setData(ReaperAttachments.SIPHON_LINK, SiphonLink.start(target.getUUID(), now, instances, DRAIN_INTERVAL_TICKS, stacksDeepWounds, endless, breakBlocks));
+        // An endless link tells the clients only about its next drain, and again after each one.
+        BloodSiphonSync.started(reaper, target, endless ? now + DRAIN_INTERVAL_TICKS : now + instances * DRAIN_INTERVAL_TICKS);
     }
 
     /** Ends the link, whether it ran out or broke, and tells the players near it. */
@@ -82,7 +86,7 @@ public final class BloodSiphonCast {
         }
         // Only the same dimension is searched, so a target that went through a portal ends the link too.
         Entity found = reaper.serverLevel().getEntity(link.target());
-        double breakDistance = ServerConfig.bloodSiphonBreakDistanceBlocks();
+        double breakDistance = link.breakBlocks();
         if (!ReaperInput.isActiveReaper(reaper)
                 || !(found instanceof LivingEntity target)
                 || !target.isAlive()
@@ -100,6 +104,9 @@ public final class BloodSiphonCast {
             endLink(reaper);
         } else {
             reaper.setData(ReaperAttachments.SIPHON_LINK, next);
+            if (next.endless()) {
+                BloodSiphonSync.extended(reaper, target, next.nextDrainAt());
+            }
         }
     }
 

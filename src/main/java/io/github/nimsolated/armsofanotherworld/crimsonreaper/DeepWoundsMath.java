@@ -12,6 +12,16 @@ public final class DeepWoundsMath {
     private DeepWoundsMath() {
     }
 
+    /** The level 10 enhancement: stacks last twice as long. */
+    public static final long CAPSTONE_DURATION_FACTOR = 2;
+    /** The level 10 enhancement: while any target has the maximum stacks, the Reaper's power is multiplied by this (+30%). */
+    public static final double CAPSTONE_POWER_FACTOR = 1.3;
+
+    /** How long a stack lasts: the usual six seconds, or twice that with the level 10 enhancement. */
+    public static long durationTicks(boolean capstone) {
+        return capstone ? DeepWoundsStacks.DURATION_TICKS * CAPSTONE_DURATION_FACTOR : DeepWoundsStacks.DURATION_TICKS;
+    }
+
     public static int maxStacks(boolean deeper) {
         return deeper ? DEEPER_MAX_STACKS : DeepWoundsStacks.MAX_STACKS;
     }

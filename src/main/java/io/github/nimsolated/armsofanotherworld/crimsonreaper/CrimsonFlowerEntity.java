@@ -2,7 +2,10 @@ package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 
 import io.github.nimsolated.armsofanotherworld.ModTags;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
+import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
+import io.github.nimsolated.armsofanotherworld.stats.TimedAttributeBoosts;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import javax.annotation.Nullable;
@@ -66,6 +69,7 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
     private static final String RADIUS_KEY = "radius_blocks";
     private static final String STACKS_BY_DISTANCE_KEY = "stacks_by_distance";
     private static final String WEAPON_POWER_KEY = "wp_at_planting";
+    private static final String GRANTS_GUARD_KEY = "grants_guard";
 
     @Nullable
     private UUID ownerId;
@@ -75,6 +79,7 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
     /** Set at planting or from the save, on the server: a client's copy never reads the server's settings, which it may not have. */
     private double radius;
     private boolean stacksByDistance;
+    private boolean grantsGuard;
     private int fuseTicks;
     private int lingerTicks;
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
@@ -94,6 +99,13 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
      * not matter. The Weapon Power is for the Deep Wounds stacks that the Sharpened Petals pick makes.
      */
     public void plant(Player owner, double opAtPlanting, double weaponPowerAtPlanting, int fuseTicks, double radiusBlocks, boolean stacksByDistance) {
+        plant(owner, opAtPlanting, weaponPowerAtPlanting, fuseTicks, radiusBlocks, stacksByDistance, false);
+    }
+
+    /** {@code grantsGuard} is the level 10 enhancement: the owner inside the burst gets resistance for a while. */
+    public void plant(Player owner, double opAtPlanting, double weaponPowerAtPlanting, int fuseTicks, double radiusBlocks, boolean stacksByDistance,
+            boolean grantsGuard) {
+        this.grantsGuard = grantsGuard;
         this.ownerId = owner.getUUID();
         this.ownerName = owner.getScoreboardName();
         this.opAtPlanting = opAtPlanting;
@@ -105,6 +117,10 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
         entityData.set(PLANTED_AT, now);
         entityData.set(BURST_AT, now + fuseTicks);
         entityData.set(RADIUS, (float) radiusBlocks);
+    }
+
+    public boolean grantsGuard() {
+        return grantsGuard;
     }
 
     public boolean stacksByDistance() {
@@ -250,6 +266,15 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
                         target.getBbWidth() * SPARK_SPREAD, target.getBbHeight() * SPARK_SPREAD * 0.8, target.getBbWidth() * SPARK_SPREAD, 0.04);
             }
         }
+        // The level 10 enhancement: the owner, if the burst reaches them, takes nothing (it never hurts them) and gets resistance for a while.
+        if (grantsGuard && ownerId != null) {
+            ServerPlayer guarded = online.apply(ownerId);
+            if (guarded != null && guarded.isAlive() && !guarded.isSpectator() && guarded.level() == serverLevel
+                    && guarded.getBoundingBox().distanceToSqr(position()) <= radius * radius) {
+                TimedAttributeBoosts.grant(guarded, ReaperPicks.FLOWER_GUARD_ID, Map.of(ModAttributes.WEAPON_RESISTANCE, CrimsonFlowerMath.GUARD_RESISTANCE,
+                        ModAttributes.OTHERWORLDLY_RESISTANCE, CrimsonFlowerMath.GUARD_RESISTANCE), CrimsonFlowerMath.GUARD_TICKS, serverLevel.getGameTime());
+            }
+        }
         serverLevel.playSound(null, getX(), getY(), getZ(), ModSounds.CRIMSON_FLOWER_BURST.get(), SoundSource.PLAYERS, 1.0f, 0.95f + random.nextFloat() * 0.1f);
     }
 
@@ -283,6 +308,7 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
         // A flower saved before the picks existed has no radius of its own.
         radius = tag.contains(RADIUS_KEY) ? tag.getDouble(RADIUS_KEY) : ServerConfig.crimsonFlowerBurstRadiusBlocks();
         stacksByDistance = tag.getBoolean(STACKS_BY_DISTANCE_KEY);
+        grantsGuard = tag.getBoolean(GRANTS_GUARD_KEY);
         fuseTicks = tag.getInt(FUSE_KEY);
         lingerTicks = tag.getInt(LINGER_KEY);
         // Not told to replay the sprout, so a flower that was saved while waiting is simply there when it loads.
@@ -303,6 +329,7 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
         tag.putDouble(WEAPON_POWER_KEY, weaponPowerAtPlanting);
         tag.putDouble(RADIUS_KEY, radius);
         tag.putBoolean(STACKS_BY_DISTANCE_KEY, stacksByDistance);
+        tag.putBoolean(GRANTS_GUARD_KEY, grantsGuard);
         tag.putInt(FUSE_KEY, fuseTicks);
         tag.putBoolean(BURSTING_KEY, isBursting());
         tag.putInt(LINGER_KEY, lingerTicks);

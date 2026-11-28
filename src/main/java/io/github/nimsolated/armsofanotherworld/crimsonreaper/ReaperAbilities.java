@@ -92,7 +92,7 @@ public final class ReaperAbilities {
         TEST_LEVELS.put(player, level);
     }
 
-    private static int masteryLevelOf(ServerPlayer player) {
+    static int masteryLevelOf(ServerPlayer player) {
         Integer pretended = TEST_LEVELS.get(player);
         return pretended != null ? pretended : MasteryService.levelOf(player, ModClasses.CRIMSON_REAPER);
     }

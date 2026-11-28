@@ -16,7 +16,11 @@ import net.minecraft.world.entity.Entity;
  */
 public final class BloodDrainParticle extends TextureSheetParticle {
 
-    private static final int LIFETIME_TICKS = 40;
+    /**
+     * Only a cap, since a mote goes when it arrives: long enough to fly about 45 blocks, more than the 24 a level 10 link holds at (40 ticks carried a
+     * mote only about 15 blocks, so a farther Reaper never saw the stream reach them).
+     */
+    private static final int LIFETIME_TICKS = 100;
     private static final double ARRIVED_BLOCKS = 0.8;
     private static final double START_SPEED = 0.16;
     private static final double SPEED_GAIN_PER_TICK = 0.012;

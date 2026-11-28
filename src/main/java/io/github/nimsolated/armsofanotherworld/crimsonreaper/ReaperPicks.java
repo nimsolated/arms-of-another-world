@@ -1,10 +1,14 @@
 package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 
+import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
 import io.github.nimsolated.armsofanotherworld.mastery.ClassPickBook;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import java.util.List;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -22,10 +26,24 @@ public final class ReaperPicks {
     public static final int DEEP_WOUNDS_LEVEL = 9;
     public static final int CAPSTONE_LEVEL = 10;
 
+    /** The Verdict's kills, a permanent counter of the class (see the capstone of the Verdict). */
+    public static final String COUNTER_VERDICT_KILLS = "verdict_kills";
+    /** The ids of what the capstone puts on the Reaper: the power boost of Deep Wounds, and the resistance of the Crimson Flower. */
+    public static final ResourceLocation DEEP_WOUNDS_POWER_ID = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "deep_wounds_max_stacks");
+    public static final ResourceLocation FLOWER_GUARD_ID = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "crimson_flower_guard");
+
     public static final ClassPickBook BOOK = new ClassPickBook(ModClasses.CRIMSON_REAPER,
-            List.of(SIPHON_LEVEL, PACT_LEVEL, FLOWER_LEVEL, VERDICT_LEVEL, ATTACKS_LEVEL, DEEP_WOUNDS_LEVEL), CAPSTONE_LEVEL);
+            List.of(SIPHON_LEVEL, PACT_LEVEL, FLOWER_LEVEL, VERDICT_LEVEL, ATTACKS_LEVEL, DEEP_WOUNDS_LEVEL), CAPSTONE_LEVEL, List.of(COUNTER_VERDICT_KILLS));
 
     private ReaperPicks() {
+    }
+
+    /** Whether the player has the level that enhances every ability (level 10, which has no pick). It is read when an ability is cast or a stack applied, like a pick. */
+    public static boolean isCapstone(Player player) {
+        // Read the way the unlock check reads it, so a test player whose mastery cannot be stored is counted too.
+        return player instanceof ServerPlayer serverPlayer
+                ? ReaperAbilities.masteryLevelOf(serverPlayer) >= CAPSTONE_LEVEL
+                : MasteryService.levelOf(player, ModClasses.CRIMSON_REAPER) >= CAPSTONE_LEVEL;
     }
 
     /** Whether this player has picked this option at this level and has the level for it. */

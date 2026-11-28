@@ -37,6 +37,8 @@
   "hud.armsofanotherworld.combo": "Combo",
   "hud.armsofanotherworld.pact_power": "+%1$s OP",
   "hud.armsofanotherworld.pact_weapon_power": "+%1$s WP",
+  "hud.armsofanotherworld.flower_guard_weapon_resistance": "+%1$s WR",
+  "hud.armsofanotherworld.flower_guard_otherworldly_resistance": "+%1$s OR",
   "hud.armsofanotherworld.level": "Lv %1$s",
   "hud.armsofanotherworld.level_max": "Max",
   "hud.armsofanotherworld.mastery_required": "Mastery %1$s",
@@ -113,5 +115,6 @@
   "pick.armsofanotherworld.crimson_reaper.9.a.description": "The bleed becomes Otherworldly Damage and scales with Otherworldly Power.",
   "pick.armsofanotherworld.crimson_reaper.9.b.name": "Deeper Wounds",
   "pick.armsofanotherworld.crimson_reaper.9.b.description": "Deep Wounds can stack up to 12 times.",
-  "pick.armsofanotherworld.crimson_reaper.10.capstone": "Every ability is enhanced again. Deep Wounds lasts twice as long, and while any target has the maximum stacks your Weapon Power and Otherworldly Power are 30% higher. Blood Siphon lasts until its target dies or it breaks, and breaks 6 blocks farther away. Crimson Pact no longer costs health but still gives its bonus. Being hit by your own Crimson Flower's burst gives you 30 Weapon Resistance and 30 Otherworldly Resistance for 12 seconds. Each kill by Verdict of the Blood God permanently raises its missing health damage by 1.3%. The scythe is visually upgraded."
+  "pick.armsofanotherworld.crimson_reaper.10.capstone": "Every ability is enhanced again. Deep Wounds lasts twice as long, and while any target has the maximum stacks your Weapon Power and Otherworldly Power are 30% higher. Blood Siphon lasts until its target dies or it breaks, and breaks 6 blocks farther away. Crimson Pact no longer costs health but still gives its bonus. Being hit by your own Crimson Flower's burst gives you 30 Weapon Resistance and 30 Otherworldly Resistance for 12 seconds. Each kill by Verdict of the Blood God permanently raises its missing health damage by 1.3%. The scythe is visually upgraded.",
+  "pick.armsofanotherworld.crimson_reaper.counter.verdict_kills": "Verdict of the Blood God kills: %s"
 }

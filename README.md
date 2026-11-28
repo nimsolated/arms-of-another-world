@@ -50,7 +50,7 @@ holding the scythe, runs the check of the work in progress in `ScreenshotDirecto
 `runs/shots/screenshots/` and closes the game. It opens a game window for a short while (silent: the narrator screen, the music and the tutorial hints are turned off), and nothing in it happens unless the game is
 started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 
-Today that check picks the Agile Reaper and Deeper Wounds and uses real key presses: the client must run a 6 block dash, count a tap 10 ticks after the first as the second hit with a swing twice as fast, and show 12 of 12 Deep Wounds stacks (it fails the run otherwise).
+Today that check is the level 10 one: the client must see the Crimson Flower's +30 Weapon and Otherworldly Resistance start and end 12 seconds later and its HUD state hold it beside a Crimson Pact (with a picture of the HUD), the Verdict's kill counter read 1 after it kills a cow, a Deep Wounds stack last about 240 ticks, and a Blood Siphon on a cow moved 21 blocks away still drawn 15 seconds after the cast with its stream reaching the player, and gone with its target; it then takes a picture of the mastery menu with its kill counter line (it fails the run otherwise).
 The checks of finished work stay in the history of `ScreenshotDirector`.
 CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
 are kept as the `screenshots` artifact of the run.

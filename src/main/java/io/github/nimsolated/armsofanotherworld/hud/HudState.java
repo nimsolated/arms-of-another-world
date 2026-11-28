@@ -22,12 +22,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param pactTotalTicks how long that pact lasts in all, or 0 when none is running
  * @param pactPower the power the running pact gives, rounded, or 0 when none is running
  * @param pactWeaponPower whether that power is Weapon Power (the Pact of the Blade pick) and not Otherworldly Power
+ * @param guardEndsAt the tick the resistance from the player's own Crimson Flower burst (level 10) ends at, or 0 when it is not on
+ * @param guardResistance the Weapon and Otherworldly Resistance it gives, rounded, or 0 when it is not on
  * @param unlockLevels the mastery level each ability key unlocks at, key 1 first
  * @param xpPermille how far through the current mastery level the player is, in thousandths, and 1000 at the top level
  */
 public record HudState(Phase phase, Optional<ResourceLocation> heldClass, long phaseEndsAt, long phaseTotalTicks,
         Map<ResourceLocation, AbilityCooldown> cooldowns, int masteryLevel, List<Integer> unlockLevels, long pactEndsAt,
-        long pactTotalTicks, int pactPower, boolean pactWeaponPower, int xpPermille) {
+        long pactTotalTicks, int pactPower, boolean pactWeaponPower, long guardEndsAt, int guardResistance, int xpPermille) {
 
     /** At most this many cooldowns are read from a message, so a broken one cannot ask for a huge map. */
     private static final int MAX_COOLDOWNS = 64;
@@ -64,6 +66,8 @@ public record HudState(Phase phase, Optional<ResourceLocation> heldClass, long p
         buffer.writeVarLong(state.pactTotalTicks);
         buffer.writeVarInt(state.pactPower);
         buffer.writeBoolean(state.pactWeaponPower);
+        buffer.writeVarLong(state.guardEndsAt);
+        buffer.writeVarInt(state.guardResistance);
         buffer.writeVarInt(state.xpPermille);
     }
 
@@ -91,6 +95,6 @@ public record HudState(Phase phase, Optional<ResourceLocation> heldClass, long p
             unlockLevels.add(buffer.readVarInt());
         }
         return new HudState(phase, heldClass, phaseEndsAt, phaseTotalTicks, cooldowns, masteryLevel, unlockLevels,
-                buffer.readVarLong(), buffer.readVarLong(), buffer.readVarInt(), buffer.readBoolean(), buffer.readVarInt());
+                buffer.readVarLong(), buffer.readVarLong(), buffer.readVarInt(), buffer.readBoolean(), buffer.readVarLong(), buffer.readVarInt(), buffer.readVarInt());
     }
 }

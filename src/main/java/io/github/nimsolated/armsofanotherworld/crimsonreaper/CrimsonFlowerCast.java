@@ -62,7 +62,7 @@ public final class CrimsonFlowerCast {
         boolean sharpened = ReaperPicks.isPicked(reaper, ReaperPicks.FLOWER_LEVEL, PickOption.B);
         flower.plant(reaper, PowerSources.of(reaper, ModClasses.CRIMSON_REAPER), PowerSources.weaponPower(reaper, ModClasses.CRIMSON_REAPER),
                 CrimsonFlowerMath.fuseTicks(ServerConfig.crimsonFlowerFuseTicks(), quicker),
-                CrimsonFlowerMath.radius(ServerConfig.crimsonFlowerBurstRadiusBlocks(), sharpened), sharpened);
+                CrimsonFlowerMath.radius(ServerConfig.crimsonFlowerBurstRadiusBlocks(), sharpened), sharpened, ReaperPicks.isCapstone(reaper));
         level.addFreshEntity(flower);
         ScytheSwingSync.play(reaper, ScytheAnimations.FLOWER);
         level.playSound(null, at.x, at.y, at.z, ModSounds.CRIMSON_FLOWER_PLANT.get(), SoundSource.PLAYERS, 1.0f, 0.95f + level.random.nextFloat() * 0.1f);

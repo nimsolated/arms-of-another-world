@@ -36,6 +36,18 @@ public final class CrimsonPactMath {
         return Math.min(shareOfMax * maxHealth, Math.max(0, currentHealth - minimumLeft));
     }
 
+    /**
+     * The level 10 enhancement: the Pact costs no health, but its bonus is always what the cast would have cost at full health, the share of the maximum
+     * health, however little health the Reaper has. This is the health the bonus is worked out from.
+     */
+    public static double capstoneBonusHealth(double maxHealth, double shareOfMax) {
+        requireFiniteNotNegative(maxHealth, "maxHealth");
+        if (!(shareOfMax >= 0 && shareOfMax <= 1)) {
+            throw new IllegalArgumentException("shareOfMax must be from 0 to 1: " + shareOfMax);
+        }
+        return shareOfMax * maxHealth;
+    }
+
     public static double powerGained(double healthLost, double powerPerHealth) {
         requireFiniteNotNegative(healthLost, "healthLost");
         requireFiniteNotNegative(powerPerHealth, "powerPerHealth");

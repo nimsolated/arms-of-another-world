@@ -37,13 +37,18 @@ public final class CrimsonPactCast {
             return;
         }
 
-        double lost = CrimsonPactMath.healthLost(reaper.getHealth(), reaper.getMaxHealth(), ServerConfig.crimsonPactHealthShare(),
-                CrimsonPactMath.MIN_HEALTH_LEFT);
+        // The level 10 enhancement: nothing is paid, and the bonus is what the cast costs at full health, whatever health the Reaper has.
+        boolean costless = ReaperPicks.isCapstone(reaper);
+        double lost = costless
+                ? CrimsonPactMath.capstoneBonusHealth(reaper.getMaxHealth(), ServerConfig.crimsonPactHealthShare())
+                : CrimsonPactMath.healthLost(reaper.getHealth(), reaper.getMaxHealth(), ServerConfig.crimsonPactHealthShare(), CrimsonPactMath.MIN_HEALTH_LEFT);
         double gained = CrimsonPactMath.powerGained(lost, ServerConfig.crimsonPactPowerPerHealthLost());
 
         // Pure Damage has no cause, so the Reaper earns no XP or kill credit from hurting themself. A creative player
         // takes nothing here but still gets the power, worked out from what the cast would have taken.
-        reaper.hurt(ModDamageTypes.source(reaper.serverLevel(), ModDamageTypes.PURE_DAMAGE), (float) lost);
+        if (!costless) {
+            reaper.hurt(ModDamageTypes.source(reaper.serverLevel(), ModDamageTypes.PURE_DAMAGE), (float) lost);
+        }
 
         // The power is an attribute modifier, so everything that reads that power sees it, including the snapshots that stacks and flowers
         // take while it lasts. The picks are read now: a reset while it runs does not change it.

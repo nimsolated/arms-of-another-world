@@ -76,13 +76,16 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
     private static final int COMBO_LABEL_WIDTH = 50;
     private static final int PIP_SIZE = 8;
     private static final int PIP_GAP = 3;
-    /** The Crimson Pact effect icon is a 16 by 16 texture of its own, drawn at that size. */
-    private static final int PACT_ICON_SIZE = 16;
+    /** The effect icons (the Crimson Pact's, the Crimson Flower's resistance) are 16 by 16 textures of their own, drawn at that size. */
+    private static final int BUFF_ICON_SIZE = 16;
+    /** A second effect that runs at the same time is drawn on a row of its own this far above the first. */
+    private static final int BUFF_ROW_GAP = 3;
     private static final int LEVEL_TEXT_WIDTH = 30;
     private static final int XP_BAR_HEIGHT = 4;
     private static final int XP_COLOR = 0xFFD6546C;
     private static final int UNLIT_PIP = 0xFF444444;
     private static final ResourceLocation PACT_ICON = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "textures/gui/effect/crimson_pact.png");
+    private static final ResourceLocation FLOWER_GUARD_ICON = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "textures/gui/effect/crimson_flower_guard.png");
 
     /** Whether the ultimate was ready the last time it was drawn, to play a sound once when it becomes ready. */
     private static boolean ultimateWasReady;
@@ -162,7 +165,7 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
             // No ability can be used while attuning, so this row is free for these two the rest of the time.
             List<Rect> halves = LAYOUT.statusHalves(HudLayout.STATUS_HALVES_GAP);
             drawCombo(graphics, font, halves.get(0), now);
-            drawPact(graphics, font, halves.get(1), state, now);
+            drawBuffs(graphics, font, halves.get(1), state, now);
         }
         drawFooter(graphics, font, LAYOUT.footer(), state);
         graphics.pose().popPose();
@@ -184,19 +187,35 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         }
     }
 
-    /** The Crimson Pact's own small icon, the power it gives and the seconds left, only while it runs. */
-    private static void drawPact(GuiGraphics graphics, Font font, Rect area, HudState state, long now) {
-        long remaining = state.pactEndsAt() - now;
-        if (state.pactEndsAt() == 0 || remaining <= 0) {
-            return;
+    /**
+     * The effects that are running, each with its own small icon, what it gives and the seconds left: the Crimson Pact's power, and the resistance from the
+     * player's own Crimson Flower burst (level 10). The first takes the right half of the status row, and one more is drawn on a row above it.
+     */
+    private static void drawBuffs(GuiGraphics graphics, Font font, Rect area, HudState state, long now) {
+        long pactLeft = state.pactEndsAt() - now;
+        if (state.pactEndsAt() != 0 && pactLeft > 0) {
+            // The power bonus is written in the color of the power it gives (Otherworldly Power, or Weapon Power with the Pact of the Blade pick).
+            String powerKey = state.pactWeaponPower() ? "hud.armsofanotherworld.pact_weapon_power" : "hud.armsofanotherworld.pact_power";
+            drawBuff(graphics, font, area, PACT_ICON, List.of(new TextPart(Component.translatable(powerKey, state.pactPower()).getString(),
+                    state.pactWeaponPower() ? WEAPON_POWER : OTHERWORLDLY_POWER), new TextPart("  " + CooldownText.of(pactLeft), GOLD)));
+            area = new Rect(area.x(), area.y() - area.height() - BUFF_ROW_GAP, area.width(), area.height());
         }
-        int iconTop = area.y() + (area.height() - PACT_ICON_SIZE) / 2;
-        graphics.blit(PACT_ICON, area.x(), iconTop, 0.0f, 0.0f, PACT_ICON_SIZE, PACT_ICON_SIZE, PACT_ICON_SIZE, PACT_ICON_SIZE);
-        int textWidth = area.width() - PACT_ICON_SIZE - 3;
-        // The power bonus is written in the color of the power it gives (Otherworldly Power, or Weapon Power with the Pact of the Blade pick), and the time left in gold.
-        String powerKey = state.pactWeaponPower() ? "hud.armsofanotherworld.pact_weapon_power" : "hud.armsofanotherworld.pact_power";
-        drawFitted(graphics, font, List.of(new TextPart(Component.translatable(powerKey, state.pactPower()).getString(), state.pactWeaponPower() ? WEAPON_POWER : OTHERWORLDLY_POWER),
-                new TextPart("  " + CooldownText.of(remaining), GOLD)), area.x() + PACT_ICON_SIZE + 3 + textWidth / 2f, area.y(), textWidth, area.height());
+        long guardLeft = state.guardEndsAt() - now;
+        if (state.guardEndsAt() != 0 && guardLeft > 0) {
+            // Each resistance in the color of the damage it stands against.
+            drawBuff(graphics, font, area, FLOWER_GUARD_ICON, List.of(
+                    new TextPart(Component.translatable("hud.armsofanotherworld.flower_guard_weapon_resistance", state.guardResistance()).getString(), WEAPON_POWER),
+                    new TextPart(" " + Component.translatable("hud.armsofanotherworld.flower_guard_otherworldly_resistance", state.guardResistance()).getString(), OTHERWORLDLY_POWER),
+                    new TextPart("  " + CooldownText.of(guardLeft), GOLD)));
+        }
+    }
+
+    /** One effect: its icon at the left of the area, and its text fitted into the rest, the time left in gold. */
+    private static void drawBuff(GuiGraphics graphics, Font font, Rect area, ResourceLocation icon, List<TextPart> text) {
+        int iconTop = area.y() + (area.height() - BUFF_ICON_SIZE) / 2;
+        graphics.blit(icon, area.x(), iconTop, 0.0f, 0.0f, BUFF_ICON_SIZE, BUFF_ICON_SIZE, BUFF_ICON_SIZE, BUFF_ICON_SIZE);
+        int textWidth = area.width() - BUFF_ICON_SIZE - 3;
+        drawFitted(graphics, font, text, area.x() + BUFF_ICON_SIZE + 3 + textWidth / 2f, area.y(), textWidth, area.height());
     }
 
     /** The mastery bar across the HUD, and the level at its right end, or "Max" at the top. */

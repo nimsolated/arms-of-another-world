@@ -241,7 +241,7 @@ public final class FlowerVerdictPickGameTests {
     }
 
     private static List<VerdictScytheEntity> scythes(GameTestHelper helper) {
-        return helper.getLevel().getEntitiesOfClass(VerdictScytheEntity.class, helper.getBounds().inflate(0, 10, 12));
+        return helper.getLevel().getEntitiesOfClass(VerdictScytheEntity.class, helper.getBounds().inflate(0, 10, 0));
     }
 
     private static void runDelay(GameTestHelper helper, VerdictScytheEntity scythe, Function<UUID, ServerPlayer> online) {

@@ -339,6 +339,9 @@ public final class MasteryPickGameTests {
             }
         }
         keys.add(ReaperPicks.BOOK.capstoneKey());
+        for (String counter : ReaperPicks.BOOK.counters()) {
+            keys.add(ReaperPicks.BOOK.counterKey(counter));
+        }
 
         try (InputStream stream = MasteryPickGameTests.class.getResourceAsStream("/assets/" + ns + "/lang/en_us.json")) {
             helper.assertTrue(stream != null, "en_us.json must be on the classpath");

@@ -5,6 +5,8 @@ import com.mojang.serialization.Codec;
 import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
 import io.github.nimsolated.armsofanotherworld.framework.combat.AttackHold;
 import io.github.nimsolated.armsofanotherworld.framework.combat.ComboTracker;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -49,6 +51,10 @@ public final class ReaperAttachments {
     /** On the Reaper: the Crimson Pact that is running, if any. Gone with a logout or a death, like the power it gave. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<PactBuff>> PACT_BUFF =
             REGISTER.register("pact_buff", () -> AttachmentType.<PactBuff>builder(() -> null).build());
+
+    /** On the Reaper: the ids of the targets that have their maximum Deep Wounds stacks, for the level 10 boost of power. Gone with a logout or a death. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Set<UUID>>> CAPPED_TARGETS =
+            REGISTER.register("capped_targets", () -> AttachmentType.<Set<UUID>>builder(() -> Set.of()).build());
 
     /** On whatever is bleeding. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<DeepWoundsStacks>> DEEP_WOUNDS =

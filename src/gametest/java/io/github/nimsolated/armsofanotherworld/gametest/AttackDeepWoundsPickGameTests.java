@@ -324,7 +324,7 @@ public final class AttackDeepWoundsPickGameTests {
 
         Mob verdictTarget = spawnAt(helper, EntityType.CREEPER, 0, 4);
         ReaperAbilities.cast(reaper, 4, 0);
-        VerdictScytheEntity scythe = helper.getLevel().getEntitiesOfClass(VerdictScytheEntity.class, helper.getBounds().inflate(0, 10, 12)).get(0);
+        VerdictScytheEntity scythe = helper.getLevel().getEntitiesOfClass(VerdictScytheEntity.class, helper.getBounds().inflate(0, 10, 0)).get(0);
         for (int tick = 0; tick < 60 && !scythe.isRemoved(); tick++) {
             scythe.step(helper.getLevel(), lookupOf(reaper));
         }
@@ -387,7 +387,7 @@ public final class AttackDeepWoundsPickGameTests {
         Mob target = spawnAt(helper, EntityType.CREEPER, 0, 4);
 
         ReaperAbilities.cast(reaper, 4, 0);
-        VerdictScytheEntity scythe = helper.getLevel().getEntitiesOfClass(VerdictScytheEntity.class, helper.getBounds().inflate(0, 10, 12)).get(0);
+        VerdictScytheEntity scythe = helper.getLevel().getEntitiesOfClass(VerdictScytheEntity.class, helper.getBounds().inflate(0, 10, 0)).get(0);
         for (int tick = 0; tick < 60 && !scythe.isRemoved(); tick++) {
             scythe.step(helper.getLevel(), lookupOf(reaper));
         }

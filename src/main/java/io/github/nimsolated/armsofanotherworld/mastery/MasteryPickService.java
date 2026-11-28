@@ -69,7 +69,7 @@ public final class MasteryPickService {
         PickRules.PickResult result = PickRules.checkPick(level, book.get().pickLevels(), MasteryService.levelOf(player, classId), current.picks());
         return switch (result) {
             case OK -> {
-                store(player, classId, new ClassPicks(current.picks().with(level, option), current.respecReadyAt()));
+                store(player, classId, current.withPicks(current.picks().with(level, option)));
                 yield PickOutcome.PICKED;
             }
             case NOT_A_PICK_LEVEL -> PickOutcome.NOT_A_PICK_LEVEL;
@@ -86,7 +86,7 @@ public final class MasteryPickService {
         ClassPicks current = picksOf(player, classId);
         return switch (PickRules.checkRespec(now, current.respecReadyAt(), current.picks())) {
             case OK -> {
-                store(player, classId, new ClassPicks(MasteryPicks.EMPTY, now + ServerConfig.masteryRespecCooldownTicks()));
+                store(player, classId, current.withPicks(MasteryPicks.EMPTY).withRespecReadyAt(now + ServerConfig.masteryRespecCooldownTicks()));
                 yield RespecOutcome.RESET;
             }
             case NOTHING_TO_RESET -> RespecOutcome.NOTHING_TO_RESET;
@@ -100,7 +100,8 @@ public final class MasteryPickService {
         if (current.picks().isEmpty() && current.respecReadyAt() == 0L) {
             return false;
         }
-        store(player, classId, ClassPicks.EMPTY);
+        // The counters are permanent progress and stay.
+        store(player, classId, current.withPicks(MasteryPicks.EMPTY).withRespecReadyAt(0L));
         return true;
     }
 
@@ -113,12 +114,24 @@ public final class MasteryPickService {
         PickData updated = data;
         for (var entry : data.byClass().entrySet()) {
             if (entry.getValue().respecReadyAt() != 0L) {
-                updated = updated.with(entry.getKey(), new ClassPicks(entry.getValue().picks(), 0L));
+                updated = updated.with(entry.getKey(), entry.getValue().withRespecReadyAt(0L));
             }
         }
         if (!updated.equals(data)) {
             player.setData(ModAttachments.MASTERY_PICKS, updated);
         }
+    }
+
+    /** A class's counter, such as the kills of its ultimate. */
+    public static int counter(Player player, ResourceLocation classId, String name) {
+        return picksOf(player, classId).counter(name);
+    }
+
+    /** Adds to a class's counter (it never goes below nothing or past what an int holds). A respec never changes it. */
+    public static void addCounter(ServerPlayer player, ResourceLocation classId, String name, int delta) {
+        ClassPicks current = picksOf(player, classId);
+        long sum = (long) current.counter(name) + delta;
+        store(player, classId, current.withCounter(name, (int) Math.min(Integer.MAX_VALUE, sum)));
     }
 
     private static void store(ServerPlayer player, ResourceLocation classId, ClassPicks picks) {
