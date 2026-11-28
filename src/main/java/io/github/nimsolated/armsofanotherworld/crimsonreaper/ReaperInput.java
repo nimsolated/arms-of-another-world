@@ -5,6 +5,7 @@ import io.github.nimsolated.armsofanotherworld.classes.ClassWeaponItem;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.combat.AttackHold;
+import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
 import io.github.nimsolated.armsofanotherworld.hud.Connections;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload.Action;
 import io.github.nimsolated.armsofanotherworld.network.ReapDashPayload;
@@ -69,12 +70,13 @@ public final class ReaperInput {
      * when the dash is over. The first step is taken at once, so the lunge begins with the release.
      */
     static void startDash(ServerPlayer player, long now) {
-        ReapDash dash = new ReapDash(now, ServerConfig.reaperChargedDashTicks(), ServerConfig.reaperChargedDashBlocks(), player.getYRot(),
-                ServerConfig.reaperChargedSweepWaitTicks());
+        // The Agile Reaper pick doubles the distance of the dash, over the same time.
+        double blocks = AttackPickMath.dashBlocks(ServerConfig.reaperChargedDashBlocks(), ReaperPicks.isPicked(player, ReaperPicks.ATTACKS_LEVEL, PickOption.B));
+        ReapDash dash = new ReapDash(now, ServerConfig.reaperChargedDashTicks(), blocks, player.getYRot(), ServerConfig.reaperChargedSweepWaitTicks());
         player.setData(ReaperAttachments.REAP_DASH, dash);
         // The player's movement belongs to their client, which counts its own ticks so that a stutter cannot cut the dash short. The server
         // keeps the timing, the cancel and the sweep.
-        ReapDashPayload payload = new ReapDashPayload(dash.ticks(), ServerConfig.reaperChargedDashBlocks(), player.getYRot());
+        ReapDashPayload payload = new ReapDashPayload(dash.ticks(), blocks, player.getYRot());
         dashObserver.accept(player, payload);
         if (Connections.canReceive(player, ReapDashPayload.TYPE)) {
             PacketDistributor.sendToPlayer(player, payload);

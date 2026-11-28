@@ -243,7 +243,7 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
             ServerPlayer stackOwner = ownerId == null ? null : online.apply(ownerId);
             if (stacksByDistance && landed && stackOwner != null && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
                 double distance = Math.sqrt(target.getBoundingBox().distanceToSqr(position()));
-                DeepWounds.apply(stackOwner, target, CrimsonFlowerMath.stacksAt(distance, radius), serverLevel.getGameTime(), weaponPowerAtPlanting);
+                DeepWounds.apply(stackOwner, target, CrimsonFlowerMath.stacksAt(distance, radius), serverLevel.getGameTime(), weaponPowerAtPlanting, opAtPlanting);
             }
             if (sparked++ < MOST_SPARKED_TARGETS) {
                 serverLevel.sendParticles(ModParticles.OTHERWORLD_SPARK.get(), target.getX(), target.getY(0.6), target.getZ(), SPARKS_PER_TARGET,
