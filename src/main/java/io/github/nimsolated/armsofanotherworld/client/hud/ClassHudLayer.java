@@ -67,6 +67,8 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int LIGHT_GRAY = 0xFFCCCCCC;
     private static final int GOLD = 0xFFFFD54A;
+    /** The color of Weapon Power (and Weapon Damage), from the one place that says what it is. */
+    private static final int WEAPON_POWER = 0xFF000000 | DamageNumberKind.WEAPON.rgb();
     /** The color of Otherworldly Power (and Otherworldly Damage), from the one place that says what it is. */
     private static final int OTHERWORLDLY_POWER = 0xFF000000 | DamageNumberKind.OTHERWORLDLY.rgb();
     private static final int DARK_GOLD = 0xFF8A6A1F;
@@ -191,8 +193,9 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         int iconTop = area.y() + (area.height() - PACT_ICON_SIZE) / 2;
         graphics.blit(PACT_ICON, area.x(), iconTop, 0.0f, 0.0f, PACT_ICON_SIZE, PACT_ICON_SIZE, PACT_ICON_SIZE, PACT_ICON_SIZE);
         int textWidth = area.width() - PACT_ICON_SIZE - 3;
-        // The power bonus is written in the color of Otherworldly Power, and the time left in gold as before.
-        drawFitted(graphics, font, List.of(new TextPart(Component.translatable("hud.armsofanotherworld.pact_power", state.pactPower()).getString(), OTHERWORLDLY_POWER),
+        // The power bonus is written in the color of the power it gives (Otherworldly Power, or Weapon Power with the Pact of the Blade pick), and the time left in gold.
+        String powerKey = state.pactWeaponPower() ? "hud.armsofanotherworld.pact_weapon_power" : "hud.armsofanotherworld.pact_power";
+        drawFitted(graphics, font, List.of(new TextPart(Component.translatable(powerKey, state.pactPower()).getString(), state.pactWeaponPower() ? WEAPON_POWER : OTHERWORLDLY_POWER),
                 new TextPart("  " + CooldownText.of(remaining), GOLD)), area.x() + PACT_ICON_SIZE + 3 + textWidth / 2f, area.y(), textWidth, area.height());
     }
 

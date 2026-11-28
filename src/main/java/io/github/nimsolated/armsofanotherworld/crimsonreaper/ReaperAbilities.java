@@ -3,6 +3,7 @@ package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
+import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import java.util.Collections;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
 
 /** The Crimson Reaper's ability keys. The client only says which key was pressed, and the server decides what it does. */
@@ -28,13 +30,17 @@ public final class ReaperAbilities {
     private ReaperAbilities() {
     }
 
-    /** How long an ability's cooldown is in all, in ticks, or 0 for an id that is not one of the Reaper's abilities. */
-    public static long cooldownTicks(ResourceLocation ability) {
+    /**
+     * How long an ability's cooldown is in all for this player, in ticks, or 0 for an id that is not one of the Reaper's abilities. It
+     * depends on the player because some picks shorten a cooldown.
+     */
+    public static long cooldownTicks(Player player, ResourceLocation ability) {
         if (BLOOD_SIPHON.equals(ability)) {
             return ServerConfig.bloodSiphonCooldownTicks();
         }
         if (CRIMSON_PACT.equals(ability)) {
-            return ServerConfig.crimsonPactCooldownTicks();
+            return CrimsonPactMath.cooldownTicks(ServerConfig.crimsonPactCooldownTicks(),
+                    ReaperPicks.isPicked(player, ReaperPicks.PACT_LEVEL, PickOption.A));
         }
         if (CRIMSON_FLOWER.equals(ability)) {
             return ServerConfig.crimsonFlowerCooldownTicks();

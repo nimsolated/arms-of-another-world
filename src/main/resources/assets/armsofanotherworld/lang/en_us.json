@@ -36,6 +36,7 @@
   "hud.armsofanotherworld.passive": "Passive",
   "hud.armsofanotherworld.combo": "Combo",
   "hud.armsofanotherworld.pact_power": "+%1$s OP",
+  "hud.armsofanotherworld.pact_weapon_power": "+%1$s WP",
   "hud.armsofanotherworld.level": "Lv %1$s",
   "hud.armsofanotherworld.level_max": "Max",
   "hud.armsofanotherworld.mastery_required": "Mastery %1$s",

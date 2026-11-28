@@ -50,7 +50,7 @@ holding the scythe, runs the check of the work in progress in `ScreenshotDirecto
 `runs/shots/screenshots/` and closes the game. It opens a game window for a short while (silent: the narrator screen, the music and the tutorial hints are turned off), and nothing in it happens unless the game is
 started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 
-Today that check opens the mastery menu and clicks a pick and the reset, which must come back from the server (it fails the run otherwise).
+Today that check picks the Longer Siphon and Pact of the Blade, casts both on a golem and checks what the client is told: a link that lasts nine drains and a Pact of +6 Weapon Power (it fails the run otherwise).
 The checks of finished work stay in the history of `ScreenshotDirector`.
 CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
 are kept as the `screenshots` artifact of the run.
