@@ -13,6 +13,7 @@ import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker
 import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
 import io.github.nimsolated.armsofanotherworld.hud.ComboHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
+import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsVisualStore;
 import io.github.nimsolated.armsofanotherworld.hud.ReapDashStore;
 import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
@@ -317,10 +318,11 @@ public final class ScreenshotDirector {
                 look(minecraft, COW_AIM_PITCH, 0.0f);
                 var entry = DeepWoundsHudStore.entries().get(cowId);
                 if (entry != null && entry.stacks() >= 12) {
-                    if (entry.stacks() != 12 || entry.max() != 12) {
-                        throw failed("The display was told %d of %d stacks, but 12 of 12 were expected".formatted(entry.stacks(), entry.max()));
+                    int drawn = DeepWoundsVisualStore.stacks(cowId, minecraft.level.getGameTime());
+                    if (entry.stacks() != 12 || entry.max() != 12 || drawn != 12) {
+                        throw failed("The display was told %d of %d stacks and %d drops to draw, but 12 of 12 and 12 drops (two rows) were expected".formatted(entry.stacks(), entry.max(), drawn));
                     }
-                    LOGGER.info("[screenshots] Pick check: the display shows {} of {} stacks", entry.stacks(), entry.max());
+                    LOGGER.info("[screenshots] Pick check: the display shows {} of {} stacks and draws {} drops", entry.stacks(), entry.max(), drawn);
                     nextStage();
                 } else if (waited > PICKS_WAIT_LIMIT_TICKS) {
                     throw failed("The twelve stacks never reached the client (entry: %s)".formatted(entry));

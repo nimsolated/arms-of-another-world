@@ -15,8 +15,12 @@ import java.util.function.ToDoubleFunction;
  */
 public final class DeepWoundsStacks {
 
-    /** The usual most stacks one Reaper can have on a target, and the most that are drawn over it. */
+    /** The usual most stacks one Reaper can have on a target. */
     public static final int MAX_STACKS = 6;
+    /** The drops over a target are drawn in rows of this many, and a second row holds the stacks above it (the Deeper Wounds pick makes twelve possible). */
+    public static final int DROPS_PER_ROW = 6;
+    /** The most stacks that are drawn over a target: two rows of drops. */
+    public static final int MAX_DRAWN_STACKS = 2 * DROPS_PER_ROW;
     /** Six seconds. A stack is still there at the tick it expires on, which gives the sixth bleed tick. */
     public static final long DURATION_TICKS = 120;
     public static final long TICK_INTERVAL_TICKS = 20;
@@ -148,13 +152,13 @@ public final class DeepWoundsStacks {
         return owners.isEmpty();
     }
 
-    /** How many stacks to show on the target: every Reaper's stacks added up, and no more than there are drops to show. */
+    /** How many stacks to show on the target: every Reaper's stacks added up, and no more than there are drops to show (two rows of six). */
     public int visibleStacks() {
         int total = 0;
         for (OwnerStacks owner : owners.values()) {
             total += owner.stacks().size();
         }
-        return Math.min(total, MAX_STACKS);
+        return Math.min(total, MAX_DRAWN_STACKS);
     }
 
     /** The tick the last of the stacks runs out at, or 0 when there are none. */

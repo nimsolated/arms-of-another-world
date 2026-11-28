@@ -470,7 +470,7 @@ changes stacks that exist.
   Siphon, Crimson Flower, Verdict) follow it, each storing the OP its source keeps (the flower's and the scythe's OP of planting and of the cast). A Crimson Pact of the usual kind therefore
   strengthens this bleed.
 - **Deeper Wounds (B):** a Reaper can have **12 stacks** on a target instead of 6 (`DeepWoundsMath.maxStacks`). The stacks above a cap that is lowered later (a reset) stay until they expire and
-  no more are added until there is room. The HUD shows n/12, and **Objective Verdict's "maximum stacks" is 12** with it. The drops drawn over a target stay at most six.
+  no more are added until there is room. The HUD shows n/12, and **Objective Verdict's "maximum stacks" is 12** with it. The drops over a target are drawn in two rows of six, so all 12 show (section 5, look).
 - **Worked example (ML 9, OP 30, one Infected Wounds stack, OR 100):** `0.285 * 30 / 2 = 4.275` Otherworldly Damage per second; a stack of the usual kind with WP 10 and WR 100 deals `2.85 / 2`.
 - Acceptance: a stack stores the power and type of the pick at its application, stacks of both kinds on one target bleed separately in one tick, 12 stacks fit with Deeper Wounds and 6 without
   it, a reset keeps the twelve and adds no more, and the Objective Verdict then applies 12 (`DeepWoundsPickStacksTest`, `AttackDeepWoundsPickGameTests`, and the `runClientShots` check of the work in
@@ -482,9 +482,10 @@ A Reaper who is offline or dead loses their stacks on that target. A late tick d
 share uses the mastery level at the tick.
 
 **Look and sound as built (everyone nearby sees it):** above the head of a bleeding target floats a row of 6 blood drops, one lit
-(red) for each stack it carries in all, from every Reaper (at most 6 are drawn), the rest dark, drawn facing the camera at full
+(red) for each stack it carries in all, from every Reaper, the rest dark; with more than 6 stacks (the Deeper Wounds pick allows 12, and two Reapers' stacks add up)
+a **second row of 6 drops floats above the first** and holds the 7th to 12th (at most 12 are drawn, the owner's choice), drawn facing the camera at full
 light so that they read in the dark. Blood drips off its body, more often with more stacks (each stack adds a 3% chance each tick
-that a drop falls: about 4 drops a second at 6 stacks), and each drop forms, falls stretched and splats where it lands. A wound
+that a drop falls: about 4 drops a second at 6 stacks, and twice as often at 12), and each drop forms, falls stretched and splats where it lands. A wound
 opening (stacks applied) makes a short wet slice with a spatter of 6 drops, and each bleed tick makes two drops falling with a
 spatter of 4 (both are quiet, the tick quieter, because they repeat). The server tells the players within 64 blocks of the target
 the total and the tick the last stack runs out at whenever they change, and a player who comes into view of a bleeding target is
@@ -504,9 +505,10 @@ shulker, vex and wither, in the tag `armsofanotherworld:bloodless`, which data p
 - Stack damage is reduced by the target's OR.
 - The bleed is Weapon Damage with no knockback: Weapon Resistance reduces it and Otherworldly Resistance does not, its number is
   orange, and a tick does not push the target (`DamageTypeGameTests`, `ReaperCombatGameTests`).
-- A bleeding target shows as many lit drops over its head as it has stacks (all Reapers' stacks added up, at most 6), to
+- A bleeding target shows as many lit drops over its head as it has stacks (all Reapers' stacks added up, at most 12, in two rows of 6), to
   every player near it, and shows none when the stacks ran out (`DeepWoundsVisualStoreTest`, `DeepWoundsVisibleStacksTest`,
-  `DeepWoundsVisualGameTests`, and the `runClientShots` pictures of 1, 3 and 6 stacks).
+  `DeepWoundsVisualGameTests`, and the `runClientShots` pictures of 1, 3 and 6 stacks, and the check of the work in progress when the Deeper Wounds pick was built, whose picture
+  shows 12 stacks as two full rows).
 
 ## 6. Blood Siphon
 

@@ -20,7 +20,7 @@ class DeepWoundsPickStacksTest {
             stacks = stacks.hit(REAPER, 10, false, 2, 12, hit);
         }
         assertEquals(12, stacks.stacks(REAPER), "two a hit, and the cap stops it at twelve");
-        assertEquals(DeepWoundsStacks.MAX_STACKS, stacks.visibleStacks(), "no more than six are drawn");
+        assertEquals(12, stacks.visibleStacks(), "all twelve are drawn, in two rows of six");
     }
 
     @Test
