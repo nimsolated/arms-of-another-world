@@ -849,11 +849,13 @@ cooldown and shows "<ability> needs mastery level N" on the action bar.
 - **Menu (P for the layout):** the key M (rebindable) opens it for the class the player holds, or the first class. It shows the class, its level and a
   bar of the way to the next level, a row for each pick level with both options (hover a button for what it does), the chosen option in green and the
   other one disabled, rows above the player's level disabled, a row for the capstone level, and a Reset button that shows the seconds left of the
-  cooldown. It does not pause the game. It says that a pick takes effect as it is added to the game, until the last effect is in.
+  cooldown. It does not pause the game. The button is called "Reset Picks".
 - **Operator commands (D):** `/armsofanotherworld mastery <player> <class> pick <level> <a|b>` (the same rules as the menu) and `respec` (resets the picks
   and clears the cooldown, so an operator can set picks up again at once), permission level 2.
 
-**The Crimson Reaper's picks (D, the owner's design; the option names are placeholders, P).** A pick is the owner's wording with its numbers.
+**The Crimson Reaper's picks (D, the owner's design).** A pick is the owner's wording with its numbers. The option names are the owner's: Longer Siphon and Deeper
+Siphon (1), Stabilized Pact and a name still to be given for B (5), Quicker Bloom and Sharpened Petals (6), Reaching Verdict and Objective Verdict (7), Infused
+Blade and Agile Reaper (8), Infected Wounds and a name still to be given for B (9). The two names still to be given hold a placeholder in the game (P).
 Status of every row: designed, **not built yet**.
 
 | Level | Enhances | Option A | Option B |
@@ -871,7 +873,7 @@ pick, an unknown class and a second pick are refused and store nothing; a pick b
 reset clears every pick and starts the cooldown, one inside it is refused, one with nothing picked starts none; picks and the reset time survive
 death; the saved and the network forms of the data round trip, and bad stored entries load as no pick (`MasteryPickGameTests`, `MasteryPicksTest`,
 `PickRulesTest`); the real client opens the menu, a click on an option comes back as a stored pick and a click on Reset as no picks
-(`runClientShots`, pictures `mastery_menu_with_picks` and `mastery_menu_after_reset`).
+(`runClientShots`, pictures `01_mastery_menu_with_picks` and `02_mastery_menu_after_reset`).
 
 **XP curve (D that the base is 150 and the exponent 1.6, adjustable):** level `n` costs `round(150 * n^1.6)` XP.
 

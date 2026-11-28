@@ -305,7 +305,7 @@ public final class MasteryPickGameTests {
                 "commands." + ns + ".mastery.pick", "commands." + ns + ".mastery.respec", "screen." + ns + ".mastery.title",
                 "screen." + ns + ".mastery.level", "screen." + ns + ".mastery.row", "screen." + ns + ".mastery.locked",
                 "screen." + ns + ".mastery.option", "screen." + ns + ".mastery.respec", "screen." + ns + ".mastery.respec_wait",
-                "screen." + ns + ".mastery.respec_hint", "screen." + ns + ".mastery.capstone", "screen." + ns + ".mastery.not_built"));
+                "screen." + ns + ".mastery.respec_hint", "screen." + ns + ".mastery.capstone"));
         for (int level : ReaperPicks.BOOK.pickLevels()) {
             keys.add(ReaperPicks.BOOK.targetKey(level));
             for (PickOption option : PickOption.values()) {

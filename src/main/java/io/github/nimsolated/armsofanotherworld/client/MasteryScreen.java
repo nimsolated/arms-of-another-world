@@ -178,8 +178,6 @@ public final class MasteryScreen extends Screen {
             boolean reached = level >= row.level();
             graphics.drawString(font, Language.getInstance().getVisualOrder(font.substrByWidth(name, LABEL_WIDTH)), left, row.optionA().getY() + 6, reached ? LABEL_COLOR : LOCKED_COLOR);
         }
-        // Shown until the last pick has an effect in the game, so that nobody expects one that is not there yet.
-        graphics.drawCenteredString(font, Component.translatable("screen.armsofanotherworld.mastery.not_built"), width / 2, respec.getY() + BUTTON_HEIGHT + 8, LOCKED_COLOR);
     }
 
     /** The button of an option, for the real-client check that clicks it. */
