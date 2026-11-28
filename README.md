@@ -46,10 +46,11 @@ The jar is written to `build/libs/armsofanotherworld-<version>.jar`.
 ```
 
 Starts the client in its own game folder (`runs/shots`), opens a flat test world by itself, puts the player in a set scene
-holding the scythe, saves a picture of each swing and view to `runs/shots/screenshots/` and closes the game. The shots are
-listed in `ScreenshotDirector`. It opens a game window for about a minute (silent: the narrator screen, the music and the tutorial hints are turned off), and nothing in it happens unless the game is
+holding the scythe, runs the check of the work in progress in `ScreenshotDirector`, saves its pictures to
+`runs/shots/screenshots/` and closes the game. It opens a game window for a short while (silent: the narrator screen, the music and the tutorial hints are turned off), and nothing in it happens unless the game is
 started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 
-It also checks that holding the attack button at a block charges the scythe, that letting go dashes the player about 3 blocks forward and then reaps (it fails the run otherwise).
+Today that check opens the mastery menu and clicks a pick and the reset, which must come back from the server (it fails the run otherwise).
+The checks of finished work stay in the history of `ScreenshotDirector`.
 CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
 are kept as the `screenshots` artifact of the run.

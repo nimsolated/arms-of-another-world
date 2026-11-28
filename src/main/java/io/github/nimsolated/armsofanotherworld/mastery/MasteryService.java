@@ -49,13 +49,17 @@ public final class MasteryService {
 
         LevelChange change = new LevelChange(before, after);
         if (change.rose()) {
-            notifyLevelUp(player, classId, after);
+            notifyLevelUp(player, classId, before, after);
         }
         return change;
     }
 
-    private static void notifyLevelUp(ServerPlayer player, ResourceLocation classId, int level) {
+    private static void notifyLevelUp(ServerPlayer player, ResourceLocation classId, int before, int level) {
         player.sendSystemMessage(Component.translatable("message.armsofanotherworld.level_up", ModClasses.nameOf(classId), level));
         player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
+        for (int pickLevel : MasteryPickService.newlyAvailable(player, classId, before, level)) {
+            player.sendSystemMessage(Component.translatable("message.armsofanotherworld.pick_available", pickLevel,
+                    Component.keybind("key.armsofanotherworld.mastery_menu")));
+        }
     }
 }

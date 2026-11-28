@@ -19,6 +19,14 @@ public final class ModAttachments {
                     .sync((holder, receiver) -> holder == receiver, MasteryData.STREAM_CODEC)
                     .build());
 
+    /** The picks of every class, kept through death and sent only to the player they belong to, like the mastery itself. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<PickData>> MASTERY_PICKS =
+            REGISTER.register("mastery_picks", () -> AttachmentType.builder(() -> PickData.EMPTY)
+                    .serialize(PickData.CODEC)
+                    .copyOnDeath()
+                    .sync((holder, receiver) -> holder == receiver, PickData.STREAM_CODEC)
+                    .build());
+
     private ModAttachments() {
     }
 }

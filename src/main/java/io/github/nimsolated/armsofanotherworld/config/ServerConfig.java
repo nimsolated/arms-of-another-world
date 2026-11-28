@@ -28,6 +28,7 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue BASE_XP;
     private static final ModConfigSpec.DoubleValue EXPONENT;
     private static final ModConfigSpec.DoubleValue XP_MULTIPLIER;
+    private static final ModConfigSpec.DoubleValue RESPEC_COOLDOWN_SECONDS;
     private static final ModConfigSpec.IntValue ATTUNEMENT_SECONDS;
     private static final ModConfigSpec.DoubleValue[] REAPER_HIT_WEAPON_POWER_SHARE = new ModConfigSpec.DoubleValue[3];
     private static final ModConfigSpec.DoubleValue REAPER_HIT_INTERVAL_SECONDS;
@@ -81,6 +82,8 @@ public final class ServerConfig {
                 .defineInRange("exponent", 1.6, 0.5, 3.0);
         XP_MULTIPLIER = builder.comment("Multiplies every experience award. 0 turns experience off.")
                 .defineInRange("xpMultiplier", 1.0, 0.0, 10.0);
+        RESPEC_COOLDOWN_SECONDS = builder.comment("Seconds a player must wait after resetting the mastery picks of a class before they can do it again.")
+                .defineInRange("respecCooldownSeconds", 300.0, 0.0, 3600.0);
         builder.pop();
 
         builder.push("classes");
@@ -178,6 +181,10 @@ public final class ServerConfig {
 
     public static MasteryCurve masteryCurve() {
         return MasteryCurves.forSettings(BASE_XP.get(), EXPONENT.get());
+    }
+
+    public static long masteryRespecCooldownTicks() {
+        return Math.round(RESPEC_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND);
     }
 
     public static double xpMultiplier() {

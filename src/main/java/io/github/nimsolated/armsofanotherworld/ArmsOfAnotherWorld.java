@@ -12,9 +12,11 @@ import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWoundsVisualSyn
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperCombat;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperPicks;
 import io.github.nimsolated.armsofanotherworld.hud.HudAttachments;
 import io.github.nimsolated.armsofanotherworld.hud.HudSync;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryCommand;
+import io.github.nimsolated.armsofanotherworld.mastery.PickBooks;
 import io.github.nimsolated.armsofanotherworld.mastery.ModAttachments;
 import io.github.nimsolated.armsofanotherworld.mastery.XpAttachments;
 import io.github.nimsolated.armsofanotherworld.mastery.XpEvents;
@@ -40,6 +42,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class ArmsOfAnotherWorld {
 
     public ArmsOfAnotherWorld(IEventBus modEventBus, ModContainer modContainer) {
+        PickBooks.register(ReaperPicks.BOOK);
         ModAttributes.REGISTER.register(modEventBus);
         ModAttachments.REGISTER.register(modEventBus);
         ClassAttachments.REGISTER.register(modEventBus);

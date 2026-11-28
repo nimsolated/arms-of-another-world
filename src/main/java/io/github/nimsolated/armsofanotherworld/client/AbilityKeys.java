@@ -24,6 +24,9 @@ public final class AbilityKeys {
     /** Opens the inventory while ability 3 has taken the inventory key, so Tab by default. */
     public static final KeyMapping OPEN_INVENTORY = keyboardKey("open_inventory", GLFW.GLFW_KEY_TAB);
 
+    /** Opens the menu where the mastery picks are seen and made. */
+    public static final KeyMapping MASTERY_MENU = keyboardKey("mastery_menu", GLFW.GLFW_KEY_M);
+
     /** In slot order, so a key's index plus one is the slot the server is told about. */
     public static final KeyMapping[] BY_SLOT = {ABILITY_1, ABILITY_2, ABILITY_3, ABILITY_4};
 
@@ -36,6 +39,7 @@ public final class AbilityKeys {
             event.register(key);
         }
         event.register(OPEN_INVENTORY);
+        event.register(MASTERY_MENU);
     }
 
     private static KeyMapping keyboardKey(String name, int glfwKey) {

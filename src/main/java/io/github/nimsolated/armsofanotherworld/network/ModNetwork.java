@@ -14,6 +14,7 @@ import io.github.nimsolated.armsofanotherworld.hud.ReapDashStore;
 import io.github.nimsolated.armsofanotherworld.hud.SiphonLinkVisualStore;
 import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheAnimations;
 import java.util.Optional;
@@ -61,6 +62,16 @@ public final class ModNetwork {
                 .playToServer(ReapDashDonePayload.TYPE, ReapDashDonePayload.CODEC, (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         ReaperInput.onDashDone(player, player.level().getGameTime());
+                    }
+                })
+                .playToServer(MasteryPickPayload.TYPE, MasteryPickPayload.CODEC, (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        MasteryPickService.handlePick(player, payload.classId(), payload.level(), payload.option());
+                    }
+                })
+                .playToServer(MasteryRespecPayload.TYPE, MasteryRespecPayload.CODEC, (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        MasteryPickService.handleRespec(player, payload.classId(), player.level().getGameTime());
                     }
                 })
                 .playToServer(AbilityCastPayload.TYPE, AbilityCastPayload.CODEC, (payload, context) -> {
