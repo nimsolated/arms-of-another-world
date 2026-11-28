@@ -46,6 +46,8 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
 
 **Rules**
 - **Otherworldly Power (OP)** makes abilities stronger. Abilities state damage as a percentage of the user's OP.
+- **Weapon Power (WP)** makes Weapon Damage stronger (D, owner's decision). The attack button's hits state their damage as a percentage of the
+  user's WP, and Deep Wounds' bleed is a share of the WP it was applied with. Crimson Pact and the other abilities give OP, not WP.
 - **Weapon Damage** is the attack button's combo and charged attack, and Deep Wounds' bleed (D, owner's decision).
 - **Otherworldly Damage** is the damage of abilities. All of the Reaper's abilities use it.
 - **Pure Damage** ignores all resistances, absorption hearts and shields, and deals its full amount.
@@ -59,18 +61,18 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
   `minecraft:no_knockback`). No ability pushes its target yet. A target's own knockback resistance still applies.
 - **Vanilla armor, armor toughness and Protection enchantments do not reduce** Weapon, Otherworldly or Pure Damage.
   Vanilla damage (fall, fire, plain mob hits) still uses them.
-- **OP snapshot:** every effect that depends on OP stores the OP value at the moment it was applied and ignores later
-  changes to OP. This is a rule for every present and future ability.
+- **Power snapshot:** every effect that depends on OP or WP stores the value at the moment it was applied and ignores later
+  changes to it. This is a rule for every present and future ability.
 - **Mobs:** vanilla mobs get no resistances (open to debate). Mobs added by this mod may.
 - Health values: 1 OP is worth 1 HP of damage when an ability says 100% of OP.
 
-**Sources of OP.** The game adds them where OP is read (`PowerSources.of`): the Otherworldly Power attribute, which
-carries gear, potions and effects, plus the class base. The base is not an attribute modifier, so `/attribute` shows only
-the first part. Mastery levels give no power.
+**Sources of OP and WP.** The game adds them where they are read (`PowerSources.of` for OP, `PowerSources.weaponPower` for WP): the
+Otherworldly Power or Weapon Power attribute, which carries gear, potions and effects, plus the class base. The base is not an attribute
+modifier, so `/attribute` shows only the first part. Mastery levels give no power.
 
 | Source | In the MVP | Status |
 |---|---|---|
-| Class base power | The Reaper has 10 (`crimsonReaper.basePower`) | P |
+| Class base power | The Reaper has 10 OP (`crimsonReaper.basePower`) and 10 WP (`crimsonReaper.baseWeaponPower`) | P |
 | Mastery level | None. Mastery levels no longer give OP (the owner's decision); obtainable Fragments are planned for power | D |
 | Potions and effects | Crimson Pact (in the game, as an attribute modifier); others by command | D (sources), P (values) |
 | Gear and enchantments | Out of scope | D (source) |
@@ -84,11 +86,12 @@ the first part. Mastery levels give no power.
 | Damage taken (Weapon, Otherworldly) | `damage * multiplier(R)` with `R` the target's WR or OR |
 | Damage taken (Pure) | `damage` |
 | Effective health against a type | `health * (1 + R / 100)` |
-| Reaper power | `OP = 10 + gear, potions and effects` (it does not depend on the mastery level) |
+| Reaper power | `OP = 10 + gear, potions and effects` and `WP = 10 + gear, potions and effects` (neither depends on the mastery level) |
 
 | Variable | Symbol | Default | Range | Unit | Status |
 |---|---|---|---|---|---|
 | Otherworldly Power | `OP` | 10 | 0 to 10,000 | HP of damage per 100% | P |
+| Weapon Power | `WP` | 10 | 0 to 10,000 | HP of damage per 100% | P |
 | Weapon Resistance | `WR` | 0 | -1,000 to 10,000 | points | D |
 | Otherworldly Resistance | `OR` | 0 | -1,000 to 10,000 | points | D |
 
@@ -137,7 +140,7 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 - The Resistance effect and shields do not reduce the three types, and two hits in the same tick both land in full.
 - Absorption hearts absorb Weapon and Otherworldly Damage and are untouched by Pure Damage.
 - Vanilla damage is not changed by Weapon or Otherworldly Resistance.
-- Changing OP after a stack or flower was applied does not change that stack's or flower's damage.
+- Changing OP or WP after a stack or flower was applied does not change that stack's or flower's damage.
 
 ## 2. Class weapon, controls and keybinds
 
@@ -272,10 +275,10 @@ attack button's press and release.
 
 | Variable | Default | Range | Unit | Status |
 |---|---|---|---|---|
-| Hit 1 Weapon Damage | 6 | 0 to 1,000 | HP | P |
-| Hit 2 Weapon Damage | 6 | 0 to 1,000 | HP | P |
-| Hit 3 Weapon Damage | 9 | 0 to 1,000 | HP | P |
-| Charged Weapon Damage | 12 | 0 to 1,000 | HP | P |
+| Hit 1 Weapon Damage (`hit_1`) | 60% of `WP` (6 at the base WP of 10) | 0 to 10,000% | of WP | P |
+| Hit 2 Weapon Damage (`hit_2`) | 60% of `WP` (6) | 0 to 10,000% | of WP | P |
+| Hit 3 Weapon Damage (`hit_3`) | 90% of `WP` (9) | 0 to 10,000% | of WP | P |
+| Charged Weapon Damage (`charged`) | 120% of `WP` (12) | 0 to 10,000% | of WP | P |
 | Hit interval (attack cooldown) | 0.8 | 0.2 to 3 | s | P |
 | Combo window | 0.8 after the interval | 0.2 to 3 | s | P |
 | Arc (frontal) | 120 | 30 to 360 | degrees | P |
@@ -290,7 +293,8 @@ attack button's press and release.
 | Stacks per charged attack | 2 | 1 to 6 | stacks | D |
 | Cooldown after a charged attack | 1.5 | 0 to 10 | s | P |
 
-**Formula:** Weapon Damage dealt = `weapon_damage_of_hit * multiplier(WR of target)`. It is not scaled by OP.
+**Formula:** Weapon Damage dealt = `share_of_hit * WP * multiplier(WR of target)`, where `share_of_hit` is `hit_1`, `hit_2`, `hit_3` or
+`charged`. It is not scaled by OP, so Crimson Pact does not make the attack button stronger. The WP is read at the hit.
 Dash: `dash_ticks = max(1, round(dash_s * 20))` (the server counts 20 ticks a second, so 0.33 s is 7 ticks, 0.35 s) and the push is
 `dash / dash_ticks` blocks on each of those ticks along the facing `(-sin(yaw), cos(yaw))`, so it ends exactly `dash` blocks away
 in open ground; the sweep is due on the tick after the last push, `dash_ticks` ticks after the release, and then comes when the
@@ -411,14 +415,14 @@ server-authoritative.
 
 **Rules**
 - **Passive.** Main attacks apply bleed to the target, to a maximum of **6 stacks** (D).
-- Each stack deals **Weapon Damage** once per second equal to `(15% + ML * 1.5%) * OP` (D). The amount still comes from the
-  Reaper's Otherworldly Power at application (the base and scaling are kept for now), but the damage is Weapon Damage, so
+- Each stack deals **Weapon Damage** once per second equal to `(15% + ML * 1.5%) * WP` (D, the owner's change from OP to WP). The
+  amount comes from the Reaper's Weapon Power at application (the base and scaling are kept), and the damage is Weapon Damage, so
   Weapon Resistance reduces it and its number is the Weapon color. It uses its own damage type, `bleed_damage`, which is in
   the Weapon Damage tag and so counts as Weapon Damage everywhere (resistance, number, ignoring armor, enchantments and the
   hurt cooldown) but has no knockback, so a bleed that ticks every second does not push its target.
 - A stack lasts **6 s** (D). Every main attack that would add a stack, even at the cap, **refreshes the duration of all
   stacks** to a full 6 s (D). If a hit adds more than the cap allows, the surplus is lost.
-- Each stack stores the OP at application (D). The mastery level is read when the stack ticks (P).
+- Each stack stores the WP at application (D). The mastery level is read when the stack ticks (P).
 - Bloodless mobs are immune and never receive a stack (D).
 - The Reaper gets the kill credit and the drops.
 
@@ -427,22 +431,22 @@ server-authoritative.
 | Maximum stacks | | 6 | 1 to 20 | stacks | D |
 | Stack duration | | 6 | 1 to 60 | s | D |
 | Tick interval | | 1 | 0.25 to 5 | s | P |
-| Base share of OP | | 15% | 0 to 100% | of OP | D |
-| Share per mastery level | | 1.5% | 0 to 10% | of OP per level | D |
+| Base share of WP | | 15% | 0 to 100% | of WP | D |
+| Share per mastery level | | 1.5% | 0 to 10% | of WP per level | D |
 
 **Formulas**
-- Damage per stack per tick = `(0.15 + 0.015 * ML) * OP_at_application`, then `* multiplier(WR of target)`.
+- Damage per stack per tick = `(0.15 + 0.015 * ML) * WP_at_application`, then `* multiplier(WR of target)`.
 - Total over a full duration at 6 stacks = `6 * 6 * per_stack_tick` (before resistance).
 
-| ML | OP (the base, the same at every level) | Share per stack | Per stack per second | 6 stacks per second | 6 stacks over 6 s |
+| ML | WP (the base, the same at every level) | Share per stack | Per stack per second | 6 stacks per second | 6 stacks over 6 s |
 |---|---|---|---|---|---|
 | 0 | 10 | 15% | 1.5 | 9 | 54 |
 | 4 | 10 | 21% | 2.1 | 12.6 | 75.6 |
 | 10 | 10 | 30% | 3 | 18 | 108 |
 
-**Worked example (ML 10, OP 10):** two charged attacks and a combo put 6 stacks on a boss. The boss takes
-`6 * 3 = 18` per second while the stacks last. If Crimson Pact is cast afterwards, those stacks stay at 3 each
-because they stored OP 10, and only stacks applied during the Pact use OP 16 (10 plus the 6 from the Pact: 4.8 each).
+**Worked example (ML 10, WP 10):** two charged attacks and a combo put 6 stacks on a boss. The boss takes
+`6 * 3 = 18` per second while the stacks last. A potion that gives +10 WP afterwards leaves those stacks at 3 each because they stored
+WP 10, and only stacks applied while it lasts use WP 20 (6 each). Crimson Pact gives OP and does not change the bleed at all.
 
 **As built:** the stacks are a transient attachment on the target, so a death, a reload or a logout clears them. Each
 second the target is hurt once per Reaper with the sum of that Reaper's stacks as Weapon Damage (the bleed type) caused by them.
@@ -989,9 +993,9 @@ rows are in the game now; the others are planned.
 | Client | `hud.damageNumbers` | true | true or false | P |
 
 The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, tap threshold, charge time, charged
-damage, charged radius, charged cooldown, charged dash distance and time, the charged sweep's longest wait for the client, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
+damage shares of Weapon Power, charged radius, charged cooldown, charged dash distance and time, the charged sweep's longest wait for the client, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
 health share (of maximum health), power per health sacrificed, duration and cooldown, Crimson Flower's cast range, fuse, burst radius, damage
-share and cooldown, Verdict's unlock level, cast range, delay, power share, missing health share and cooldown, ability unlock levels, base power) are in the game
+share and cooldown, Verdict's unlock level, cast range, delay, power share, missing health share and cooldown, ability unlock levels, base power and base Weapon Power) are in the game
 now, with the defaults and ranges of sections 1, 4, 6, 7 and 9, and so are the three client rows below (`controls.shiftTapThresholdSeconds`, `hud.scale` and `hud.damageNumbers`).
 
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.

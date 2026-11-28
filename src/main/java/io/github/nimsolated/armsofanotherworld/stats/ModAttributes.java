@@ -19,13 +19,16 @@ public final class ModAttributes {
 
     public static final DeferredHolder<Attribute, Attribute> OTHERWORLDLY_POWER =
             register("otherworldly_power", 0, 0, 10_000);
+    /** What Weapon Damage scales with, the way Otherworldly Damage scales with Otherworldly Power. */
+    public static final DeferredHolder<Attribute, Attribute> WEAPON_POWER =
+            register("weapon_power", 0, 0, 10_000);
     public static final DeferredHolder<Attribute, Attribute> WEAPON_RESISTANCE =
             register("weapon_resistance", 0, -1_000, 10_000);
     public static final DeferredHolder<Attribute, Attribute> OTHERWORLDLY_RESISTANCE =
             register("otherworldly_resistance", 0, -1_000, 10_000);
 
     private static final List<DeferredHolder<Attribute, Attribute>> ALL =
-            List.of(OTHERWORLDLY_POWER, WEAPON_RESISTANCE, OTHERWORLDLY_RESISTANCE);
+            List.of(OTHERWORLDLY_POWER, WEAPON_POWER, WEAPON_RESISTANCE, OTHERWORLDLY_RESISTANCE);
 
     private ModAttributes() {
     }

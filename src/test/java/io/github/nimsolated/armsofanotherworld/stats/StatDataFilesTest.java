@@ -21,7 +21,7 @@ class StatDataFilesTest {
 
     private static final List<String> DAMAGE_TYPES = List.of("weapon_damage", "otherworldly_damage", "pure_damage");
     private static final List<String> ATTRIBUTES =
-            List.of("otherworldly_power", "weapon_resistance", "otherworldly_resistance");
+            List.of("otherworldly_power", "weapon_power", "weapon_resistance", "otherworldly_resistance");
 
     private static String read(String resourcePath) throws IOException {
         try (InputStream stream = StatDataFilesTest.class.getResourceAsStream(resourcePath)) {

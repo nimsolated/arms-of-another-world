@@ -230,7 +230,7 @@ public final class ReaperCombatGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void theBleedHurtsOnceASecondForSixSecondsAtTheOpFromTheApplication(GameTestHelper helper) {
+    public static void theBleedHurtsOnceASecondForSixSecondsAtTheWeaponPowerFromTheApplication(GameTestHelper helper) {
         ServerPlayer attacker = attackerFacingSouth(helper);
         Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
         Map<UUID, ServerPlayer> online = Map.of(attacker.getUUID(), attacker);
@@ -238,6 +238,7 @@ public final class ReaperCombatGameTests {
         ReaperCombat.comboHit(attacker, target, 0);
         expectLost(helper, target, 6, "the hit");
         // More power after the stack was applied must not change a stack that is already bleeding.
+        attacker.getAttribute(ModAttributes.WEAPON_POWER).setBaseValue(30);
         attacker.getAttribute(ModAttributes.OTHERWORLDLY_POWER).setBaseValue(30);
 
         DeepWounds.tick(target, 19, online::get);
@@ -307,6 +308,52 @@ public final class ReaperCombatGameTests {
 
         DeepWounds.tick(target, 20, online::get);
         helper.assertTrue(Math.abs(MasteryService.xpOf(attacker, REAPER) - (6 + 1.5) / 4.0) < TOLERANCE, "1.5 bleed damage is a bit more XP");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void weaponPowerAddsTheAttributeAndTheClassBaseAndNothingElseGivesIt(GameTestHelper helper) {
+        ServerPlayer player = GameTestSupport.fakePlayer(helper);
+        helper.assertTrue(Math.abs(PowerSources.weaponPower(player, REAPER) - 10.0) < TOLERANCE, "the base Weapon Power of 10");
+
+        MasteryService.setXp(player, REAPER, 2853);
+        player.getAttribute(ModAttributes.OTHERWORLDLY_POWER).setBaseValue(7);
+        helper.assertTrue(Math.abs(PowerSources.weaponPower(player, REAPER) - 10.0) < TOLERANCE, "neither a mastery level nor Otherworldly Power adds any");
+
+        player.getAttribute(ModAttributes.WEAPON_POWER).setBaseValue(5);
+        helper.assertTrue(Math.abs(PowerSources.weaponPower(player, REAPER) - 15.0) < TOLERANCE, "gear and effects add on top");
+
+        ResourceLocation other = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "no_such_class");
+        helper.assertTrue(Math.abs(PowerSources.weaponPower(player, other) - 5.0) < TOLERANCE, "another class adds nothing of its own");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void everyAttackButtonHitIsAShareOfTheWeaponPowerAndOtherworldlyPowerDoesNothingToIt(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        attacker.getAttribute(ModAttributes.WEAPON_POWER).setBaseValue(10);
+        attacker.getAttribute(ModAttributes.OTHERWORLDLY_POWER).setBaseValue(50);
+        Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
+
+        ReaperCombat.comboHit(attacker, target, 0);
+        expectLost(helper, target, 12, "hit 1 is 60% of the 20 Weapon Power");
+        ReaperCombat.comboHit(attacker, target, 16);
+        expectLost(helper, target, 24, "hit 2 is 60% too");
+        ReaperCombat.comboHit(attacker, target, 32);
+        expectLost(helper, target, 24 + 18, "hit 3 is 90%");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void theChargedAttackIsOneAndAHalfTimesTheWeaponPowerAndItsStacksStoreIt(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        attacker.getAttribute(ModAttributes.WEAPON_POWER).setBaseValue(10);
+        Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
+
+        ReaperCombat.reap(attacker, 0);
+        expectLost(helper, target, 24, "120% of the 20 Weapon Power");
+        helper.assertValueEqual(target.getData(ReaperAttachments.DEEP_WOUNDS).owners().get(attacker.getUUID()).powerSnapshots().get(0), 20.0,
+                "and the stacks stored the Weapon Power, not the Otherworldly Power");
         helper.succeed();
     }
 

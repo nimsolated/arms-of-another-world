@@ -107,7 +107,7 @@ public final class DamageTypeGameTests {
         Pig pig = spawnPig(helper);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         for (LivingEntity entity : List.of(pig, player)) {
-            for (Holder<Attribute> stat : List.of(ModAttributes.OTHERWORLDLY_POWER, ModAttributes.WEAPON_RESISTANCE,
+            for (Holder<Attribute> stat : List.of(ModAttributes.OTHERWORLDLY_POWER, ModAttributes.WEAPON_POWER, ModAttributes.WEAPON_RESISTANCE,
                     ModAttributes.OTHERWORLDLY_RESISTANCE)) {
                 helper.assertTrue(entity.getAttribute(stat) != null, entity.getType() + " has no " + stat.getRegisteredName());
                 helper.assertTrue(entity.getAttributeValue(stat) == 0.0, entity.getType() + " does not start at 0");
@@ -115,9 +115,11 @@ public final class DamageTypeGameTests {
         }
 
         setStat(pig, ModAttributes.OTHERWORLDLY_POWER, 20_000);
+        setStat(pig, ModAttributes.WEAPON_POWER, 20_000);
         setStat(pig, ModAttributes.WEAPON_RESISTANCE, -2_000);
         setStat(pig, ModAttributes.OTHERWORLDLY_RESISTANCE, 20_000);
         helper.assertValueEqual(pig.getAttributeValue(ModAttributes.OTHERWORLDLY_POWER), 10_000.0, "power limit");
+        helper.assertValueEqual(pig.getAttributeValue(ModAttributes.WEAPON_POWER), 10_000.0, "weapon power limit");
         helper.assertValueEqual(pig.getAttributeValue(ModAttributes.WEAPON_RESISTANCE), -1_000.0, "lowest resistance");
         helper.assertValueEqual(pig.getAttributeValue(ModAttributes.OTHERWORLDLY_RESISTANCE), 10_000.0, "highest resistance");
         helper.succeed();

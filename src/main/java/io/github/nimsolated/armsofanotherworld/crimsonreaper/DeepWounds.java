@@ -22,9 +22,9 @@ public final class DeepWounds {
     private DeepWounds() {
     }
 
-    /** Adds stacks with the Reaper's power as it is now, which is all those stacks will ever use. */
-    public static void apply(ServerPlayer owner, LivingEntity target, int stacks, long now, double opSnapshot) {
-        DeepWoundsStacks updated = target.getData(ReaperAttachments.DEEP_WOUNDS).hit(owner.getUUID(), opSnapshot, stacks, now);
+    /** Adds stacks with the Reaper's Weapon Power as it is now, which is all those stacks will ever use. */
+    public static void apply(ServerPlayer owner, LivingEntity target, int stacks, long now, double weaponPowerSnapshot) {
+        DeepWoundsStacks updated = target.getData(ReaperAttachments.DEEP_WOUNDS).hit(owner.getUUID(), weaponPowerSnapshot, stacks, now);
         target.setData(ReaperAttachments.DEEP_WOUNDS, updated);
         tellOwner(owner, target, updated);
         DeepWoundsVisualSync.tell(target, updated);
@@ -47,7 +47,7 @@ public final class DeepWounds {
         }
         DeepWoundsStacks.OwnerStacks own = state.owners().get(owner.getUUID());
         if (own != null) {
-            PacketDistributor.sendToPlayer(owner, new DeepWoundsStacksPayload(target.getId(), own.opSnapshots().size(),
+            PacketDistributor.sendToPlayer(owner, new DeepWoundsStacksPayload(target.getId(), own.powerSnapshots().size(),
                     DeepWoundsStacks.MAX_STACKS, own.expiresAt()));
         }
     }
