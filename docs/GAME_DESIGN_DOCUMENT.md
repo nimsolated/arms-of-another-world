@@ -285,6 +285,7 @@ attack button's press and release.
 | Charged radius | 3.5 | 1 to 8 | blocks | P |
 | Dash distance before the charged sweep (`dash`) | 3 | 0 to 10 | blocks | D |
 | Dash time (`dash_s`), which is also how long the sweep waits after the release | 0.33 | 0.05 to 2 | s | D |
+| Longest wait of the sweep for the client's report (`sweep_wait_s`), past its own time; 0 means it never waits | 0.5 | 0 to 5 | s | D |
 | Stacks per combo hit | 1 | 1 to 6 | stacks | D |
 | Stacks per charged attack | 2 | 1 to 6 | stacks | D |
 | Cooldown after a charged attack | 1.5 | 0 to 10 | s | P |
@@ -306,7 +307,7 @@ the timing, the cancel and the sweep.
 server does the sweep from where it sees the player, which is where the dash ended because the position reports of all the pushes were sent
 before that message on the same connection, and it never takes a position from the message. The sweep is never earlier than its own time
 (`dash_ticks` after the release), so a client cannot bring its attack forward. It comes as soon as the report has arrived, or at the latest **10
-ticks (0.5 s)** after its own time, so a client that never reports (one that skips the dash, or has no client side of the mod) is not held back
+ticks (0.5 s)** after its own time (the setting `chargedSweepWaitSeconds`, from 0 to 5 seconds, where 0 means it never waits), so a client that never reports (one that skips the dash, or has no client side of the mod) is not held back
 for longer. This centers the sweep where the player really ended up, also after a stutter of the client. The cost is that the hit, swing,
 sound and ring of the sweep come when the dash is over on the client, which is about one tick after the server's own time in singleplayer and
 about the player's ping later on a server, plus any stutter, up to the cap (P). A client that skips the dash only costs itself the lunge, since
@@ -988,7 +989,7 @@ rows are in the game now; the others are planned.
 | Client | `hud.damageNumbers` | true | true or false | P |
 
 The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, tap threshold, charge time, charged
-damage, charged radius, charged cooldown, charged dash distance and time, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
+damage, charged radius, charged cooldown, charged dash distance and time, the charged sweep's longest wait for the client, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
 health share (of maximum health), power per health sacrificed, duration and cooldown, Crimson Flower's cast range, fuse, burst radius, damage
 share and cooldown, Verdict's unlock level, cast range, delay, power share, missing health share and cooldown, ability unlock levels, base power) are in the game
 now, with the defaults and ranges of sections 1, 4, 6, 7 and 9, and so are the three client rows below (`controls.shiftTapThresholdSeconds`, `hud.scale` and `hud.damageNumbers`).

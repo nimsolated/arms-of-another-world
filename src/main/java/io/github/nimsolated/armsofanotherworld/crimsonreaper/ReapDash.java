@@ -18,6 +18,7 @@ public final class ReapDash {
     private final int ticks;
     private final double stepX;
     private final double stepZ;
+    private final int maxWaitTicks;
     private boolean clientDone;
 
     /**
@@ -27,6 +28,15 @@ public final class ReapDash {
      * @param yawDegrees the way the player faces, in the game's yaw: 0 is south (+z) and 90 is west (-x)
      */
     public ReapDash(long start, int ticks, double blocks, double yawDegrees) {
+        this(start, ticks, blocks, yawDegrees, DEFAULT_MAX_WAIT_TICKS);
+    }
+
+    /**
+     * @param maxWaitTicks how many ticks past its own time the sweep waits for the client at most; 0 means it never waits, and a
+     *     negative number counts as 0
+     */
+    public ReapDash(long start, int ticks, double blocks, double yawDegrees, int maxWaitTicks) {
+        this.maxWaitTicks = Math.max(0, maxWaitTicks);
         this.start = start;
         this.ticks = Math.max(1, ticks);
         double yaw = Math.toRadians(yawDegrees);
@@ -48,8 +58,13 @@ public final class ReapDash {
         return start + ticks;
     }
 
+    /** How long the sweep waits for the client at most when nothing says otherwise: half a second, in ticks. */
+    public static final int DEFAULT_MAX_WAIT_TICKS = 10;
+
     /** How many ticks past {@link #sweepTick()} the sweep waits for the client at most, so that a client that never reports cannot hold it back. */
-    public static final int MAX_WAIT_TICKS = 10;
+    public int maxWaitTicks() {
+        return maxWaitTicks;
+    }
 
     /** The player's client says its dash is over. This never brings the sweep earlier than {@link #sweepTick()}. */
     public void clientDone() {
@@ -58,11 +73,11 @@ public final class ReapDash {
 
     /**
      * Whether the sweep is due at this tick: never before {@link #sweepTick()}, and from then on as soon as the client has said its dash is over,
-     * or at the latest {@link #MAX_WAIT_TICKS} ticks later. The client reports later than the server's own time when it stuttered, and the
+     * or at the latest {@link #maxWaitTicks()} ticks later. The client reports later than the server's own time when it stuttered, and the
      * sweep waits for it so that it is centered where the dash ended.
      */
     public boolean sweepDue(long now) {
-        return now >= sweepTick() && (clientDone || now >= sweepTick() + MAX_WAIT_TICKS);
+        return now >= sweepTick() && (clientDone || now >= sweepTick() + maxWaitTicks);
     }
 
     /** What to do on this tick: nothing before the dash begins, a step on each tick of it, and the stop with the sweep after it. */

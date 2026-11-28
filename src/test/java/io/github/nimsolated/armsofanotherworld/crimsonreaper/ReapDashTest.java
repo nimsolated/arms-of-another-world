@@ -34,11 +34,30 @@ class ReapDashTest {
     @Test
     void theSweepWaitsForTheClientAfterItsTimeButOnlyForTheCap() {
         ReapDash dash = new ReapDash(100, 7, 3.0, 0);
-        for (long tick = 107; tick < 107 + ReapDash.MAX_WAIT_TICKS; tick++) {
+        assertEquals(ReapDash.DEFAULT_MAX_WAIT_TICKS, dash.maxWaitTicks(), "half a second unless told otherwise");
+        for (long tick = 107; tick < 107 + ReapDash.DEFAULT_MAX_WAIT_TICKS; tick++) {
             assertFalse(dash.sweepDue(tick), "still waiting for the client on tick " + tick);
         }
-        assertTrue(dash.sweepDue(107 + ReapDash.MAX_WAIT_TICKS), "the wait is over exactly " + ReapDash.MAX_WAIT_TICKS + " ticks after its time");
+        assertTrue(dash.sweepDue(107 + ReapDash.DEFAULT_MAX_WAIT_TICKS), "the wait is over exactly " + ReapDash.DEFAULT_MAX_WAIT_TICKS + " ticks after its time");
         assertTrue(dash.sweepDue(1_000), "and stays over");
+    }
+
+    @Test
+    void theCapIsTheOneGivenAndAWaitOfZeroNeverWaits() {
+        ReapDash longer = new ReapDash(100, 7, 3.0, 0, 25);
+        assertFalse(longer.sweepDue(107 + 24), "still waiting one tick before a cap of 25");
+        assertTrue(longer.sweepDue(107 + 25), "over at 25");
+
+        ReapDash never = new ReapDash(100, 7, 3.0, 0, 0);
+        assertFalse(never.sweepDue(106), "not before its own time");
+        assertTrue(never.sweepDue(107), "and then at once, without a report");
+    }
+
+    @Test
+    void aNegativeCapCountsAsNoWaitAtAll() {
+        ReapDash dash = new ReapDash(100, 7, 3.0, 0, -5);
+        assertEquals(0, dash.maxWaitTicks());
+        assertTrue(dash.sweepDue(107));
     }
 
     @Test
