@@ -57,7 +57,8 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
   of its own, and Crimson Pact's self-damage has no causing entity, so it pushes nobody. In the game this is the vanilla
   tag `minecraft:no_knockback`, which holds Otherworldly Damage and not Weapon Damage. An ability that wants knockback
   applies it explicitly after its hit, and a kit that wants Weapon Damage without knockback gives that attack a damage
-  type of its own in the tag: Deep Wounds' bleed does this (`bleed_damage`, in the Weapon Damage tag and in
+  type of its own in the tag: Deep Wounds' bleed does this (`bleed_damage`) and so does the Objective Verdict's landing (`verdict_damage`, which has the Weapon
+  Damage death message), each in the Weapon Damage tag and in
   `minecraft:no_knockback`). No ability pushes its target yet. A target's own knockback resistance still applies.
 - **Vanilla armor, armor toughness and Protection enchantments do not reduce** Weapon, Otherworldly or Pure Damage.
   Vanilla damage (fall, fire, plain mob hits) still uses them.
@@ -679,6 +680,16 @@ a Crimson Pact that is running then counts, and it is stored with the flower. Th
 by the owner when the owner is in the world (so mastery XP, kill credit and resistance apply), and with no cause when
 they are not. Cast range, fuse, radius, damage share and cooldown are in the server config (section 12).
 
+**Picks (mastery level 6, D, the owner's design, built).** They are read when the flower is planted and kept in it (saved with it), so a reset while it waits changes
+nothing.
+- **Quicker Bloom (A):** the cooldown is 6 s shorter (33 s becomes 27 s, never below 0) and the fuse half as long (3 s becomes 1.5 s, 30 ticks).
+- **Sharpened Petals (B):** the burst reaches 50% farther (6 blocks becomes 9), and everyone it hurts gets Deep Wounds stacks by how close they are to the flower:
+  **6** within 3 blocks, **4** within 50% of the radius (4.5), **2** farther, out to the edge (`CrimsonFlowerMath.stacksAt`). The distance is to the nearest point of the
+  target's hitbox, the measure the burst already uses to decide who is hit (D, the owner's choice). The stacks store the Weapon Power of planting (like the Otherworldly
+  Power of the burst), use the same rule as the attack button (a bloodless target is hurt and does not bleed), and need the owner to be online (a burst of a flower whose
+  owner is away still hurts and gives none).
+- **Worked example (Sharpened Petals, WP 10, OP 10):** three zombies at 2, 4 and 7 blocks from the flower each take 26 and get 6, 4 and 2 stacks; one at 9.5 blocks takes nothing.
+
 **Look and sound (everyone nearby sees and hears it)**
 - **The model** is built from cubes (`Assets/Models/build_flower.py`): a root-stem with four leaves, six petals on hinges around a dark
   core, and a teal (`#3EB489`) glowing pistil. It is drawn 1.4 times its size, with the pistil glowing on top, slowly while it waits
@@ -713,6 +724,10 @@ destroy blocks. Only one can be planted per cooldown.
   same (`CrimsonFlowerVisualGameTests`, `FlowerPhaseTest`).
 - The model has the four animations and the animations only move bones the model has (`FlowerModelFilesTest`).
 - The `runClientShots` pictures show the sprout, the waiting flower, the ring from above, the arming flower and the burst.
+- Quicker Bloom: ready 540 ticks after the planting, bursts 30 ticks after it, and the HUD says so; without it 660 and 60. Sharpened Petals: the radius the clients are told is 9,
+  stacks of 6, 4 and 2 by distance, none past 9 blocks, none on a bloodless target or with the owner away, and a reset or a lower level after planting changes nothing; a flower
+  saved before the picks existed loads with the usual radius (`FlowerVerdictPickMathTest`, `FlowerVerdictPickGameTests`, and the `runClientShots` check of the work in progress
+  when it was built, which saw the radius, the fuse and the 6, 4 and 2 stacks on a real client).
 
 ## 9. Verdict of the Blood God
 
@@ -745,6 +760,16 @@ Otherworldly Damage caused by the owner when the owner is in the world, and with
 unlock level the cast does nothing and shows "Verdict of the Blood God needs mastery level 4" on the action bar, until
 the HUD shows the lock. A cast with no target within the cast range, or on cooldown, costs no cooldown. Every number
 except the delay's meaning is in the server config (section 12).
+
+**Picks (mastery level 7, D, the owner's design, built).** They are read at the cast and kept in the scythe (saved with it), so a reset while it hovers changes nothing. Both
+shorten the cooldown by 30 s (130 s becomes 100 s, never below 0).
+- **Reaching Verdict (A):** the cast range is doubled (6 blocks becomes 12) and the landing deals **200% of the Otherworldly Power** plus 30% of the target's missing health as
+  Otherworldly Damage (`VerdictMath.REACHING_POWER_SHARE`).
+- **Objective Verdict (B):** the landing is **Weapon Damage that scales with Weapon Power**: 100% of the Weapon Power at the cast (the usual share) plus 30% of the missing
+  health, reduced by Weapon Resistance and not Otherworldly Resistance, shown in the Weapon color, with **no knockback** (D, the owner's choice: the scythe falls from above;
+  the damage type `verdict_damage`, section 1). After the damage, if the target survived, is alive and not bloodless, and the owner is online, it applies the **maximum Deep
+  Wounds stacks** (`DeepWounds.maxStacks`, 6 now) with the Weapon Power of the cast. Its range stays 6 blocks.
+- **Worked example (Objective Verdict, WP 10) against a target at 10 of 40 HP and WR 0:** `10 + 0.3 * 30 = 19` Weapon Damage and 6 stacks. **Reaching Verdict, OP 10:** `20 + 9 = 29`.
 
 **Look and sound (everyone nearby sees and hears it)**
 - **The cast.** The Reaper's scythe is raised overhead and held there until the giant scythe lands or fades (`ScytheAnimations.VERDICT`,
@@ -794,6 +819,11 @@ normally.
   the model's animation (`VerdictVisualGameTests`, `VerdictPhaseTest`, `VerdictSwingTest`).
 - The model has the four animations and the animations only move bones the model has (`VerdictModelFilesTest`).
 - The `runClientShots` pictures show the scythe appearing, hovering raised behind the target, mid-slash and landing, seen from the side, and the sigil from above.
+- Reaching Verdict: a target 7.5 blocks away is picked only with it, the cooldown is 2000 ticks, and the landing is `2 * OP + 0.3 * missing` reduced by Otherworldly Resistance.
+  Objective Verdict: the cooldown is 2000 ticks, the range stays 6, the landing is the Weapon Power of the cast (also when a Pact of the Blade that gave it has ended) plus 30%
+  of the missing health, reduced by Weapon Resistance, pushes nobody, and fills the target with stacks only if it survived, is not bloodless and the owner is online; a reset
+  during the delay changes nothing. The `verdict_damage` type is Weapon Damage with no knockback that skips vanilla defences (`FlowerVerdictPickGameTests`,
+  `FlowerVerdictPickMathTest`, and the `runClientShots` check of the work in progress when it was built, which saw a Weapon colored number and 6 stacks on a real client).
 
 ## 10. Mastery
 
@@ -877,7 +907,7 @@ cooldown and shows "<ability> needs mastery level N" on the action bar.
 **The Crimson Reaper's picks (D, the owner's design).** A pick is the owner's wording with its numbers. The option names are the owner's: Longer Siphon and Deeper
 Siphon (1), Stabilized Pact and Pact of the Blade (5), Quicker Bloom and Sharpened Petals (6), Reaching Verdict and Objective Verdict (7), Infused
 Blade and Agile Reaper (8), Infected Wounds and Deeper Wounds (9).
-Status: level 1 (Longer Siphon, Deeper Siphon) and level 5 (Stabilized Pact, Pact of the Blade) are **built**; the other rows are designed and **not built yet**.
+Status: levels 1 (Longer Siphon, Deeper Siphon), 5 (Stabilized Pact, Pact of the Blade), 6 (Quicker Bloom, Sharpened Petals) and 7 (Reaching Verdict, Objective Verdict) are **built**; the other rows are designed and **not built yet**.
 
 | Level | Enhances | Option A | Option B |
 |---|---|---|---|

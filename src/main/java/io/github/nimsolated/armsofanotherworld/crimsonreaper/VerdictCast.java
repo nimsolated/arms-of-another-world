@@ -3,6 +3,7 @@ package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
+import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.stats.PowerSources;
 import net.minecraft.network.chat.Component;
@@ -12,7 +13,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 
-/** Ability 4, the ultimate: a scythe that follows the target for a few seconds and then lands on them. */
+/**
+ * Ability 4, the ultimate: a scythe that follows the target for a few seconds and then lands on them. The Reaching Verdict pick makes it reach twice as
+ * far and land for 200% of the Otherworldly Power, and the Objective Verdict pick makes the landing Weapon Damage from the Weapon Power that fills the
+ * target with Deep Wounds stacks. Both shorten its cooldown by 30 seconds.
+ */
 public final class VerdictCast {
 
     private static final long TICKS_PER_SECOND = 20;
@@ -35,7 +40,10 @@ public final class VerdictCast {
             return;
         }
 
-        LivingEntity target = ReaperCombat.pickTarget(reaper, ServerConfig.verdictCastRangeBlocks());
+        // The picks are read now and kept in the scythe, so a reset while it hovers changes nothing.
+        boolean reaching = ReaperPicks.isPicked(reaper, ReaperPicks.VERDICT_LEVEL, PickOption.A);
+        boolean objective = ReaperPicks.isPicked(reaper, ReaperPicks.VERDICT_LEVEL, PickOption.B);
+        LivingEntity target = ReaperCombat.pickTarget(reaper, VerdictMath.castRange(ServerConfig.verdictCastRangeBlocks(), reaching));
         if (target == null) {
             reaper.displayClientMessage(Component.translatable("message.armsofanotherworld.no_target"), true);
             return;
@@ -44,12 +52,14 @@ public final class VerdictCast {
         ServerLevel level = reaper.serverLevel();
         VerdictScytheEntity scythe = new VerdictScytheEntity(ModEntities.VERDICT_SCYTHE.get(), level);
         // The power is read now, so a Crimson Pact that is running at the cast counts for the landing.
-        scythe.start(reaper, target, PowerSources.of(reaper, ModClasses.CRIMSON_REAPER), ServerConfig.verdictDelayTicks());
+        double power = objective ? PowerSources.weaponPower(reaper, ModClasses.CRIMSON_REAPER) : PowerSources.of(reaper, ModClasses.CRIMSON_REAPER);
+        double share = reaching ? VerdictMath.REACHING_POWER_SHARE : ServerConfig.verdictOpShare();
+        scythe.start(reaper, target, power, share, objective, objective, ServerConfig.verdictDelayTicks());
         level.addFreshEntity(scythe);
         ScytheSwingSync.play(reaper, ScytheAnimations.VERDICT);
         level.playSound(null, reaper.getX(), reaper.getY(), reaper.getZ(), ModSounds.VERDICT_CAST.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
 
         reaper.setData(ReaperAttachments.ABILITY_COOLDOWNS,
-                cooldowns.pruned(now).started(ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD, now, ServerConfig.verdictCooldownTicks()));
+                cooldowns.pruned(now).started(ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD, now, ReaperAbilities.cooldownTicks(reaper, ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD)));
     }
 }

@@ -43,10 +43,13 @@ public final class ReaperAbilities {
                     ReaperPicks.isPicked(player, ReaperPicks.PACT_LEVEL, PickOption.A));
         }
         if (CRIMSON_FLOWER.equals(ability)) {
-            return ServerConfig.crimsonFlowerCooldownTicks();
+            return CrimsonFlowerMath.cooldownTicks(ServerConfig.crimsonFlowerCooldownTicks(),
+                    ReaperPicks.isPicked(player, ReaperPicks.FLOWER_LEVEL, PickOption.A));
         }
         if (VERDICT_OF_THE_BLOOD_GOD.equals(ability)) {
-            return ServerConfig.verdictCooldownTicks();
+            // Both of the level 7 picks shorten it.
+            return VerdictMath.cooldownTicks(ServerConfig.verdictCooldownTicks(), ReaperPicks.isPicked(player, ReaperPicks.VERDICT_LEVEL, PickOption.A)
+                    || ReaperPicks.isPicked(player, ReaperPicks.VERDICT_LEVEL, PickOption.B));
         }
         return 0;
     }

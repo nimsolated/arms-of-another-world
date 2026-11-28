@@ -22,6 +22,11 @@ public final class DeepWounds {
     private DeepWounds() {
     }
 
+    /** The most stacks this Reaper can put on one target, which is what an effect that fills a target to the cap applies. */
+    public static int maxStacks(ServerPlayer owner) {
+        return DeepWoundsStacks.MAX_STACKS;
+    }
+
     /** Adds stacks with the Reaper's Weapon Power as it is now, which is all those stacks will ever use. */
     public static void apply(ServerPlayer owner, LivingEntity target, int stacks, long now, double weaponPowerSnapshot) {
         DeepWoundsStacks updated = target.getData(ReaperAttachments.DEEP_WOUNDS).hit(owner.getUUID(), weaponPowerSnapshot, stacks, now);

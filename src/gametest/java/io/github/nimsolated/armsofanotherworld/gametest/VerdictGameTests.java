@@ -141,7 +141,7 @@ public final class VerdictGameTests {
         near(helper, reaper.getAttributeValue(ModAttributes.OTHERWORLDLY_POWER), 0, "the pact is over before the landing");
         runDelay(helper, scythe, lookupOf(reaper));
 
-        near(helper, scythe.opAtCast(), 16, "10 power and 6 from the pact");
+        near(helper, scythe.powerAtCast(), 16, "10 power and 6 from the pact");
         near(helper, target.getHealth(), HEALTH - 16, "a full-health target takes only the power share");
         helper.succeed();
     }
@@ -271,7 +271,7 @@ public final class VerdictGameTests {
         helper.assertTrue(loaded instanceof VerdictScytheEntity, "it loads back as a scythe");
         VerdictScytheEntity again = (VerdictScytheEntity) loaded;
         helper.assertValueEqual(again.ticksLeft(), scythe.ticksLeft(), "the delay");
-        near(helper, again.opAtCast(), scythe.opAtCast(), "the power");
+        near(helper, again.powerAtCast(), scythe.powerAtCast(), "the power");
         helper.succeed();
     }
 }

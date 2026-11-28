@@ -18,7 +18,23 @@ public final class VerdictMath {
     private static final double[] FALL_DEGREES = {130.0, 112.0, 60.0, 15.0, 0.0};
     private static final double TICKS_PER_SECOND = 20.0;
 
+    /** Both level 7 picks make the cooldown 30 seconds shorter. */
+    public static final long PICK_COOLDOWN_REDUCTION_TICKS = 30 * 20;
+    /** The Reaching Verdict pick (option A): twice the cast range, and 200% of the Otherworldly Power. */
+    public static final double REACHING_RANGE_FACTOR = 2.0;
+    public static final double REACHING_POWER_SHARE = 2.0;
+
     private VerdictMath() {
+    }
+
+    /** The cooldown in ticks, shortened by either level 7 pick but never below nothing. */
+    public static long cooldownTicks(long baseTicks, boolean picked) {
+        return picked ? Math.max(0L, baseTicks - PICK_COOLDOWN_REDUCTION_TICKS) : baseTicks;
+    }
+
+    /** How far away the target can be picked, twice as far with the Reaching Verdict pick. */
+    public static double castRange(double baseBlocks, boolean reaching) {
+        return reaching ? baseBlocks * REACHING_RANGE_FACTOR : baseBlocks;
     }
 
     /** The seconds of the keyframes of the slash. */
@@ -54,18 +70,18 @@ public final class VerdictMath {
     }
 
     /**
-     * @param opAtCast the Otherworldly Power stored when the ultimate was cast
+     * @param powerAtCast the power stored when the ultimate was cast: Otherworldly Power, or Weapon Power with the Objective Verdict pick
      * @param healthAtLanding the target's health when the scythe lands, not when it was cast
      */
-    public static double damage(double opAtCast, double opShare, double maxHealth, double healthAtLanding, double missingShare) {
-        requireFiniteNotNegative(opAtCast, "opAtCast");
-        requireFiniteNotNegative(opShare, "opShare");
+    public static double damage(double powerAtCast, double powerShare, double maxHealth, double healthAtLanding, double missingShare) {
+        requireFiniteNotNegative(powerAtCast, "powerAtCast");
+        requireFiniteNotNegative(powerShare, "powerShare");
         requireFiniteNotNegative(maxHealth, "maxHealth");
         requireFiniteNotNegative(healthAtLanding, "healthAtLanding");
         requireFiniteNotNegative(missingShare, "missingShare");
         // More health than the maximum (absorption, a changed maximum) is not negative missing health.
         double missingHealth = Math.max(0, maxHealth - healthAtLanding);
-        return opShare * opAtCast + missingShare * missingHealth;
+        return powerShare * powerAtCast + missingShare * missingHealth;
     }
 
     private static void requireFiniteNotNegative(double value, String name) {

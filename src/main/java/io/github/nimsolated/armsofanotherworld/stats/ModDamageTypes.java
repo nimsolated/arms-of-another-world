@@ -20,12 +20,17 @@ public final class ModDamageTypes {
      * knockback, so a bleed that ticks every second does not push its target about.
      */
     public static final ResourceKey<DamageType> BLEED_DAMAGE = key("bleed_damage");
+    /**
+     * The landing of Verdict of the Blood God with the Objective Verdict pick. It is Weapon Damage in every rule (see {@link #WEAPON_DAMAGE_TYPES}) with no
+     * knockback, since the scythe falls from above, and it has the death message of Weapon Damage.
+     */
+    public static final ResourceKey<DamageType> VERDICT_DAMAGE = key("verdict_damage");
     /** Most abilities. Reduced only by Otherworldly Resistance. */
     public static final ResourceKey<DamageType> OTHERWORLDLY_DAMAGE = key("otherworldly_damage");
     /** Ignores every resistance and absorption. */
     public static final ResourceKey<DamageType> PURE_DAMAGE = key("pure_damage");
 
-    /** The damage that is Weapon Damage: the attack button's hits and Deep Wounds' bleed. Reduced by Weapon Resistance and shown in its color. */
+    /** The damage that is Weapon Damage: the attack button's hits, Deep Wounds' bleed and the Objective Verdict's landing. Reduced by Weapon Resistance and shown in its color. */
     public static final TagKey<DamageType> WEAPON_DAMAGE_TYPES =
             TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "weapon_damage"));
 
