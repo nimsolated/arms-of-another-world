@@ -2,6 +2,7 @@ package io.github.nimsolated.armsofanotherworld.network;
 
 import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
 import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberKind;
 import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberText;
 import io.github.nimsolated.armsofanotherworld.hud.DamageNumberStore;
@@ -55,6 +56,11 @@ public final class ModNetwork {
                 .playToServer(AttackInputPayload.TYPE, AttackInputPayload.CODEC, (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) {
                         ReaperInput.onAction(player, payload.action(), player.level().getGameTime());
+                    }
+                })
+                .playToServer(ReapDashDonePayload.TYPE, ReapDashDonePayload.CODEC, (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer player) {
+                        ReaperInput.onDashDone(player, player.level().getGameTime());
                     }
                 })
                 .playToServer(AbilityCastPayload.TYPE, AbilityCastPayload.CODEC, (payload, context) -> {

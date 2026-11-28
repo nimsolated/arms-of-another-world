@@ -18,6 +18,7 @@ public final class ReapDash {
     private final int ticks;
     private final double stepX;
     private final double stepZ;
+    private boolean clientDone;
 
     /**
      * @param start the tick the dash begins on, which is the tick of the release
@@ -42,9 +43,26 @@ public final class ReapDash {
         return ticks;
     }
 
-    /** The tick the sweep is due on. */
+    /** The tick the sweep is due on at the earliest. */
     public long sweepTick() {
         return start + ticks;
+    }
+
+    /** How many ticks past {@link #sweepTick()} the sweep waits for the client at most, so that a client that never reports cannot hold it back. */
+    public static final int MAX_WAIT_TICKS = 10;
+
+    /** The player's client says its dash is over. This never brings the sweep earlier than {@link #sweepTick()}. */
+    public void clientDone() {
+        clientDone = true;
+    }
+
+    /**
+     * Whether the sweep is due at this tick: never before {@link #sweepTick()}, and from then on as soon as the client has said its dash is over,
+     * or at the latest {@link #MAX_WAIT_TICKS} ticks later. The client reports later than the server's own time when it stuttered, and the
+     * sweep waits for it so that it is centered where the dash ended.
+     */
+    public boolean sweepDue(long now) {
+        return now >= sweepTick() && (clientDone || now >= sweepTick() + MAX_WAIT_TICKS);
     }
 
     /** What to do on this tick: nothing before the dash begins, a step on each tick of it, and the stop with the sweep after it. */

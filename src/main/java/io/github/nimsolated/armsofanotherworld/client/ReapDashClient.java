@@ -5,6 +5,7 @@ import io.github.nimsolated.armsofanotherworld.classes.ClassWeaponItem;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReapDash;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReapDashRun;
 import io.github.nimsolated.armsofanotherworld.hud.ReapDashStore;
+import io.github.nimsolated.armsofanotherworld.network.ReapDashDonePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
@@ -15,6 +16,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Runs the dash of the player's own charged attack. The player's movement belongs to their client, and a push the server gave from its own
@@ -53,6 +55,10 @@ public final class ReapDashClient {
         Vec3 motion = player.getDeltaMovement();
         // The height is left to gravity and jumps. On the stop the player is brought to a halt, as the server's stop did.
         player.setDeltaMovement(step.velocityX(), motion.y, step.velocityZ());
+        if (step.sweep()) {
+            // The position reports of all the pushes have gone to the server already, so it can now do the sweep from where the dash ended.
+            PacketDistributor.sendToServer(new ReapDashDonePayload());
+        }
     }
 
     /** While the dash runs the keys do not push, so a held key cannot lengthen or bend it. */

@@ -21,6 +21,43 @@ class ReapDashTest {
     }
 
     @Test
+    void theSweepIsNeverDueBeforeItsTimeEvenIfTheClientHasAlreadyReported() {
+        ReapDash dash = new ReapDash(100, 7, 3.0, 0);
+        dash.clientDone();
+        for (long tick = 90; tick < 107; tick++) {
+            assertFalse(dash.sweepDue(tick), "not due on tick " + tick + ": a report cannot bring the sweep forward");
+        }
+        assertTrue(dash.sweepDue(107), "due on its own tick once the client has reported");
+        assertTrue(dash.sweepDue(108));
+    }
+
+    @Test
+    void theSweepWaitsForTheClientAfterItsTimeButOnlyForTheCap() {
+        ReapDash dash = new ReapDash(100, 7, 3.0, 0);
+        for (long tick = 107; tick < 107 + ReapDash.MAX_WAIT_TICKS; tick++) {
+            assertFalse(dash.sweepDue(tick), "still waiting for the client on tick " + tick);
+        }
+        assertTrue(dash.sweepDue(107 + ReapDash.MAX_WAIT_TICKS), "the wait is over exactly " + ReapDash.MAX_WAIT_TICKS + " ticks after its time");
+        assertTrue(dash.sweepDue(1_000), "and stays over");
+    }
+
+    @Test
+    void aReportDuringTheWaitMakesTheSweepDueAtOnce() {
+        ReapDash dash = new ReapDash(100, 7, 3.0, 0);
+        assertFalse(dash.sweepDue(110));
+        dash.clientDone();
+        assertTrue(dash.sweepDue(110));
+    }
+
+    @Test
+    void theWaitDoesNotChangeWhatTheClientRuns() {
+        ReapDash dash = new ReapDash(100, 7, 3.0, 0);
+        dash.clientDone();
+        assertTrue(dash.step(106).velocityZ() > 0, "the last push is still a push");
+        assertTrue(dash.step(107).sweep(), "and the stop is still on the tick after it");
+    }
+
+    @Test
     void theStepsAddUpToTheDistanceAlongTheFacing() {
         ReapDash south = new ReapDash(100, 7, 3.0, 0);
         double[] way = walk(south, 100, 120);
