@@ -12,6 +12,8 @@ import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperPicks;
 import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
 import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
+import io.github.nimsolated.armsofanotherworld.hud.HudState;
+import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import io.github.nimsolated.armsofanotherworld.hud.SiphonLinkVisualStore;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
@@ -97,6 +99,12 @@ public final class ScreenshotDirector {
     private static final long STACK_TICKS_MOST = 245;
     /** The Blood Siphon of level 10 must still be drawn this long after the cast, where the usual one ends after about 6 s. */
     private static final long SIPHON_STILL_DRAWN_TICKS = 300;
+    /** The target is moved this far away once the link is drawn: past the usual 18 block break and within the 24 of level 10. */
+    private static final double SIPHON_FAR_BLOCKS = 21.0;
+    /** The stream is measured only after this, once the motes let off at the target's near place have arrived. */
+    private static final long SIPHON_FAR_SETTLE_TICKS = 60;
+    /** A mote this close to the Reaper's chest has reached them. */
+    private static final double MOTE_ARRIVED_BLOCKS = 2.0;
     /** A cow is lower than the player's eyes (1.4 blocks against 1.62), so the Reaper looks down a little to have it under the crosshair 2.5 blocks away. */
     private static final float COW_AIM_PITCH = 20.0f;
 
@@ -113,6 +121,8 @@ public final class ScreenshotDirector {
     private static long guardSeenAt = -1;
     private static long guardGoneAt = -1;
     private static long siphonSeenAt = -1;
+    private static boolean hudShotTaken;
+    private static double closestMote = Double.MAX_VALUE;
     private static volatile int cowId;
 
     private ScreenshotDirector() {
@@ -193,10 +203,11 @@ public final class ScreenshotDirector {
 
     /**
      * The level 10 enhancements, as the real client sees them. A Crimson Flower that grants its guard is planted on the player: the client must see +30
-     * Weapon and Otherworldly Resistance on its own attributes, and see them gone about 12 seconds later. The Verdict then kills a cow with 1 health
+     * Weapon and Otherworldly Resistance on its own attributes, and see them gone about 12 seconds later; with a Crimson Pact cast as well, the HUD state
+     * must hold both effects, with a picture of the HUD. The Verdict then kills a cow with 1 health
      * and the client's synced kill counter must read 1. A Deep Wounds stack put on a cow must be shown to last about 240 ticks (the usual is 120). A
-     * Blood Siphon on a cow with a great deal of health must still be drawn 15 seconds after the cast (the usual one ends after 6), and be gone once the
-     * cow is. Last, the mastery menu is shown with its kill counter line, with a picture.
+     * Blood Siphon on a cow with a great deal of health, moved 21 blocks away, must still be drawn 15 seconds after the cast (the usual one ends after 6)
+     * with its stream reaching the Reaper, and be gone once the cow is. Last, the mastery menu is shown with its kill counter line, with a picture.
      */
     private static void checkLevelTen(Minecraft minecraft) {
         ResourceLocation reaper = ModClasses.CRIMSON_REAPER;
@@ -244,6 +255,8 @@ public final class ScreenshotDirector {
                     LOGGER.info("[screenshots] Level 10 check: the client sees +{} Weapon and Otherworldly Resistance", GUARD_RESISTANCE);
                     server.execute(() -> {
                         ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
+                        // A Crimson Pact as well, so the HUD has two effects to show at once.
+                        ReaperAbilities.cast(player, 2, player.level().getGameTime());
                         player.serverLevel().getEntities(EntityTypeTest.forClass(Mob.class), mob -> true).forEach(Entity::discard);
                         Mob cow = EntityType.COW.create(player.serverLevel());
                         cow.moveTo(0.5, player.getY(), player.getZ() + 2.5, 180.0f, 0.0f);
@@ -258,7 +271,18 @@ public final class ScreenshotDirector {
             }
             case 3 -> {
                 look(minecraft, COW_AIM_PITCH, 0.0f);
-                if (waited >= PICKS_SETTLE_TICKS) {
+                HudState hud = HudStore.get();
+                boolean bothShown = hud != null && hud.pactEndsAt() > clientNow && hud.guardEndsAt() > clientNow && hud.guardResistance() == (int) GUARD_RESISTANCE;
+                if (!hudShotTaken) {
+                    if (bothShown && waited >= PICKS_SETTLE_TICKS) {
+                        LOGGER.info("[screenshots] Level 10 check: the HUD shows the Crimson Pact and the flower's +{} resistance for {} more ticks", hud.guardResistance(),
+                                hud.guardEndsAt() - clientNow);
+                        shotName = "hud_pact_and_flower_resistance";
+                        hudShotTaken = true;
+                    } else if (waited > PICKS_WAIT_LIMIT_TICKS) {
+                        throw failed("The HUD state never showed both the Crimson Pact and the flower's resistance (%s)".formatted(hud));
+                    }
+                } else if (shotName == null) {
                     server.execute(() -> ReaperAbilities.cast(server.getPlayerList().getPlayer(minecraft.player.getUUID()), 4,
                             minecraft.level.getGameTime()));
                     nextStage();
@@ -314,12 +338,24 @@ public final class ScreenshotDirector {
             case 7 -> {
                 look(minecraft, COW_AIM_PITCH, 0.0f);
                 boolean drawn = SiphonLinkVisualStore.links().containsKey(playerId);
+                if (siphonSeenAt >= 0 && clientNow - siphonSeenAt >= SIPHON_FAR_SETTLE_TICKS) {
+                    closestMote = Math.min(closestMote, closestBloodMote(minecraft));
+                }
                 if (drawn && siphonSeenAt < 0) {
                     siphonSeenAt = clientNow;
+                    // Farther than the usual 18 block break, where the level 10 link still holds and its stream must still reach the Reaper.
+                    server.execute(() -> {
+                        ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
+                        player.serverLevel().getEntity(cowId).teleportTo(0.5, player.getY(), player.getZ() + SIPHON_FAR_BLOCKS);
+                    });
                 } else if (!drawn && siphonSeenAt >= 0) {
                     throw failed("The Blood Siphon stopped being drawn %d ticks after the cast, but it should last until the cow is gone".formatted(clientNow - siphonSeenAt));
                 } else if (siphonSeenAt >= 0 && clientNow - siphonSeenAt >= SIPHON_STILL_DRAWN_TICKS) {
-                    LOGGER.info("[screenshots] Level 10 check: the Blood Siphon is still drawn {} ticks after the cast", clientNow - siphonSeenAt);
+                    if (closestMote > MOTE_ARRIVED_BLOCKS) {
+                        throw failed("The stream of a target %.0f blocks away never reached the Reaper (the closest mote came within %.1f blocks)".formatted(SIPHON_FAR_BLOCKS, closestMote));
+                    }
+                    LOGGER.info("[screenshots] Level 10 check: the Blood Siphon is still drawn {} ticks after the cast, and its stream from {} blocks away comes within {} blocks of the Reaper",
+                            clientNow - siphonSeenAt, SIPHON_FAR_BLOCKS, "%.2f".formatted(closestMote));
                     server.execute(() -> {
                         ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
                         player.serverLevel().getEntities(EntityTypeTest.forClass(Mob.class), mob -> true).forEach(Entity::discard);
@@ -388,6 +424,37 @@ public final class ScreenshotDirector {
         } catch (ReflectiveOperationException exception) {
             throw failed("The cursor could not be moved out of the way: " + exception);
         }
+    }
+
+    /**
+     * How close the nearest Blood Siphon mote is to the player's chest. The particle engine keeps its particles to itself, so they are read through its
+     * one map field.
+     */
+    private static double closestBloodMote(Minecraft minecraft) {
+        double chestY = minecraft.player.getY(0.65);
+        double closest = Double.MAX_VALUE;
+        try {
+            for (var field : net.minecraft.client.particle.ParticleEngine.class.getDeclaredFields()) {
+                if (!java.util.Map.class.isAssignableFrom(field.getType()) || java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                    continue;
+                }
+                field.setAccessible(true);
+                for (Object queue : ((java.util.Map<?, ?>) field.get(minecraft.particleEngine)).values()) {
+                    if (!(queue instanceof Iterable<?> particles)) {
+                        continue;
+                    }
+                    for (Object particle : particles) {
+                        if (particle instanceof BloodDrainParticle mote) {
+                            var at = mote.getBoundingBox().getCenter();
+                            closest = Math.min(closest, at.distanceTo(new net.minecraft.world.phys.Vec3(minecraft.player.getX(), chestY, minecraft.player.getZ())));
+                        }
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException exception) {
+            throw failed("The particles could not be read: " + exception);
+        }
+        return closest;
     }
 
     /** Notes the client ticks at which its own player's resistances went up by 30 and came back down, whatever the check is doing meanwhile. */

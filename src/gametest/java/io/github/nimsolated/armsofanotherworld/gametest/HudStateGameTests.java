@@ -104,8 +104,8 @@ public final class HudStateGameTests {
         HudState full = new HudState(Phase.ATTUNING, Optional.of(REAPER), 1234, 60,
                 Map.of(ReaperAbilities.BLOOD_SIPHON, new HudState.AbilityCooldown(320, 320),
                         ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD, new HudState.AbilityCooldown(2_600_000_000L, 2600)),
-                7, List.of(0, 2, 3, 4), 1_000, 180, 15, true, 640);
-        HudState empty = new HudState(Phase.NEUTRAL, Optional.empty(), 0, 0, Map.of(), 0, List.of(), 0, 0, 0, false, 0);
+                7, List.of(0, 2, 3, 4), 1_000, 180, 15, true, 1_240, 30, 640);
+        HudState empty = new HudState(Phase.NEUTRAL, Optional.empty(), 0, 0, Map.of(), 0, List.of(), 0, 0, 0, false, 0, 0, 0);
         for (HudState state : new HudState[] {full, empty}) {
             FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
             HudStatePayload.CODEC.encode(buffer, new HudStatePayload(state));

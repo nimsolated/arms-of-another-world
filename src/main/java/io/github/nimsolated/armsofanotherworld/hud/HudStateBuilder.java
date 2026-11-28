@@ -7,12 +7,15 @@ import io.github.nimsolated.armsofanotherworld.crimsonreaper.CrimsonPactCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.PactBuff;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperPicks;
 import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.MasteryProgress;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Phase;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
+import io.github.nimsolated.armsofanotherworld.stats.StatAttachments;
+import io.github.nimsolated.armsofanotherworld.stats.TimedAttributeBoosts;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -73,7 +76,16 @@ public final class HudStateBuilder {
             pactPower = (int) Math.round(pactModifier.amount());
             pactWeaponPower = weaponModifier != null;
         }
+
+        long guardEndsAt = 0;
+        int guardResistance = 0;
+        Map<ResourceLocation, TimedAttributeBoosts.Boost> boosts = player.getExistingDataOrNull(StatAttachments.TIMED_BOOSTS);
+        TimedAttributeBoosts.Boost guard = boosts == null ? null : boosts.get(ReaperPicks.FLOWER_GUARD_ID);
+        if (guard != null && guard.expiresAt() > now) {
+            guardEndsAt = guard.expiresAt();
+            guardResistance = (int) Math.round(guard.amounts().getOrDefault(ModAttributes.WEAPON_RESISTANCE, 0.0));
+        }
         return new HudState(phase, held, phaseEndsAt, phaseTotalTicks, cooldowns, level, ReaperAbilities.unlockLevels(), pactEndsAt,
-                pactTotalTicks, pactPower, pactWeaponPower, xpPermille);
+                pactTotalTicks, pactPower, pactWeaponPower, guardEndsAt, guardResistance, xpPermille);
     }
 }

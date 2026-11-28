@@ -588,7 +588,8 @@ class or dying ends it. Blood Siphon is not scaled by OP. A bloodless target can
   target is bloodless (it can still be drained) or the drain killed it. Six drains give up to 6 stacks, the cap.
 
 **Level 10 (D, built).** Read at the cast and kept in the link: the link has **no end but the target dying or the link breaking** (a drain every second, so 30 s
-is 30 drains and the healing goes on), it breaks **6 blocks farther away** (24 instead of 18 blocks), and every drain tells the viewers a new end so they keep drawing it. The
+is 30 drains and the healing goes on), it breaks **6 blocks farther away** (24 instead of 18 blocks), and every drain tells the viewers a new end so they keep drawing it.
+Its stream of blood reaches the Reaper at any distance up to that (a mote flies for up to 5 s, about 45 blocks, and goes when it arrives). The
 picks of level 1 still apply (Deeper Siphon stacks on every drain). A cast while a link is running still does nothing, and the cooldown starts at the cast as before.
 
 **Acceptance criteria**
@@ -734,7 +735,7 @@ nothing.
 
 **Level 10 (D, built).** The flower remembers when it is planted whether its owner has the enhancement. At the burst, if the owner is online, alive, in the same
 dimension and inside the burst (the same distance as for a target), they take no damage (the burst never hurt its owner) and get **+30 Weapon Resistance and +30 Otherworldly
-Resistance for 12 s** (`TimedAttributeBoosts`). A second burst refreshes the 12 s and the two do not add up. An owner outside the burst, far away or offline gets nothing.
+Resistance for 12 s** (`TimedAttributeBoosts`), shown on the HUD with its time left (section 11). A second burst refreshes the 12 s and the two do not add up. An owner outside the burst, far away or offline gets nothing.
 
 **Look and sound (everyone nearby sees and hears it)**
 - **The model** is built from cubes (`Assets/Models/build_flower.py`): a root-stem with four leaves, six petals on hinges around a dark
@@ -1071,7 +1072,9 @@ and the right edge of the screen, as at a large GUI scale, it is drawn smaller t
 below a quarter size. The key label above a slot is taken from the key binding as it is now and shortened (RMB, LShift, E, R); a long
 name is shrunk to fit its column, down to half size, and clipped to it. **Part 2 as built:** the status row above the labels is shared. While attuning it holds the attunement bar, since no ability can be used then. At other times its left half holds the **combo counter**, the label
 "Combo" and three pips that light up for each hit of the string done so far, and its right half holds the **Crimson Pact
-effect**, a small icon of its own (16 by 16 pixels, drawn with the Pixelwright in the same style as the ability icons) with the power it gives ("+15 OP", or "+15 WP" in the Weapon Damage orange with the Pact of the Blade pick) and the seconds left. Each shows only while it is
+effect**, a small icon of its own (16 by 16 pixels, drawn with the Pixelwright in the same style as the ability icons) with the power it gives ("+15 OP", or "+15 WP" in the Weapon Damage orange with the Pact of the Blade pick) and the seconds left. The **Crimson Flower's level 10 resistance** shows the same way, with an icon of its own (a teal shield with
+the crimson flower on it, drawn with the Pixelwright), "+30 WR" in the Weapon Damage orange, "+30 OR" in the Otherworldly teal and the seconds left; when the Pact runs as well,
+the resistance is drawn on a row of its own just above the Pact's (the first running effect takes the right half of the status row, the next one the row above). Each shows only while it is
 running: the combo until its window runs out (the last tick that still continues the string, so about 1.6 s after the last
 hit) or a charged attack resets the string, and the pact until it ends. Under the slots is a footer row with the **mastery
 bar**, filled by how far through the current level the player is (from the mastery curve, in thousandths), and the level
