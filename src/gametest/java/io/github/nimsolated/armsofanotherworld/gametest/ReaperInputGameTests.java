@@ -235,14 +235,23 @@ public final class ReaperInputGameTests {
 
         hold(attacker, 0, 20);
         long sweepTick = 20 + ticks;
-        for (long tick = 21; tick < sweepTick + ReapDash.MAX_WAIT_TICKS; tick++) {
+        for (long tick = 21; tick < sweepTick + ServerConfig.reaperChargedSweepWaitTicks(); tick++) {
             ReaperInput.tickDash(attacker, tick);
         }
         expectLost(helper, ahead, 0, "still waiting one tick before the cap");
         helper.assertTrue(ReaperInput.isDashing(attacker), "the dash is still there");
-        ReaperInput.tickDash(attacker, sweepTick + ReapDash.MAX_WAIT_TICKS);
+        ReaperInput.tickDash(attacker, sweepTick + ServerConfig.reaperChargedSweepWaitTicks());
         expectLost(helper, ahead, 12, "the cap passed, so the sweep comes without the client");
         helper.assertTrue(!ReaperInput.isDashing(attacker), "and the dash is done");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void theDashCarriesTheConfiguredWaitForTheClient(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        hold(attacker, 0, 20);
+        helper.assertValueEqual(attacker.getData(ReaperAttachments.REAP_DASH).maxWaitTicks(), ServerConfig.reaperChargedSweepWaitTicks(), "the wait the setting gives");
+        helper.assertValueEqual(ServerConfig.reaperChargedSweepWaitTicks(), 10, "which is half a second by default");
         helper.succeed();
     }
 

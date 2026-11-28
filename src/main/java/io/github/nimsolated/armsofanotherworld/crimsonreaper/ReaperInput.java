@@ -69,7 +69,8 @@ public final class ReaperInput {
      * when the dash is over. The first step is taken at once, so the lunge begins with the release.
      */
     static void startDash(ServerPlayer player, long now) {
-        ReapDash dash = new ReapDash(now, ServerConfig.reaperChargedDashTicks(), ServerConfig.reaperChargedDashBlocks(), player.getYRot());
+        ReapDash dash = new ReapDash(now, ServerConfig.reaperChargedDashTicks(), ServerConfig.reaperChargedDashBlocks(), player.getYRot(),
+                ServerConfig.reaperChargedSweepWaitTicks());
         player.setData(ReaperAttachments.REAP_DASH, dash);
         // The player's movement belongs to their client, which counts its own ticks so that a stutter cannot cut the dash short. The server
         // keeps the timing, the cancel and the sweep.

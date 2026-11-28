@@ -41,6 +41,7 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue REAPER_CHARGED_COOLDOWN_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_CHARGED_DASH_BLOCKS;
     private static final ModConfigSpec.DoubleValue REAPER_CHARGED_DASH_SECONDS;
+    private static final ModConfigSpec.DoubleValue REAPER_CHARGED_SWEEP_WAIT_SECONDS;
     private static final ModConfigSpec.DoubleValue SIPHON_CAST_RANGE_BLOCKS;
     private static final ModConfigSpec.DoubleValue SIPHON_BREAK_DISTANCE_BLOCKS;
     private static final ModConfigSpec.DoubleValue SIPHON_COOLDOWN_SECONDS;
@@ -116,6 +117,10 @@ public final class ServerConfig {
         REAPER_CHARGED_DASH_SECONDS = builder.comment("How long that dash lasts, in seconds, which is also how long the sweep waits after the release. "
                 + "The server counts 20 ticks a second, so this is rounded to a whole number of ticks.")
                 .defineInRange("chargedDashSeconds", 0.33, 0.05, 2.0);
+        REAPER_CHARGED_SWEEP_WAIT_SECONDS = builder.comment("The charged attack's sweep waits for the player's client to say its dash is over, so that it is centered "
+                + "where the dash ended, and at the latest this many seconds past its own time. A longer wait suits players with a high ping or a game that "
+                + "stutters; 0 means the sweep never waits.")
+                .defineInRange("chargedSweepWaitSeconds", 0.5, 0.0, 5.0);
         SIPHON_CAST_RANGE_BLOCKS = builder.comment("How far away Blood Siphon can pick its target, in blocks.")
                 .defineInRange("bloodSiphonCastRangeBlocks", 9.0, 1.0, 64.0);
         SIPHON_BREAK_DISTANCE_BLOCKS = builder.comment("How far the target can get from the Reaper before Blood Siphon breaks, in blocks.")
@@ -306,6 +311,11 @@ public final class ServerConfig {
 
     public static double reaperChargedDashBlocks() {
         return REAPER_CHARGED_DASH_BLOCKS.get();
+    }
+
+    /** How many ticks past its own time the charged sweep waits for the client at most, the nearest whole number to the configured seconds. */
+    public static int reaperChargedSweepWaitTicks() {
+        return (int) Math.round(REAPER_CHARGED_SWEEP_WAIT_SECONDS.get() * TICKS_PER_SECOND);
     }
 
     /** How many ticks the charged attack's dash lasts, the nearest whole number to the configured seconds. */
