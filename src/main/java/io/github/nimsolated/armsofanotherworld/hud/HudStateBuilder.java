@@ -47,7 +47,8 @@ public final class HudStateBuilder {
         if (tracker != null) {
             tracker.entries().forEach((ability, readyAt) -> {
                 if (readyAt > now) {
-                    cooldowns.put(ability, new HudState.AbilityCooldown(readyAt, ReaperAbilities.cooldownTicks(ability)));
+                    // Never less than what is left, so the sweep cannot start over full if the picks changed since the cast.
+                    cooldowns.put(ability, new HudState.AbilityCooldown(readyAt, Math.max(ReaperAbilities.cooldownTicks(player, ability), readyAt - now)));
                 }
             });
         }
@@ -60,14 +61,19 @@ public final class HudStateBuilder {
         long pactEndsAt = 0;
         long pactTotalTicks = 0;
         int pactPower = 0;
+        boolean pactWeaponPower = false;
         PactBuff pact = player.getExistingDataOrNull(ReaperAttachments.PACT_BUFF);
-        AttributeModifier pactModifier = player.getAttribute(ModAttributes.OTHERWORLDLY_POWER).getModifier(CrimsonPactCast.MODIFIER_ID);
+        // The power sits on one of two attributes depending on the pick.
+        AttributeModifier weaponModifier = player.getAttribute(ModAttributes.WEAPON_POWER).getModifier(CrimsonPactCast.MODIFIER_ID);
+        AttributeModifier pactModifier = weaponModifier != null ? weaponModifier
+                : player.getAttribute(ModAttributes.OTHERWORLDLY_POWER).getModifier(CrimsonPactCast.MODIFIER_ID);
         if (pact != null && pact.expiresAt() > now && pactModifier != null) {
             pactEndsAt = pact.expiresAt();
-            pactTotalTicks = ServerConfig.crimsonPactDurationTicks();
+            pactTotalTicks = pact.totalTicks();
             pactPower = (int) Math.round(pactModifier.amount());
+            pactWeaponPower = weaponModifier != null;
         }
         return new HudState(phase, held, phaseEndsAt, phaseTotalTicks, cooldowns, level, ReaperAbilities.unlockLevels(), pactEndsAt,
-                pactTotalTicks, pactPower, xpPermille);
+                pactTotalTicks, pactPower, pactWeaponPower, xpPermille);
     }
 }

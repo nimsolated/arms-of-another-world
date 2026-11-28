@@ -3,6 +3,7 @@ package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
+import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
 import net.minecraft.network.chat.Component;
@@ -12,7 +13,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-/** Ability 2: trades a share of the Reaper's current health for Otherworldly Power for a while. */
+/**
+ * Ability 2: trades a share of the Reaper's current health for Otherworldly Power for a while. The Stabilized Pact pick makes it cool down
+ * 6 seconds sooner and last 3 seconds longer, and the Pact of the Blade pick makes the bonus Weapon Power instead.
+ */
 public final class CrimsonPactCast {
 
     private static final long TICKS_PER_SECOND = 20;
@@ -41,17 +45,19 @@ public final class CrimsonPactCast {
         // takes nothing here but still gets the power, worked out from what the cast would have taken.
         reaper.hurt(ModDamageTypes.source(reaper.serverLevel(), ModDamageTypes.PURE_DAMAGE), (float) lost);
 
-        // The power is an attribute modifier, so everything that reads Otherworldly Power sees it, including the snapshots
-        // that stacks and flowers take while it lasts.
-        AttributeInstance power = reaper.getAttribute(ModAttributes.OTHERWORLDLY_POWER);
-        power.removeModifier(MODIFIER_ID);
+        // The power is an attribute modifier, so everything that reads that power sees it, including the snapshots that stacks and flowers
+        // take while it lasts. The picks are read now: a reset while it runs does not change it.
+        boolean stabilized = ReaperPicks.isPicked(reaper, ReaperPicks.PACT_LEVEL, PickOption.A);
+        boolean ofTheBlade = ReaperPicks.isPicked(reaper, ReaperPicks.PACT_LEVEL, PickOption.B);
+        removePower(reaper);
+        AttributeInstance power = reaper.getAttribute(ofTheBlade ? ModAttributes.WEAPON_POWER : ModAttributes.OTHERWORLDLY_POWER);
         power.addTransientModifier(new AttributeModifier(MODIFIER_ID, gained, AttributeModifier.Operation.ADD_VALUE));
-        PactBuff buff = PactBuff.startedAt(now, ServerConfig.crimsonPactDurationTicks());
+        PactBuff buff = PactBuff.startedAt(now, CrimsonPactMath.durationTicks(ServerConfig.crimsonPactDurationTicks(), stabilized));
         reaper.setData(ReaperAttachments.PACT_BUFF, buff);
         CrimsonPactSync.started(reaper, buff.expiresAt());
 
         reaper.setData(ReaperAttachments.ABILITY_COOLDOWNS,
-                cooldowns.pruned(now).started(ReaperAbilities.CRIMSON_PACT, now, ServerConfig.crimsonPactCooldownTicks()));
+                cooldowns.pruned(now).started(ReaperAbilities.CRIMSON_PACT, now, ReaperAbilities.cooldownTicks(reaper, ReaperAbilities.CRIMSON_PACT)));
     }
 
     /** Runs for every player every tick, so a player with no buff must cost next to nothing. */
@@ -71,8 +77,14 @@ public final class CrimsonPactCast {
 
     /** Takes the power away and tells the players near the Reaper that it is over. */
     public static void endBuff(ServerPlayer reaper) {
-        reaper.getAttribute(ModAttributes.OTHERWORLDLY_POWER).removeModifier(MODIFIER_ID);
+        removePower(reaper);
         reaper.removeData(ReaperAttachments.PACT_BUFF);
         CrimsonPactSync.ended(reaper);
+    }
+
+    /** The power sits on one of two attributes depending on the pick, so both are cleared, whichever carries it. */
+    private static void removePower(ServerPlayer reaper) {
+        reaper.getAttribute(ModAttributes.OTHERWORLDLY_POWER).removeModifier(MODIFIER_ID);
+        reaper.getAttribute(ModAttributes.WEAPON_POWER).removeModifier(MODIFIER_ID);
     }
 }

@@ -34,7 +34,7 @@ class BloodSiphonTest {
     void theInstancesAddUpToTheTotalAtEveryLevel() {
         for (int level = 0; level <= 10; level++) {
             assertEquals(BloodSiphon.totalHealth(level),
-                    BloodSiphon.healthPerInstance(level) * BloodSiphon.INSTANCES, TOLERANCE);
+                    BloodSiphon.healthPerInstance(level) * BloodSiphon.BASE_INSTANCES, TOLERANCE);
         }
     }
 

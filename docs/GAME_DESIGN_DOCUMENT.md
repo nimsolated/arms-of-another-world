@@ -546,6 +546,12 @@ class or dying ends it. Blood Siphon is not scaled by OP. A bloodless target can
 - **Sounds** (generated, quieter than the reap, with subtitles): `blood_siphon_cast` 0.75 s, `blood_siphon_drain` 0.28 s,
   `blood_siphon_heal` 0.35 s, `blood_siphon_end` 0.4 s.
 
+**Picks (mastery level 1, D, the owner's design, built).** They are read at the cast and kept in the link, so a reset while it runs changes nothing.
+- **Longer Siphon (A):** the duration is 50% longer, so the link drains **9 times** instead of 6, each drain the same size (`BloodSiphon.instances`). The
+  total drained and healed is therefore 50% more: at ML 10, 28.5 instead of 19 (D, the owner's choice over spreading the same total over 9 s).
+- **Deeper Siphon (B):** each drain that lands also applies **1 Deep Wounds stack** to the target (with the Weapon Power at that drain, section 5), unless the
+  target is bloodless (it can still be drained) or the drain killed it. Six drains give up to 6 stacks, the cap.
+
 **Acceptance criteria**
 - Casting on a target within 9 blocks starts the link, and the HUD shows the cooldown immediately.
 - Six instances occur at one second intervals and total the table value at each ML before resistance.
@@ -558,6 +564,10 @@ class or dying ends it. Blood Siphon is not scaled by OP. A bloodless target can
 - A link whose end was never received stops being drawn after its end tick, and the Reaper's pose is put away with the link.
 - The `runClientShots` pictures show the stream from the target to the Reaper, the sparks and the thrust pose in first person
   (right and left handed), third person and from above.
+- With Longer Siphon the link drains nine times at one second intervals, each the size of the usual drain, heals for all nine, and the client is told
+  it ends nine drains later (`ReaperPickMathTest`, `SiphonPactPickGameTests`, and the `runClientShots` check of the work in progress when it was built).
+- With Deeper Siphon each landed drain adds one stack storing the Weapon Power of that moment, a bloodless target gets none, and neither the Longer
+  Siphon nor no pick adds any; a reset or a level below the pick's changes nothing about a link that is running or started without it.
 
 ## 7. Crimson Pact
 
@@ -598,6 +608,13 @@ older `crimsonPactHealthShare` and `crimsonPactPowerPerHealthLost` of a config f
 **Edge cases:** healing during the buff does not remove it. Casting at very low health still works, costs only what leaves 1 HP and
 never kills. Dying removes the effect. The buff is not extended by a recast, since the cooldown is longer than it.
 
+**Picks (mastery level 5, D, the owner's design, built).** They are read at the cast and kept in the Pact, so a reset while it runs changes nothing.
+- **Stabilized Pact (A):** the cooldown is 6 s shorter (26 s becomes 20 s, never below 0) and the duration 3 s longer (9 s becomes 12 s). The HUD shows the
+  real cooldown and duration (`ReaperAbilities.cooldownTicks(player, ability)`, `PactBuff.totalTicks`).
+- **Pact of the Blade (B):** the bonus (150% of the health sacrificed) is **Weapon Power** instead of Otherworldly Power: its modifier is on the Weapon Power
+  attribute. While it lasts the attack button and the Deep Wounds stacks made are stronger (at WP 16 the first combo hit deals 9.6 and a stack stores 16),
+  and the abilities that scale with OP (Crimson Flower, Verdict) are not. The HUD writes "+6 WP" in the Weapon Damage orange.
+
 **Look and sound (everyone nearby sees and hears it)**
 - **The cast.** The scythe is swung across the body and pulled in a little, held for a heartbeat and let go (`ScytheAnimations.PACT`,
   0.65 s, not held), with a double heartbeat and a wet squelch, and a burst of blood drops off the Reaper.
@@ -614,7 +631,7 @@ never kills. Dying removes the effect. The buff is not extended by a recast, sin
 **Acceptance criteria**
 - At 20 max HP and full health, casting leaves 16 HP and sets OP to base plus 6 for 9 s.
 - The loss ignores armor, Resistance effects, absorption hearts, shields and totems.
-- Stacks and flowers made within the 9 s keep the higher value after the buff ends.
+- Flowers and Verdict scythes made within the 9 s keep the higher OP after the buff ends, and with Pact of the Blade so do the stacks (they store the WP).
 - It never leaves the Reaper with less than 1 HP, at any health and any maximum health (`CrimsonPactMathTest`, `CrimsonPactGameTests`).
 - A Reaper with less than the full cost pays what is left and gains 150% of that; a Reaper at 1 HP pays and gains nothing and still gets the cooldown.
 - A cast announces the Pact to the players near the Reaper with the tick it ends at, its end is announced once when it runs out, and a
@@ -622,6 +639,9 @@ never kills. Dying removes the effect. The buff is not extended by a recast, sin
 - A Pact whose end message was never received stops being drawn after its end tick.
 - The `runClientShots` pictures show the aura and the teal scythe glow in first person (right and left handed), third person and
   from above.
+- Stabilized Pact: ready 400 ticks after the cast, ends 240 ticks after it, and the HUD says so; without it 520 and 180. Pact of the Blade: +6 on Weapon
+  Power, OP unchanged, the HUD says "+6 WP", a hit and a new stack use the higher WP, and it ends on time on the right attribute also when the picks were
+  reset meanwhile (`SiphonPactPickGameTests`, `ReaperPickMathTest`).
 
 ## 8. Crimson Flower
 
@@ -854,9 +874,9 @@ cooldown and shows "<ability> needs mastery level N" on the action bar.
   and clears the cooldown, so an operator can set picks up again at once), permission level 2.
 
 **The Crimson Reaper's picks (D, the owner's design).** A pick is the owner's wording with its numbers. The option names are the owner's: Longer Siphon and Deeper
-Siphon (1), Stabilized Pact and a name still to be given for B (5), Quicker Bloom and Sharpened Petals (6), Reaching Verdict and Objective Verdict (7), Infused
-Blade and Agile Reaper (8), Infected Wounds and a name still to be given for B (9). The two names still to be given hold a placeholder in the game (P).
-Status of every row: designed, **not built yet**.
+Siphon (1), Stabilized Pact and Pact of the Blade (5), Quicker Bloom and Sharpened Petals (6), Reaching Verdict and Objective Verdict (7), Infused
+Blade and Agile Reaper (8), Infected Wounds and Deeper Wounds (9).
+Status: level 1 (Longer Siphon, Deeper Siphon) and level 5 (Stabilized Pact, Pact of the Blade) are **built**; the other rows are designed and **not built yet**.
 
 | Level | Enhances | Option A | Option B |
 |---|---|---|---|
@@ -965,7 +985,7 @@ and the right edge of the screen, as at a large GUI scale, it is drawn smaller t
 below a quarter size. The key label above a slot is taken from the key binding as it is now and shortened (RMB, LShift, E, R); a long
 name is shrunk to fit its column, down to half size, and clipped to it. **Part 2 as built:** the status row above the labels is shared. While attuning it holds the attunement bar, since no ability can be used then. At other times its left half holds the **combo counter**, the label
 "Combo" and three pips that light up for each hit of the string done so far, and its right half holds the **Crimson Pact
-effect**, a small icon of its own (16 by 16 pixels, drawn with the Pixelwright in the same style as the ability icons) with the power it gives ("+15 OP") and the seconds left. Each shows only while it is
+effect**, a small icon of its own (16 by 16 pixels, drawn with the Pixelwright in the same style as the ability icons) with the power it gives ("+15 OP", or "+15 WP" in the Weapon Damage orange with the Pact of the Blade pick) and the seconds left. Each shows only while it is
 running: the combo until its window runs out (the last tick that still continues the string, so about 1.6 s after the last
 hit) or a charged attack resets the string, and the pact until it ends. Under the slots is a footer row with the **mastery
 bar**, filled by how far through the current level the player is (from the mastery curve, in thousandths), and the level
@@ -1010,7 +1030,7 @@ where this HUD is, which is not handled yet.
 - A small XP bar and the level show under the slots.
 - Floating damage numbers use the type colors: Weapon Damage orange `#FF8A3D`, Otherworldly Damage teal green `#3EB489`
   and Pure Damage light gold `#FFEAA5` (D), the midpoint between white and gold `#FFD54A`. Otherworldly Power has the same
-  teal green `#3EB489` (D): the Crimson Pact's "+N OP" text on the HUD is written in it, and the time left beside it stays gold. They can be turned off in
+  teal green `#3EB489` (D): the Crimson Pact's "+N OP" text on the HUD is written in it (and "+N WP" in the Weapon Damage orange with the Pact of the Blade pick), and the time left beside it stays gold. They can be turned off in
   the client config (`hud.damageNumbers`).
 
 | Variable | Default | Range | Unit | Status |
