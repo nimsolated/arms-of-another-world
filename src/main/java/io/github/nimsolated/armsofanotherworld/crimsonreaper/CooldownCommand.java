@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import java.util.Collection;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
@@ -15,8 +16,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /armsofanotherworld cooldowns refresh [players]}, for operators (permission level 2): clears every ability cooldown and the
- * charged attack's cooldown of the players given, or of the player who runs it when none is given.
+ * {@code /armsofanotherworld cooldowns refresh [players]}, for operators (permission level 2): clears every ability cooldown, the
+ * charged attack's cooldown and the wait before the mastery picks can be reset again, of the players given, or of the player who runs it
+ * when none is given. Their picks stay.
  */
 public final class CooldownCommand {
 
@@ -41,10 +43,11 @@ public final class CooldownCommand {
                                         .executes(context -> refresh(context, EntityArgument.getPlayers(context, "players")))))));
     }
 
-    /** Clears every cooldown of the player: the abilities' and the charged attack's. */
+    /** Clears every cooldown of the player: the abilities', the charged attack's and the wait before the picks can be reset. */
     public static void refresh(ServerPlayer player) {
         player.setData(ReaperAttachments.ABILITY_COOLDOWNS, CooldownTracker.<ResourceLocation>empty());
         player.getData(ReaperAttachments.ATTACK_HOLD).clearChargedCooldown();
+        MasteryPickService.clearRespecCooldowns(player);
     }
 
     private static int refresh(CommandContext<CommandSourceStack> context, Collection<ServerPlayer> players) throws CommandSyntaxException {
