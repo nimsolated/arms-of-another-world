@@ -15,6 +15,7 @@ import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Timings;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload.Action;
+import io.github.nimsolated.armsofanotherworld.network.ReapDashDonePayload;
 import io.github.nimsolated.armsofanotherworld.network.ReapDashPayload;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -49,11 +50,16 @@ public final class ReaperInputGameTests {
         ReaperInput.onAction(player, Action.RELEASE, releaseAt);
     }
 
-    /** Runs the ticks of the dash that a release at {@code releaseAt} began, up to and including the tick its sweep is due on. */
+    /**
+     * Runs the ticks of the dash that a release at {@code releaseAt} began, up to and including the tick its sweep is due on, with the player's
+     * client saying on that tick that its dash is over, as it does when it has not stuttered.
+     */
     private static void finishDash(ServerPlayer player, long releaseAt) {
-        for (long tick = releaseAt + 1; tick <= releaseAt + ServerConfig.reaperChargedDashTicks(); tick++) {
+        long sweepTick = releaseAt + ServerConfig.reaperChargedDashTicks();
+        for (long tick = releaseAt + 1; tick < sweepTick; tick++) {
             ReaperInput.tickDash(player, tick);
         }
+        ReaperInput.onDashDone(player, sweepTick);
     }
 
     @GameTest(template = TEMPLATE)
@@ -164,7 +170,9 @@ public final class ReaperInputGameTests {
             expectLost(helper, ahead, 0, "nothing is hit while the dash runs, tick " + tick);
         }
         ReaperInput.tickDash(attacker, 20 + ticks);
-        expectLost(helper, ahead, 12, "the sweep comes when the dash is over");
+        expectLost(helper, ahead, 0, "the server's own time for the sweep is not enough: it waits for the client");
+        ReaperInput.onDashDone(attacker, 20 + ticks);
+        expectLost(helper, ahead, 12, "the sweep comes when the client says the dash is over");
         helper.assertTrue(!ReaperInput.isDashing(attacker), "and the dash is done");
         helper.succeed();
     }
@@ -185,6 +193,7 @@ public final class ReaperInputGameTests {
             expectLost(helper, far, 0, "6 blocks away is out of the 3.5 block circle while the dash runs, tick " + tick);
         }
         ReaperInput.tickDash(attacker, 20 + ticks);
+        ReaperInput.onDashDone(attacker, 20 + ticks);
         expectLost(helper, far, 12, "after the dash it is 3 blocks away, inside the circle");
         helper.succeed();
     }
@@ -192,6 +201,97 @@ public final class ReaperInputGameTests {
     private static void movedByTheClient(ServerPlayer player, ReapDashRun run) {
         ReapDash.Step step = run.next();
         player.setPos(player.getX() + step.velocityX(), player.getY(), player.getZ() + step.velocityZ());
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void theSweepIsCenteredWhereAStutteringClientsDashEndedBecauseItWaitsForTheReport(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        Mob witness = spawnAt(helper, EntityType.CREEPER, 0, 6.3);
+        int ticks = ServerConfig.reaperChargedDashTicks();
+
+        List<ReapDashPayload> sent = holdAndCollectTheDashes(attacker, 0, 20);
+        ReapDashRun run = new ReapDashRun(sent.get(0).ticks(), sent.get(0).blocks(), sent.get(0).yawDegrees());
+        // The client stutters: the server's own time for the sweep passes while the player has not moved at all.
+        for (long tick = 21; tick <= 20 + ticks + 4; tick++) {
+            ReaperInput.tickDash(attacker, tick);
+        }
+        expectLost(helper, witness, 0, "no sweep yet, from the place where the player started");
+        helper.assertTrue(ReaperInput.isDashing(attacker), "the dash is still waiting for the client");
+
+        // The client catches up: it runs all its pushes, and then reports.
+        for (int push = 0; push < ticks; push++) {
+            movedByTheClient(attacker, run);
+        }
+        ReaperInput.onDashDone(attacker, 20 + ticks + 5);
+        expectLost(helper, witness, 12, "the sweep came from where the dash ended, 3.3 blocks from the witness");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void aClientThatNeverReportsGetsTheSweepFromTheServersPositionAfterTheWait(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        Mob ahead = spawnAt(helper, EntityType.CREEPER, 0, 2);
+        int ticks = ServerConfig.reaperChargedDashTicks();
+
+        hold(attacker, 0, 20);
+        long sweepTick = 20 + ticks;
+        for (long tick = 21; tick < sweepTick + ReapDash.MAX_WAIT_TICKS; tick++) {
+            ReaperInput.tickDash(attacker, tick);
+        }
+        expectLost(helper, ahead, 0, "still waiting one tick before the cap");
+        helper.assertTrue(ReaperInput.isDashing(attacker), "the dash is still there");
+        ReaperInput.tickDash(attacker, sweepTick + ReapDash.MAX_WAIT_TICKS);
+        expectLost(helper, ahead, 12, "the cap passed, so the sweep comes without the client");
+        helper.assertTrue(!ReaperInput.isDashing(attacker), "and the dash is done");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void aReportWithNoDashAndAnEarlyReportChangeNothing(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        Mob ahead = spawnAt(helper, EntityType.CREEPER, 0, 2);
+
+        ReaperInput.onDashDone(attacker, 5);
+        helper.assertTrue(!ReaperInput.isDashing(attacker), "a report with no dash starts nothing");
+        expectLost(helper, ahead, 0, "and sweeps nothing");
+
+        hold(attacker, 100, 120);
+        ReaperInput.onDashDone(attacker, 121);
+        helper.assertTrue(ReaperInput.isDashing(attacker), "a report one tick after the release does not bring the sweep forward");
+        expectLost(helper, ahead, 0, "nothing is hit early");
+        long sweepTick = 120 + ServerConfig.reaperChargedDashTicks();
+        for (long tick = 122; tick < sweepTick; tick++) {
+            ReaperInput.tickDash(attacker, tick);
+        }
+        expectLost(helper, ahead, 0, "nothing is hit before the server's own time either");
+        ReaperInput.tickDash(attacker, sweepTick);
+        expectLost(helper, ahead, 12, "and the sweep comes on its own time, as the report is already there");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void puttingTheScytheAwayDuringTheWaitCancelsTheSweepAndALateReportDoesNothing(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        Mob ahead = spawnAt(helper, EntityType.CREEPER, 0, 2);
+        int ticks = ServerConfig.reaperChargedDashTicks();
+
+        hold(attacker, 0, 20);
+        ReaperInput.tickDash(attacker, 20 + ticks);
+        attacker.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        ReaperInput.tickDash(attacker, 21 + ticks);
+        helper.assertTrue(!ReaperInput.isDashing(attacker), "the dash is cancelled");
+        ReaperInput.onDashDone(attacker, 22 + ticks);
+        expectLost(helper, ahead, 0, "and a report that comes late does not bring the sweep back");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void theDashDoneMessageSurvivesItsCodec(GameTestHelper helper) {
+        ByteBuf buffer = Unpooled.buffer();
+        ReapDashDonePayload.CODEC.encode(buffer, new ReapDashDonePayload());
+        helper.assertValueEqual(buffer.readableBytes(), 0, "it carries nothing, so the server can never take a position from it");
+        helper.assertValueEqual(ReapDashDonePayload.CODEC.decode(buffer), new ReapDashDonePayload(), "and reads back");
+        helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)

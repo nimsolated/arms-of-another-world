@@ -96,8 +96,8 @@ public final class ReaperInput {
     }
 
     /**
-     * Carries a dash on by one tick: on the tick it is over it does the sweep where the player stands (the pushes themselves are given by
-     * the player's own client). A player who died or put the scythe away loses the dash and the sweep with it. Whatever the pose of the
+     * Carries a dash on by one tick: once the dash is over and the player's client has said so (or a short wait has passed) it does the sweep
+     * where the player stands (the pushes themselves are given by the player's own client). A player who died or put the scythe away loses the dash and the sweep with it. Whatever the pose of the
      * charge was, it holds until the sweep plays its own.
      */
     public static void tickDash(ServerPlayer player, long now) {
@@ -110,9 +110,22 @@ public final class ReaperInput {
             ScytheSwingSync.stop(player);
             return;
         }
-        if (dash.step(now).sweep()) {
+        if (dash.sweepDue(now)) {
             player.removeData(ReaperAttachments.REAP_DASH);
             ReaperCombat.reap(player, now);
+        }
+    }
+
+    /**
+     * The player's client says its dash is over: the sweep may come now, from where the server sees the player, which is where the dash ended
+     * because the position reports of the pushes came before this message. A report with no dash running is ignored, and one that comes early
+     * does not bring the sweep before its time.
+     */
+    public static void onDashDone(ServerPlayer player, long now) {
+        ReapDash dash = player.getExistingDataOrNull(ReaperAttachments.REAP_DASH);
+        if (dash != null) {
+            dash.clientDone();
+            tickDash(player, now);
         }
     }
 

@@ -292,16 +292,25 @@ attack button's press and release.
 **Formula:** Weapon Damage dealt = `weapon_damage_of_hit * multiplier(WR of target)`. It is not scaled by OP.
 Dash: `dash_ticks = max(1, round(dash_s * 20))` (the server counts 20 ticks a second, so 0.33 s is 7 ticks, 0.35 s) and the push is
 `dash / dash_ticks` blocks on each of those ticks along the facing `(-sin(yaw), cos(yaw))`, so it ends exactly `dash` blocks away
-in open ground; the sweep is on the tick after the last push, `dash_ticks` ticks after the release.
+in open ground; the sweep is due on the tick after the last push, `dash_ticks` ticks after the release, and then comes when the
+player's client says its dash is over (see below).
 
 **How the dash is driven (as built):** the player's movement belongs to their client, so the server does not push the player. At the release it
 sends the player one message (ticks, distance and facing) and their client runs the dash, counting its own ticks: one push for each, then the
 stop, through the player's normal movement, so it is smooth and a wall stops it. Counting its own ticks, the client always covers the whole
 distance, however it stutters or whenever messages arrive (a version that pushed from the server's clock came up short, 1.78 blocks in a test
 with a 250 ms stutter). The keys do not push the player while the dash runs, so a held key cannot lengthen or bend it. The server keeps
-the timing, the cancel and the sweep, which still happens on its tick and where the server sees the player, so after a stutter the sweep can
-come from a position a little short of the dash's end (accepted, P). A client that skips the dash only costs itself the lunge, since the
-sweep is decided by the server (accepted).
+the timing, the cancel and the sweep.
+
+**The sweep waits for the client (as built):** when its dash is over the client sends the server one more message, with nothing in it. The
+server does the sweep from where it sees the player, which is where the dash ended because the position reports of all the pushes were sent
+before that message on the same connection, and it never takes a position from the message. The sweep is never earlier than its own time
+(`dash_ticks` after the release), so a client cannot bring its attack forward. It comes as soon as the report has arrived, or at the latest **10
+ticks (0.5 s)** after its own time, so a client that never reports (one that skips the dash, or has no client side of the mod) is not held back
+for longer. This centers the sweep where the player really ended up, also after a stutter of the client. The cost is that the hit, swing,
+sound and ring of the sweep come when the dash is over on the client, which is about one tick after the server's own time in singleplayer and
+about the player's ping later on a server, plus any stutter, up to the cap (P). A client that skips the dash only costs itself the lunge, since
+the sweep is decided by the server (accepted).
 
 **Worked example:** a full combo on a zombie (20 HP, WR 0) deals `6 + 6 + 9 = 21`, killing it on the third hit, and
 leaves 3 Deep Wounds stacks. Against a target with 50 WR, the combo deals `21 * 0.667 = 14`.
@@ -391,7 +400,9 @@ server-authoritative.
   dash is over. A second release inside the cooldown does nothing and does not dash. Presses during the dash are ignored,
   and putting the scythe away during it cancels the sweep (`ReapDashTest`, `ReaperInputGameTests`, and the charge check of
   `runClientShots`, which measures the real dash: 3.00 blocks forward, within 0.05, with a 250 ms stutter of the client right after the
-  release and the forward key held through the dash; `ReapDashRunTest`).
+  release and the forward key held through the dash; `ReapDashRunTest`). With a 500 ms stutter that straddles the server's time for the sweep, the
+  sweep waits for the client and still reaches something 6.3 blocks ahead of the start, 3.3 blocks from where the dash ended (`ReapDashTest`,
+  `ReaperInputGameTests` and the charge check of `runClientShots`).
 - A tap with nothing in front still counts as a hit of the combo.
 - Looking at a block and holding the attack button charges and never mines.
 

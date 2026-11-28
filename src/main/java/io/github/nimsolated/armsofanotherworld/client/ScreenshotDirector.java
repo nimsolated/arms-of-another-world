@@ -94,7 +94,8 @@ public final class ScreenshotDirector {
     private static final double DASH_BLOCKS_AT_SWEEP_LEAST = 1.5;
     private static final double DASH_BLOCKS_LEAST = 2.95;
     private static final double DASH_BLOCKS_MOST = 3.05;
-    private static final long CLIENT_HITCH_MILLISECONDS = 250;
+    private static final long CLIENT_HITCH_MILLISECONDS = 500;
+    private static final double CHARGE_WITNESS_BLOCKS_AHEAD = 6.3;
     /** Where the player stood when the button was let go, to measure the dash from. */
     private static double dashEndForward;
     private static double dashEndSideways;
@@ -370,6 +371,7 @@ public final class ScreenshotDirector {
             }
         }
         if (ticksInPhase == 1) {
+            spawnTheChargeWitness(minecraft);
             look(minecraft, 90);
             chargePoseSeenAt = 0;
             dashSeenRunning = false;
@@ -419,9 +421,54 @@ public final class ScreenshotDirector {
             if (forward < DASH_BLOCKS_LEAST || forward > DASH_BLOCKS_MOST || Math.abs(sideways) > 0.5) {
                 throw failed("The charged attack's dash went %.2f blocks forward and %.2f sideways, not about 3 forward".formatted(forward, sideways));
             }
+            // The witness is 3.3 blocks from where the dash ends and more than the 3.5 block circle from anywhere short of about 2.8 along, so
+            // it is hit only by a sweep that is centered where the dash ended.
+            boolean witnessHit = theChargeWitnessWasHit(minecraft);
+            LOGGER.info("[screenshots] Charge check: the witness {} blocks ahead of the start {} hit by the sweep", CHARGE_WITNESS_BLOCKS_AHEAD, witnessHit ? "was" : "was NOT");
+            if (!witnessHit) {
+                throw failed("The sweep did not reach something %.1f blocks ahead of where the charge started, which is 3.3 blocks from where the dash ended, so it was not centered where the dash ended".formatted(CHARGE_WITNESS_BLOCKS_AHEAD));
+            }
         } else if (sweepSeenAt != 0 && ticksInPhase == sweepSeenAt + CHARGE_PROBE_SETTLE_AFTER_SWEEP + 20) {
+            removeTheChargeWitness(minecraft);
             enter(Phase.SHOOTING);
             show(minecraft, SHOTS.getFirst());
+        }
+    }
+
+    /** A still iron golem ahead of the player, for the charge check to see whether the sweep reached it. Done on the server's thread. */
+    private static void spawnTheChargeWitness(Minecraft minecraft) {
+        IntegratedServer server = minecraft.getSingleplayerServer();
+        if (server == null) {
+            return;
+        }
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            ServerLevel level = player.serverLevel();
+            IronGolem witness = EntityType.IRON_GOLEM.create(level);
+            witness.setNoAi(true);
+            witness.setPersistenceRequired();
+            witness.moveTo(player.getX(), player.getY(), player.getZ() + CHARGE_WITNESS_BLOCKS_AHEAD, 180.0f, 0.0f);
+            level.addFreshEntity(witness);
+        });
+    }
+
+    private static IronGolem theChargeWitness(Minecraft minecraft) {
+        AABB around = minecraft.player.getBoundingBox().inflate(0.0, 4.0, CHARGE_WITNESS_BLOCKS_AHEAD + 2.0);
+        return minecraft.level.getEntitiesOfClass(IronGolem.class, around).stream()
+                .min(java.util.Comparator.comparingDouble(golem -> Math.abs(golem.getZ() - dashStartZ - CHARGE_WITNESS_BLOCKS_AHEAD))).orElse(null);
+    }
+
+    private static boolean theChargeWitnessWasHit(Minecraft minecraft) {
+        IronGolem witness = theChargeWitness(minecraft);
+        return witness != null && witness.getHealth() < witness.getMaxHealth();
+    }
+
+    private static void removeTheChargeWitness(Minecraft minecraft) {
+        IntegratedServer server = minecraft.getSingleplayerServer();
+        if (server != null) {
+            server.execute(() -> server.getPlayerList().getPlayers().getFirst().serverLevel()
+                    .getEntitiesOfClass(IronGolem.class, server.getPlayerList().getPlayers().getFirst().getBoundingBox().inflate(0.0, 4.0, CHARGE_WITNESS_BLOCKS_AHEAD + 2.0))
+                    .forEach(Entity::discard));
         }
     }
 
