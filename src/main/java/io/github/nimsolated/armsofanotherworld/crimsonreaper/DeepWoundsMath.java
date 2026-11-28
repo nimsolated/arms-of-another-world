@@ -9,7 +9,7 @@ public final class DeepWoundsMath {
     private DeepWoundsMath() {
     }
 
-    /** The share of Otherworldly Power one stack deals each second: 15% plus 1.5% for every mastery level. */
+    /** The share of Weapon Power one stack deals each second: 15% plus 1.5% for every mastery level. */
     public static double sharePerStack(int masteryLevel) {
         if (masteryLevel < 0) {
             throw new IllegalArgumentException("masteryLevel cannot be negative: " + masteryLevel);

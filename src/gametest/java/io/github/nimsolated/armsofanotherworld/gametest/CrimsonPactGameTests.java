@@ -161,20 +161,20 @@ public final class CrimsonPactGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void aStackMadeDuringThePactKeepsTheHigherPowerAfterItEnds(GameTestHelper helper) {
+    public static void theCrimsonPactsOtherworldlyPowerDoesNotChangeWhatAStackStoresOrDeals(GameTestHelper helper) {
         ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 2);
         Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
         Map<UUID, ServerPlayer> online = Map.of(reaper.getUUID(), reaper);
 
         ReaperAbilities.cast(reaper, 2, 0);
         ReaperCombat.comboHit(reaper, target, 0);
-        helper.assertValueEqual(target.getData(ReaperAttachments.DEEP_WOUNDS).owners().get(reaper.getUUID()).opSnapshots().get(0), 16.0,
-                "the stack stored the power with the pact");
+        helper.assertValueEqual(target.getData(ReaperAttachments.DEEP_WOUNDS).owners().get(reaper.getUUID()).powerSnapshots().get(0), 10.0,
+                "the stack stored the Weapon Power, which the pact does not raise");
 
         CrimsonPactCast.tick(reaper, 180);
         near(helper, PowerSources.of(reaper, REAPER), 10, "the pact is over");
         DeepWounds.tick(target, 20, online::get);
-        expectLost(helper, target, 6 + 16 * 0.18, "the bleed still uses 16 power, 2.88 for one stack at level 2 (a share of 18%)");
+        expectLost(helper, target, 6 + 10 * 0.18, "the bleed deals 1.8 for one stack at level 2 (a share of 18% of 10)");
         helper.succeed();
     }
 

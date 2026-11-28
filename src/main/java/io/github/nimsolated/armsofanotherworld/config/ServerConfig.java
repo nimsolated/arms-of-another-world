@@ -29,14 +29,14 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue EXPONENT;
     private static final ModConfigSpec.DoubleValue XP_MULTIPLIER;
     private static final ModConfigSpec.IntValue ATTUNEMENT_SECONDS;
-    private static final ModConfigSpec.DoubleValue[] REAPER_HIT_DAMAGE = new ModConfigSpec.DoubleValue[3];
+    private static final ModConfigSpec.DoubleValue[] REAPER_HIT_WEAPON_POWER_SHARE = new ModConfigSpec.DoubleValue[3];
     private static final ModConfigSpec.DoubleValue REAPER_HIT_INTERVAL_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_COMBO_WINDOW_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_ARC_DEGREES;
     private static final ModConfigSpec.DoubleValue REAPER_REACH_BLOCKS;
     private static final ModConfigSpec.DoubleValue REAPER_TAP_THRESHOLD_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_CHARGE_SECONDS;
-    private static final ModConfigSpec.DoubleValue REAPER_CHARGED_DAMAGE;
+    private static final ModConfigSpec.DoubleValue REAPER_CHARGED_WEAPON_POWER_SHARE;
     private static final ModConfigSpec.DoubleValue REAPER_CHARGED_RADIUS_BLOCKS;
     private static final ModConfigSpec.DoubleValue REAPER_CHARGED_COOLDOWN_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_CHARGED_DASH_BLOCKS;
@@ -64,6 +64,7 @@ public final class ServerConfig {
     private static final ModConfigSpec.DoubleValue VERDICT_MISSING_HEALTH_SHARE;
     private static final ModConfigSpec.DoubleValue VERDICT_COOLDOWN_SECONDS;
     private static final ModConfigSpec.DoubleValue REAPER_BASE_POWER;
+    private static final ModConfigSpec.DoubleValue REAPER_BASE_WEAPON_POWER;
 
     /** Asked for every tick for every player, so the same settings return the same object instead of a new one. */
     private static volatile Timings cachedTimings;
@@ -88,12 +89,12 @@ public final class ServerConfig {
         builder.pop();
 
         builder.push("crimsonReaper");
-        REAPER_HIT_DAMAGE[0] = builder.comment("Weapon Damage of the first hit of the combo.")
-                .defineInRange("hitDamage1", 6.0, 0.0, 1000.0);
-        REAPER_HIT_DAMAGE[1] = builder.comment("Weapon Damage of the second hit of the combo.")
-                .defineInRange("hitDamage2", 6.0, 0.0, 1000.0);
-        REAPER_HIT_DAMAGE[2] = builder.comment("Weapon Damage of the third hit of the combo, the overhead slam.")
-                .defineInRange("hitDamage3", 9.0, 0.0, 1000.0);
+        REAPER_HIT_WEAPON_POWER_SHARE[0] = builder.comment("Weapon Damage of the first hit of the combo, as a multiple of the Weapon Power.")
+                .defineInRange("hitWeaponPowerShare1", 0.6, 0.0, 100.0);
+        REAPER_HIT_WEAPON_POWER_SHARE[1] = builder.comment("Weapon Damage of the second hit of the combo, as a multiple of the Weapon Power.")
+                .defineInRange("hitWeaponPowerShare2", 0.6, 0.0, 100.0);
+        REAPER_HIT_WEAPON_POWER_SHARE[2] = builder.comment("Weapon Damage of the third hit of the combo, the overhead slam, as a multiple of the Weapon Power.")
+                .defineInRange("hitWeaponPowerShare3", 0.9, 0.0, 100.0);
         REAPER_HIT_INTERVAL_SECONDS = builder.comment("Seconds after a hit before the next attack button press counts.")
                 .defineInRange("hitIntervalSeconds", 0.8, 0.2, 3.0);
         REAPER_COMBO_WINDOW_SECONDS = builder.comment("Seconds after the hit interval during which the combo still continues.")
@@ -106,8 +107,8 @@ public final class ServerConfig {
                 .defineInRange("tapThresholdSeconds", 0.25, 0.1, 1.0);
         REAPER_CHARGE_SECONDS = builder.comment("Seconds the attack button must be held for the charged attack. Must be longer than the tap threshold.")
                 .defineInRange("chargeSeconds", 0.5, 0.3, 5.0);
-        REAPER_CHARGED_DAMAGE = builder.comment("Weapon Damage of the charged attack.")
-                .defineInRange("chargedDamage", 12.0, 0.0, 1000.0);
+        REAPER_CHARGED_WEAPON_POWER_SHARE = builder.comment("Weapon Damage of the charged attack, as a multiple of the Weapon Power.")
+                .defineInRange("chargedWeaponPowerShare", 1.2, 0.0, 100.0);
         REAPER_CHARGED_RADIUS_BLOCKS = builder.comment("How far around the player the charged attack reaches, in blocks.")
                 .defineInRange("chargedRadiusBlocks", 3.5, 1.0, 8.0);
         REAPER_CHARGED_COOLDOWN_SECONDS = builder.comment("Seconds after a charged attack before the next one can be released.")
@@ -165,6 +166,8 @@ public final class ServerConfig {
                 .defineInRange("verdictCooldownSeconds", 130.0, 1.0, 3600.0);
         REAPER_BASE_POWER = builder.comment("Otherworldly Power the Crimson Reaper has while its class is active.")
                 .defineInRange("basePower", 10.0, 0.0, 10_000.0);
+        REAPER_BASE_WEAPON_POWER = builder.comment("Weapon Power the Crimson Reaper has while its class is active.")
+                .defineInRange("baseWeaponPower", 10.0, 0.0, 10_000.0);
         builder.pop();
 
         SPEC = builder.build();
@@ -181,9 +184,9 @@ public final class ServerConfig {
         return XP_MULTIPLIER.get();
     }
 
-    /** The Weapon Damage of the Crimson Reaper's combo hit, counting from 0. */
-    public static double reaperHitDamage(int hitIndex) {
-        return REAPER_HIT_DAMAGE[hitIndex].get();
+    /** The Weapon Damage of the Crimson Reaper's combo hit, counting from 0, as a multiple of its Weapon Power. */
+    public static double reaperHitShare(int hitIndex) {
+        return REAPER_HIT_WEAPON_POWER_SHARE[hitIndex].get();
     }
 
     public static ComboTracker.Timings reaperComboTimings() {
@@ -301,8 +304,9 @@ public final class ServerConfig {
         return Math.round(VERDICT_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND);
     }
 
-    public static double reaperChargedDamage() {
-        return REAPER_CHARGED_DAMAGE.get();
+    /** The Weapon Damage of the charged attack, as a multiple of the Crimson Reaper's Weapon Power. */
+    public static double reaperChargedShare() {
+        return REAPER_CHARGED_WEAPON_POWER_SHARE.get();
     }
 
     public static double reaperChargedRadiusBlocks() {
@@ -334,6 +338,11 @@ public final class ServerConfig {
     /** Power a class gives while it is active. Only the Crimson Reaper exists, so any other class gives none. */
     public static double classBasePower(ResourceLocation classId) {
         return ModClasses.CRIMSON_REAPER.equals(classId) ? REAPER_BASE_POWER.get() : 0.0;
+    }
+
+    /** Weapon Power a class gives while it is active. Only the Crimson Reaper exists, so any other class gives none. */
+    public static double classBaseWeaponPower(ResourceLocation classId) {
+        return ModClasses.CRIMSON_REAPER.equals(classId) ? REAPER_BASE_WEAPON_POWER.get() : 0.0;
     }
 
     public static Timings classSwitchTimings() {

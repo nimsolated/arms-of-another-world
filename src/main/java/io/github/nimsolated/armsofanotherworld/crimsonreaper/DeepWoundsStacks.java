@@ -8,7 +8,7 @@ import java.util.UUID;
 import java.util.function.ToDoubleFunction;
 
 /**
- * The Deep Wounds bleed on one target: for each Reaper, up to six stacks that each remember the Otherworldly Power from
+ * The Deep Wounds bleed on one target: for each Reaper, up to six stacks that each remember the Weapon Power from
  * when they were applied, and one expiry for all of them. Immutable, so every change is a new value. Times are game
  * ticks and are passed in.
  */
@@ -21,9 +21,9 @@ public final class DeepWoundsStacks {
 
     public static final DeepWoundsStacks EMPTY = new DeepWoundsStacks(Map.of(), 0);
 
-    public record OwnerStacks(List<Double> opSnapshots, long expiresAt) {
+    public record OwnerStacks(List<Double> powerSnapshots, long expiresAt) {
         public OwnerStacks {
-            opSnapshots = List.copyOf(opSnapshots);
+            powerSnapshots = List.copyOf(powerSnapshots);
         }
     }
 
@@ -43,18 +43,18 @@ public final class DeepWoundsStacks {
      * A hit adds up to {@code stacksToAdd} stacks to the owner's, up to the cap, and refreshes the duration of all their
      * stacks, even when the cap meant that none could be added.
      */
-    public DeepWoundsStacks hit(UUID owner, double opSnapshot, int stacksToAdd, long now) {
-        if (!Double.isFinite(opSnapshot) || opSnapshot < 0) {
-            throw new IllegalArgumentException("opSnapshot must be finite and not negative: " + opSnapshot);
+    public DeepWoundsStacks hit(UUID owner, double powerSnapshot, int stacksToAdd, long now) {
+        if (!Double.isFinite(powerSnapshot) || powerSnapshot < 0) {
+            throw new IllegalArgumentException("powerSnapshot must be finite and not negative: " + powerSnapshot);
         }
         if (stacksToAdd < 1) {
             throw new IllegalArgumentException("a hit adds at least one stack: " + stacksToAdd);
         }
         OwnerStacks current = owners.get(owner);
-        List<Double> snapshots = new ArrayList<>(current == null ? List.of() : current.opSnapshots());
+        List<Double> snapshots = new ArrayList<>(current == null ? List.of() : current.powerSnapshots());
         int room = MAX_STACKS - snapshots.size();
         for (int added = 0; added < Math.min(stacksToAdd, room); added++) {
-            snapshots.add(opSnapshot);
+            snapshots.add(powerSnapshot);
         }
         Map<UUID, OwnerStacks> updated = new HashMap<>(owners);
         updated.put(owner, new OwnerStacks(snapshots, now + DURATION_TICKS));
@@ -94,7 +94,7 @@ public final class DeepWoundsStacks {
         alive.owners.forEach((owner, stacks) -> {
             double share = sharePerStack.applyAsDouble(owner);
             double total = 0;
-            for (double snapshot : stacks.opSnapshots()) {
+            for (double snapshot : stacks.powerSnapshots()) {
                 total += snapshot * share;
             }
             damage.put(owner, total);
@@ -108,7 +108,7 @@ public final class DeepWoundsStacks {
 
     public int stacks(UUID owner) {
         OwnerStacks stacks = owners.get(owner);
-        return stacks == null ? 0 : stacks.opSnapshots().size();
+        return stacks == null ? 0 : stacks.powerSnapshots().size();
     }
 
     public boolean isEmpty() {
@@ -119,7 +119,7 @@ public final class DeepWoundsStacks {
     public int visibleStacks() {
         int total = 0;
         for (OwnerStacks owner : owners.values()) {
-            total += owner.opSnapshots().size();
+            total += owner.powerSnapshots().size();
         }
         return Math.min(total, MAX_STACKS);
     }

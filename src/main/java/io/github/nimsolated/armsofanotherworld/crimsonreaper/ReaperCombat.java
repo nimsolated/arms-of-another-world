@@ -74,7 +74,7 @@ public final class ReaperCombat {
         }
         ComboTracker.Timings timings = ServerConfig.reaperComboTimings();
         ComboHudSync.send(attacker, hit + 1, now + timings.intervalTicks() + timings.windowTicks());
-        strike(attacker, clicked, ServerConfig.reaperHitDamage(hit), STACKS_PER_COMBO_HIT, ServerConfig.reaperReachBlocks(),
+        strike(attacker, clicked, ServerConfig.reaperHitShare(hit), STACKS_PER_COMBO_HIT, ServerConfig.reaperReachBlocks(),
                 ServerConfig.reaperArcDegrees(), now);
         ScytheSwingSync.play(attacker, ScytheAnimations.forComboHit(hit));
         ServerLevel level = attacker.serverLevel();
@@ -98,7 +98,7 @@ public final class ReaperCombat {
         // The string starts again after a reap, so the next tap is the first hit rather than a stale third one.
         attacker.getData(ReaperAttachments.COMBO).reset();
         ComboHudSync.send(attacker, 0, 0);
-        strike(attacker, null, ServerConfig.reaperChargedDamage(), STACKS_PER_CHARGED_ATTACK, radius, FULL_CIRCLE_DEGREES, now);
+        strike(attacker, null, ServerConfig.reaperChargedShare(), STACKS_PER_CHARGED_ATTACK, radius, FULL_CIRCLE_DEGREES, now);
 
         ScytheSwingSync.play(attacker, ScytheAnimations.REAP);
         ServerLevel level = attacker.serverLevel();
@@ -106,16 +106,18 @@ public final class ReaperCombat {
         level.sendParticles(reapSweep(attacker), attacker.getX(), attacker.getY(0.5), attacker.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
     }
 
-    private static void strike(ServerPlayer attacker, @Nullable Entity clicked, double damage, int stacks, double reach,
+    /** Does a hit of {@code weaponPowerShare} times the attacker's Weapon Power, and the Deep Wounds stacks, to everything it reaches. */
+    private static void strike(ServerPlayer attacker, @Nullable Entity clicked, double weaponPowerShare, int stacks, double reach,
             double arcDegrees, long now) {
         ServerLevel level = attacker.serverLevel();
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.WEAPON_DAMAGE, attacker);
-        double opSnapshot = PowerSources.of(attacker, ModClasses.CRIMSON_REAPER);
+        double weaponPower = PowerSources.weaponPower(attacker, ModClasses.CRIMSON_REAPER);
+        double damage = weaponPowerShare * weaponPower;
 
         for (LivingEntity target : targets(attacker, clicked, reach, arcDegrees)) {
             boolean landed = target.hurt(source, (float) damage);
             if (landed && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
-                DeepWounds.apply(attacker, target, stacks, now, opSnapshot);
+                DeepWounds.apply(attacker, target, stacks, now, weaponPower);
             }
         }
     }
