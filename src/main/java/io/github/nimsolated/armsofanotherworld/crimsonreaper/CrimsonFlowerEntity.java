@@ -1,11 +1,14 @@
 package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 
+import io.github.nimsolated.armsofanotherworld.ModTags;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
 import java.util.UUID;
+import java.util.function.Function;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -60,11 +63,18 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
     private static final String OWNER_NAME_KEY = "owner_name";
     private static final String OP_KEY = "op_at_planting";
     private static final String FUSE_KEY = "fuse_ticks";
+    private static final String RADIUS_KEY = "radius_blocks";
+    private static final String STACKS_BY_DISTANCE_KEY = "stacks_by_distance";
+    private static final String WEAPON_POWER_KEY = "wp_at_planting";
 
     @Nullable
     private UUID ownerId;
     private String ownerName = "";
     private double opAtPlanting;
+    private double weaponPowerAtPlanting;
+    /** Set at planting or from the save, on the server: a client's copy never reads the server's settings, which it may not have. */
+    private double radius;
+    private boolean stacksByDistance;
     private int fuseTicks;
     private int lingerTicks;
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
@@ -74,16 +84,35 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
         this.noPhysics = true;
     }
 
-    /** {@code opAtPlanting} is stored now and used at the burst, so what happens to the owner's power in between does not matter. */
+    /** A flower with no picks: the usual radius and no stacks. */
     public void plant(Player owner, double opAtPlanting, int fuseTicks) {
+        plant(owner, opAtPlanting, 0.0, fuseTicks, ServerConfig.crimsonFlowerBurstRadiusBlocks(), false);
+    }
+
+    /**
+     * The powers, the radius and the pick are stored now and used at the burst, so what happens to the owner's power or picks in between does
+     * not matter. The Weapon Power is for the Deep Wounds stacks that the Sharpened Petals pick makes.
+     */
+    public void plant(Player owner, double opAtPlanting, double weaponPowerAtPlanting, int fuseTicks, double radiusBlocks, boolean stacksByDistance) {
         this.ownerId = owner.getUUID();
         this.ownerName = owner.getScoreboardName();
         this.opAtPlanting = opAtPlanting;
+        this.weaponPowerAtPlanting = weaponPowerAtPlanting;
         this.fuseTicks = fuseTicks;
+        this.radius = radiusBlocks;
+        this.stacksByDistance = stacksByDistance;
         long now = level().getGameTime();
         entityData.set(PLANTED_AT, now);
         entityData.set(BURST_AT, now + fuseTicks);
-        entityData.set(RADIUS, (float) ServerConfig.crimsonFlowerBurstRadiusBlocks());
+        entityData.set(RADIUS, (float) radiusBlocks);
+    }
+
+    public boolean stacksByDistance() {
+        return stacksByDistance;
+    }
+
+    public double weaponPowerAtPlanting() {
+        return weaponPowerAtPlanting;
     }
 
     /** The world tick the burst happens at, as the clients are told. */
@@ -189,12 +218,16 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
 
     /** Hits everything alive in range with no regard for walls. Public so the burst can be tested without waiting out the fuse. */
     public void burst(ServerLevel serverLevel) {
+        burst(serverLevel, id -> serverLevel.getServer().getPlayerList().getPlayer(id));
+    }
+
+    /** {@code online} finds the owner by id anywhere on the server, for the Deep Wounds stacks, and is a parameter so tests can use players the server's list does not hold. */
+    public void burst(ServerLevel serverLevel, Function<UUID, ServerPlayer> online) {
         if (isBursting()) {
             return;
         }
         entityData.set(BURSTING, true);
         lingerTicks = FlowerPhase.LINGER_TICKS;
-        double radius = ServerConfig.crimsonFlowerBurstRadiusBlocks();
         float damage = (float) CrimsonFlowerMath.burstDamage(opAtPlanting, ServerConfig.crimsonFlowerDamageShare());
         // The owner is the cause only when they are around, so a burst that outlives them still hurts but credits nobody.
         Player owner = ownerId == null ? null : serverLevel.getPlayerByUUID(ownerId);
@@ -205,7 +238,13 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
         int sparked = 0;
         for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius),
                 entity -> canBeHit(entity) && entity.getBoundingBox().distanceToSqr(position()) <= radius * radius)) {
-            target.hurt(source, damage);
+            boolean landed = target.hurt(source, damage);
+            // The same rule as the attack button: a bloodless target is hurt but does not bleed. An owner who is not around gives no stacks.
+            ServerPlayer stackOwner = ownerId == null ? null : online.apply(ownerId);
+            if (stacksByDistance && landed && stackOwner != null && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
+                double distance = Math.sqrt(target.getBoundingBox().distanceToSqr(position()));
+                DeepWounds.apply(stackOwner, target, CrimsonFlowerMath.stacksAt(distance, radius), serverLevel.getGameTime(), weaponPowerAtPlanting);
+            }
             if (sparked++ < MOST_SPARKED_TARGETS) {
                 serverLevel.sendParticles(ModParticles.OTHERWORLD_SPARK.get(), target.getX(), target.getY(0.6), target.getZ(), SPARKS_PER_TARGET,
                         target.getBbWidth() * SPARK_SPREAD, target.getBbHeight() * SPARK_SPREAD * 0.8, target.getBbWidth() * SPARK_SPREAD, 0.04);
@@ -240,13 +279,17 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
         ownerId = tag.hasUUID(OWNER_ID_KEY) ? tag.getUUID(OWNER_ID_KEY) : null;
         ownerName = tag.getString(OWNER_NAME_KEY);
         opAtPlanting = tag.getDouble(OP_KEY);
+        weaponPowerAtPlanting = tag.getDouble(WEAPON_POWER_KEY);
+        // A flower saved before the picks existed has no radius of its own.
+        radius = tag.contains(RADIUS_KEY) ? tag.getDouble(RADIUS_KEY) : ServerConfig.crimsonFlowerBurstRadiusBlocks();
+        stacksByDistance = tag.getBoolean(STACKS_BY_DISTANCE_KEY);
         fuseTicks = tag.getInt(FUSE_KEY);
         lingerTicks = tag.getInt(LINGER_KEY);
         // Not told to replay the sprout, so a flower that was saved while waiting is simply there when it loads.
         long now = level().getGameTime();
         entityData.set(PLANTED_AT, now - FlowerPhase.SPROUT_TICKS);
         entityData.set(BURST_AT, now + fuseTicks);
-        entityData.set(RADIUS, (float) ServerConfig.crimsonFlowerBurstRadiusBlocks());
+        entityData.set(RADIUS, (float) radius);
         entityData.set(BURSTING, tag.getBoolean(BURSTING_KEY));
     }
 
@@ -257,6 +300,9 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
         }
         tag.putString(OWNER_NAME_KEY, ownerName);
         tag.putDouble(OP_KEY, opAtPlanting);
+        tag.putDouble(WEAPON_POWER_KEY, weaponPowerAtPlanting);
+        tag.putDouble(RADIUS_KEY, radius);
+        tag.putBoolean(STACKS_BY_DISTANCE_KEY, stacksByDistance);
         tag.putInt(FUSE_KEY, fuseTicks);
         tag.putBoolean(BURSTING_KEY, isBursting());
         tag.putInt(LINGER_KEY, lingerTicks);

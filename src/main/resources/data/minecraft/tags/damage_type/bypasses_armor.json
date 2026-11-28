@@ -4,6 +4,7 @@
     "armsofanotherworld:weapon_damage",
     "armsofanotherworld:otherworldly_damage",
     "armsofanotherworld:pure_damage",
-    "armsofanotherworld:bleed_damage"
+    "armsofanotherworld:bleed_damage",
+    "armsofanotherworld:verdict_damage"
   ]
 }

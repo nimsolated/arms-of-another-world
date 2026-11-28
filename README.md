@@ -50,7 +50,7 @@ holding the scythe, runs the check of the work in progress in `ScreenshotDirecto
 `runs/shots/screenshots/` and closes the game. It opens a game window for a short while (silent: the narrator screen, the music and the tutorial hints are turned off), and nothing in it happens unless the game is
 started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 
-Today no check is in progress, so the run only loads the client, opens the world and closes (it fails if the game crashes or hangs).
+Today that check picks the Sharpened Petals and Objective Verdict, casts Verdict on a cow and plants a flower with three cows around it, and checks what the client is told: a Weapon colored landing with 6 stacks, a flower 9 blocks wide that bursts 60 ticks after planting, and 6, 4 and 2 stacks by distance (it fails the run otherwise).
 The checks of finished work stay in the history of `ScreenshotDirector`.
 CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
 are kept as the `screenshots` artifact of the run.
