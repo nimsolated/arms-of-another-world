@@ -18,6 +18,8 @@ import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheAnimations;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheSwing;
 import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
 import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
+import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import java.util.List;
 import net.minecraft.client.CameraType;
@@ -214,7 +216,7 @@ public final class ScreenshotDirector {
             Shot.ability("verdict_first_person_impact", CameraType.FIRST_PERSON, 4, 60, -20, false));
 
     private enum Phase {
-        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, CHECKING_THE_CHARGE, SHOOTING, FINISHING, DONE
+        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, CHECKING_THE_CHARGE, SHOOTING, CHECKING_THE_MENU, FINISHING, DONE
     }
 
     private static Phase phase = Phase.WAITING_FOR_THE_GAME;
@@ -294,6 +296,7 @@ public final class ScreenshotDirector {
                     look(minecraft, shot.pitchAfterCast(), shot.name().contains("far_side") ? FAR_SIDE_YAW_DEGREES : 0);
                 }
             }
+            case CHECKING_THE_MENU -> checkTheMenu(minecraft);
             case FINISHING -> {
                 if (ticksInPhase >= TICKS_TO_FINISH_WRITING) {
                     close(minecraft);
@@ -320,6 +323,13 @@ public final class ScreenshotDirector {
 
     @SubscribeEvent
     public static void onFrameEnd(RenderFrameEvent.Post event) {
+        if (ENABLED && phase == Phase.CHECKING_THE_MENU && menuShotName != null) {
+            Minecraft minecraft = Minecraft.getInstance();
+            String file = "%02d_%s.png".formatted(SHOTS.size() + ++menuShotsTaken, menuShotName);
+            Screenshot.grab(minecraft.gameDirectory, file, minecraft.getMainRenderTarget(), message -> LOGGER.info("[screenshots] {}", message.getString()));
+            menuShotName = null;
+            return;
+        }
         if (!ENABLED || phase != Phase.SHOOTING) {
             return;
         }
@@ -341,7 +351,7 @@ public final class ScreenshotDirector {
         } else {
             minecraft.options.mainHand().set(HumanoidArm.RIGHT);
             ScythePulseClient.hold(null);
-            enter(Phase.FINISHING);
+            enter(Phase.CHECKING_THE_MENU);
         }
     }
 
@@ -484,6 +494,125 @@ public final class ScreenshotDirector {
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    // The mastery menu check: the stages, in order, and what each waits for.
+    /** Short, because a button that has been hovered for half a second shows its tooltip, which would cover the rows in the picture. */
+    private static final int MENU_SETTLE_TICKS = 3;
+    private static final int MENU_WAIT_LIMIT_TICKS = 200;
+    private static int menuStage;
+    private static int menuStageStart;
+    private static int menuShotsTaken;
+    private static String menuShotName;
+
+    /**
+     * Opens the mastery menu over the world and clicks in it the way a player does: a pick, then the reset. Each click must reach the
+     * server and come back as the data the menu draws from, which is polled for, so a menu whose message never arrives fails the run. A
+     * picture is taken with the pick made and another after the reset.
+     */
+    private static void checkTheMenu(Minecraft minecraft) {
+        ResourceLocation reaper = ModClasses.CRIMSON_REAPER;
+        int waited = ticksInPhase - menuStageStart;
+        switch (menuStage) {
+            case 0 -> {
+                // The scene gave the full mastery level. Start from no picks, then pick two levels so the picture shows chosen and free rows.
+                minecraft.options.hideGui = false;
+                IntegratedServer server = minecraft.getSingleplayerServer();
+                server.execute(() -> {
+                    ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
+                    MasteryPickService.forceRespec(player, reaper);
+                    MasteryPickService.pick(player, reaper, 1, PickOption.A);
+                    MasteryPickService.pick(player, reaper, 7, PickOption.B);
+                });
+                nextMenuStage();
+            }
+            case 1 -> {
+                if (waited >= MENU_SETTLE_TICKS) {
+                    openTheMenu(minecraft);
+                    nextMenuStage();
+                }
+            }
+            case 2 -> {
+                if (waited >= MENU_SETTLE_TICKS) {
+                    clickInTheMenu(minecraft, ((MasteryScreen) minecraft.screen).optionButton(5, PickOption.B));
+                    nextMenuStage();
+                }
+            }
+            case 3 -> {
+                if (MasteryPickService.picksOf(minecraft.player, reaper).picks().get(5).orElse(null) == PickOption.B) {
+                    LOGGER.info("[screenshots] Menu check: the click on option B at level 5 was stored, {} ticks after it", waited);
+                    nextMenuStage();
+                } else if (waited > MENU_WAIT_LIMIT_TICKS) {
+                    throw failed("The pick clicked in the mastery menu never came back as stored");
+                }
+            }
+            case 4 -> {
+                if (waited >= MENU_SETTLE_TICKS) {
+                    menuShotName = "mastery_menu_with_picks";
+                    nextMenuStage();
+                }
+            }
+            case 5 -> {
+                if (menuShotName == null && waited >= MENU_SETTLE_TICKS) {
+                    clickInTheMenu(minecraft, ((MasteryScreen) minecraft.screen).respecButton());
+                    nextMenuStage();
+                }
+            }
+            case 6 -> {
+                if (MasteryPickService.picksOf(minecraft.player, reaper).picks().isEmpty()) {
+                    LOGGER.info("[screenshots] Menu check: the reset cleared the picks, {} ticks after the click", waited);
+                    nextMenuStage();
+                } else if (waited > MENU_WAIT_LIMIT_TICKS) {
+                    throw failed("The reset clicked in the mastery menu never came back");
+                }
+            }
+            case 7 -> {
+                if (waited >= MENU_SETTLE_TICKS) {
+                    // Opened again, so that no button has been hovered long enough to show its tooltip.
+                    openTheMenu(minecraft);
+                    nextMenuStage();
+                }
+            }
+            case 8 -> {
+                if (waited >= MENU_SETTLE_TICKS) {
+                    menuShotName = "mastery_menu_after_reset";
+                    nextMenuStage();
+                }
+            }
+            case 9 -> {
+                if (menuShotName == null && waited >= MENU_SETTLE_TICKS) {
+                    minecraft.setScreen(null);
+                    enter(Phase.FINISHING);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** Opens the menu with the key's own method, and moves the cursor out of the way: a screen puts it in the middle, over a button, and its tooltip would cover the rows. */
+    private static void openTheMenu(Minecraft minecraft) {
+        MasteryMenuClient.open(minecraft);
+        if (!(minecraft.screen instanceof MasteryScreen)) {
+            throw failed("The mastery menu did not open");
+        }
+        org.lwjgl.glfw.GLFW.glfwSetCursorPos(minecraft.getWindow().getWindow(), 2, 2);
+    }
+
+    private static void nextMenuStage() {
+        menuStage++;
+        menuStageStart = ticksInPhase;
+    }
+
+    /** A click on the middle of a button, as the mouse does it. */
+    private static void clickInTheMenu(Minecraft minecraft, net.minecraft.client.gui.components.AbstractWidget button) {
+        double x = button.getX() + button.getWidth() / 2.0;
+        double y = button.getY() + button.getHeight() / 2.0;
+        if (!button.active) {
+            throw failed("The button to click in the mastery menu is not active");
+        }
+        minecraft.screen.mouseClicked(x, y, 0);
+        minecraft.screen.mouseReleased(x, y, 0);
     }
 
     private static void enter(Phase next) {

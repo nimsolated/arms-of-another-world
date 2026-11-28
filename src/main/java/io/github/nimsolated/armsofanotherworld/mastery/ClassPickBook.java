@@ -1,0 +1,52 @@
+package io.github.nimsolated.armsofanotherworld.mastery;
+
+import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * What a class offers as mastery picks: the levels that have an A/B pick, and the level above them that enhances everything without a
+ * pick. The texts are found by name, so a class only has to put its texts in the language file under the keys below.
+ */
+public record ClassPickBook(ResourceLocation classId, List<Integer> pickLevels, int capstoneLevel) {
+
+    public ClassPickBook {
+        pickLevels = List.copyOf(pickLevels);
+        if (pickLevels.isEmpty()) {
+            throw new IllegalArgumentException("a class with a pick book has at least one pick level");
+        }
+        int previous = 0;
+        for (int level : pickLevels) {
+            if (level <= previous) {
+                throw new IllegalArgumentException("the pick levels must be positive and in rising order: " + pickLevels);
+            }
+            previous = level;
+        }
+        if (capstoneLevel <= previous) {
+            throw new IllegalArgumentException("the capstone level must come after the last pick level: " + capstoneLevel);
+        }
+    }
+
+    private String base() {
+        return "pick." + classId.getNamespace() + "." + classId.getPath();
+    }
+
+    /** The name of what this level's pick enhances, such as an ability. */
+    public String targetKey(int level) {
+        return base() + "." + level + ".target";
+    }
+
+    public String nameKey(int level, PickOption option) {
+        return base() + "." + level + "." + option.name().toLowerCase(Locale.ROOT) + ".name";
+    }
+
+    public String descriptionKey(int level, PickOption option) {
+        return base() + "." + level + "." + option.name().toLowerCase(Locale.ROOT) + ".description";
+    }
+
+    /** What the capstone level does for every ability. */
+    public String capstoneKey() {
+        return base() + "." + capstoneLevel + ".capstone";
+    }
+}

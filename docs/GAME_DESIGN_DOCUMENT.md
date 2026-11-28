@@ -166,6 +166,7 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 | Ability 3 | E | Yes | D |
 | Ultimate | R | Yes | D |
 | Open inventory while a class weapon is held | Tab | Yes | P |
+| Mastery menu | M | Yes | P |
 
 **As built:** the four keys are in the controls menu under "Arms of Another World" and can be rebound. A press while a
 class weapon is held and no screen is open is sent to the server, which casts the ability only while the Reaper is the
@@ -782,9 +783,9 @@ normally.
   toward a level, so 149.9 XP is still level 0. Stored values that are negative or not numbers load as 0.
 - It persists through death, logouts and the weapon being lost. Any copy of the scythe uses the holder's mastery.
 - It is sent only to its owner's client, since nobody else's client needs it.
-- A level gives the unlocks of the ladder below, and the scaling of Deep Wounds and Blood Siphon (D). It gives no OP. The picks of the
-  ladder are not built yet, so respec is not used yet. Its rule is already decided: always free, with a 5 min cooldown per
-  class.
+- A level gives the unlocks of the ladder below, and the scaling of Deep Wounds and Blood Siphon (D). It gives no OP. The picks system and
+  its menu are built (see Picks below). Each pick's effect is added with its own change, so until then a pick is stored but changes
+  nothing in play. Respec is free: it resets every pick of the class, with a 5 min cooldown per class.
 - Gaining a level plays a sound and shows a chat message. The HUD message comes with the HUD. Losing a level (a lower
   `set`) shows nothing.
 - No XP is gained while the class is attuning, and none from training dummies.
@@ -819,13 +820,58 @@ normally.
 | 9 | Pick A or B, either of which enhances the passive ability | Decided, not built |
 | 10 | No pick. All abilities are enhanced again (a new mechanic or a plain stat buff) | Decided, not built |
 
-What option A and option B do, what the level 10 enhancement is and what the level 8 cosmetic looks like are not designed yet (open
-questions in the CDD). A pick is saved per player per class and can be changed for free with a 5 minute cooldown (the respec rule
-below). Mastery levels give **no Otherworldly Power** (the owner's decision): power comes from the class's base power and from gear,
+What every option and the level 10 enhancement do is designed (the Picks table below). What the two scythe cosmetics (levels 8 and 10)
+look like is not (open in the CDD). A pick is saved per player per class and can be changed for free by resetting all picks of the class,
+with a 5 minute cooldown (the respec rule below). Mastery levels give **no Otherworldly Power** (the owner's decision): power comes from the class's base power and from gear,
 potions and effects, and a different system for it, obtainable **Fragments** (items bought or found, in the spirit of a MOBA's shop but
 made for Minecraft), is planned and not designed. The ability unlock levels are config values (`crimsonReaper.bloodSiphonUnlockLevel`,
 `crimsonPactUnlockLevel`, `crimsonFlowerUnlockLevel`, `verdictUnlockLevel`), and a cast of a locked ability does nothing, costs no
 cooldown and shows "<ability> needs mastery level N" on the action bar.
+
+### Picks
+
+**Rules**
+- **A pick** is made at a pick level of the class that the player has reached (1, 5, 6, 7, 8 and 9 for the Crimson Reaper), as option A or B, **once per
+  level** (D). Level 10 has no pick. A level that has no pick, one not reached yet and a second pick at a level are refused. Changing a pick is a
+  reset (D, the owner's decision: a respec resets all picks of the class, and they are then picked again freely).
+- A pick **below the player's level** (an operator lowered it) stays stored but does nothing until the level is back (P).
+- **Reset (respec):** resets every pick of the class at once and starts a cooldown of **5 min** per class (`mastery.respecCooldownSeconds`, D).
+  A reset when nothing is picked does nothing and starts no cooldown. After a reset, picking is free at once.
+- **The server decides.** The menu's client only asks (the class, the level, the option), and the server checks the class, the level reached,
+  the one pick per level and the cooldown, and says why in chat when it refuses. An option id this version does not have is ignored.
+- **Stored** per player per class (the picks and the time the next reset is allowed), saved, kept through death and sent only to its owner,
+  like the mastery itself (`PickData`, `MasteryPickService`). The pure rules are in the framework (`MasteryPicks`, `PickRules`), and a class
+  lists its pick levels in a pick book (`ClassPickBook`, the Reaper's is `ReaperPicks.BOOK`), whose texts are found by a naming convention in the
+  language file, so a new class needs no new code for the menu.
+- A pick's effect asks `MasteryPickService.isPicked(player, class, level, option)` at the moment it is used, so a reset never changes something
+  that is already running (P).
+- **Level-up hint:** a level-up that reaches a pick level with no pick says so in chat and names the menu key.
+- **Menu (P for the layout):** the key M (rebindable) opens it for the class the player holds, or the first class. It shows the class, its level and a
+  bar of the way to the next level, a row for each pick level with both options (hover a button for what it does), the chosen option in green and the
+  other one disabled, rows above the player's level disabled, a row for the capstone level, and a Reset button that shows the seconds left of the
+  cooldown. It does not pause the game. It says that a pick takes effect as it is added to the game, until the last effect is in.
+- **Operator commands (D):** `/armsofanotherworld mastery <player> <class> pick <level> <a|b>` (the same rules as the menu) and `respec` (resets the picks
+  and clears the cooldown, so an operator can set picks up again at once), permission level 2.
+
+**The Crimson Reaper's picks (D, the owner's design; the option names are placeholders, P).** A pick is the owner's wording with its numbers.
+Status of every row: designed, **not built yet**.
+
+| Level | Enhances | Option A | Option B |
+|---|---|---|---|
+| 1 | Blood Siphon | Duration +50% of the original | Each drain instance also applies 1 Deep Wounds stack to the target |
+| 5 | Crimson Pact | Cooldown -6 s and duration +3 s | Grants 150% of the sacrificed health as Weapon Power instead of Otherworldly Power |
+| 6 | Crimson Flower | Cooldown -6 s and burst delay -50% | Burst radius +50%, and everyone hit gets 2, 4 or 6 Deep Wounds stacks: 2 at the outer edge, 4 within 50% of the radius, 6 within 3 blocks of the flower |
+| 7 | Verdict of the Blood God | Cooldown -30 s, cast range x2, deals 200% of OP plus 30% of the target's missing health as Otherworldly Damage | Cooldown -30 s, the damage becomes Weapon Damage that scales with WP, and it applies the maximum Deep Wounds stacks after the delay |
+| 8 | Combo and charged attack | Each hit also deals 50% of its Weapon Damage as bonus Otherworldly Damage | Time between the combo's attacks -50% and the charged attack's dash distance x2 |
+| 9 | Deep Wounds | The bleed becomes Otherworldly Damage and scales with OP | Stacks up to 12 times |
+| 10 | Everything (no pick) | Deep Wounds: duration x2, and while any target has the maximum stacks the wielder's WP and OP are +30%. Blood Siphon: lasts until the target dies or it breaks, break distance +6 blocks. Crimson Pact: no health is lost, the bonus is always 150% of 20% of the maximum health. Crimson Flower: being hit by its burst gives the wielder +30 WR and +30 OR for 12 s (and no damage). Verdict: each kill by its own damage permanently raises its missing health share by 1.3%, compounding, without limit. The scythe is visually upgraded (levels 8 and 10, not designed). | |
+
+**Acceptance criteria (as built, the system):** a pick at a reached level is stored and only that option counts; a level not reached, a level without a
+pick, an unknown class and a second pick are refused and store nothing; a pick below the level stops counting and counts again when the level is back; a
+reset clears every pick and starts the cooldown, one inside it is refused, one with nothing picked starts none; picks and the reset time survive
+death; the saved and the network forms of the data round trip, and bad stored entries load as no pick (`MasteryPickGameTests`, `MasteryPicksTest`,
+`PickRulesTest`); the real client opens the menu, a click on an option comes back as a stored pick and a click on Reset as no picks
+(`runClientShots`, pictures `mastery_menu_with_picks` and `mastery_menu_after_reset`).
 
 **XP curve (D that the base is 150 and the exponent 1.6, adjustable):** level `n` costs `round(150 * n^1.6)` XP.
 
@@ -871,7 +917,7 @@ to `n`.
 | Curve exponent | 1.6 | 0.5 to 3 | | D |
 | Maximum level | 10 | fixed | level | D |
 | XP gain multiplier | 1 | 0 to 10 | | P |
-| Respec cooldown | 5 | 0 to 60 | min | D |
+| Respec cooldown (`mastery.respecCooldownSeconds`) | 300 | 0 to 3,600 | s | D |
 
 **Worked example:** a player kills 60 zombies in an hour: each gives 10 (kill) + about 5 (damage) + about 5 (ability
 hits), so about 1,200 XP. After about 2.4 hours they pass 2,853 XP and unlock the ultimate at level 4.
@@ -985,6 +1031,7 @@ rows are in the game now; the others are planned.
 | Server | `mastery.baseXp` | 150 | 10 to 10,000 | D |
 | Server | `mastery.exponent` | 1.6 | 0.5 to 3 | D |
 | Server | `mastery.xpMultiplier` | 1.0 | 0 to 10 | P |
+| Server | `mastery.respecCooldownSeconds` | 300 | 0 to 3,600 | D |
 | Server | `classes.attunementSeconds` | 2 | 0 to 60 | D |
 | Server | `damage.playerMultiplier` | 1.0 | 0 to 10 | P |
 | Server | `damage.mobMultiplier` | 1.0 | 0 to 10 | P |

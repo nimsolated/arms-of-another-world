@@ -235,6 +235,7 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 | Knockback | Weapon Damage always knocks back unless the class kit says otherwise, Otherworldly Damage never does unless the ability says so | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
 | Basic attack and charged attack | Custom combo on attack, charged on hold, weapons never mine | [4](GAME_DESIGN_DOCUMENT.md#4-lmb-combo-and-charged-attack) |
 | Class change rule | Delay and lock together, cooldowns keep running | [3](GAME_DESIGN_DOCUMENT.md#3-class-switching) |
+| Reaper mastery picks | Every A/B pick at levels 1, 5, 6, 7, 8 and 9 and the level 10 enhancements are designed, with a menu (key M) to see and make them and a reset of all picks with a 5 minute cooldown (decided) | [10](GAME_DESIGN_DOCUMENT.md#picks) |
 | Mastery model | Per player per class: the level ladder (unlocks at levels 0, 2, 3 and 4, an A/B pick at 1, 5, 6, 7, 8 and 9, an enhancement of everything at 10), no power from levels, free respec with a cooldown | [10](GAME_DESIGN_DOCUMENT.md#10-mastery) |
 | Terrain destruction | Real, with a per-class toggle for destructive classes only, no restore mode | [Scope](GAME_DESIGN_DOCUMENT.md#mvp-scope) |
 | Verdict when its target dies or leaves before it lands | The scythe vanishes and the cooldown is refunded | [9](GAME_DESIGN_DOCUMENT.md#9-verdict-of-the-blood-god) |
@@ -256,7 +257,7 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 | Weapon damage per hit and attack speed of the Reaper | Numbers to tune | [4](GAME_DESIGN_DOCUMENT.md#4-lmb-combo-and-charged-attack) |
 | Mastery experience sources and the curve's pacing | Adjust after play-testing | [10](GAME_DESIGN_DOCUMENT.md#10-mastery) |
 | Cap level scaling in PvP | Cap, or accept the veteran gap | [10](GAME_DESIGN_DOCUMENT.md#10-mastery) |
-| Reaper mastery picks | What option A and option B do at levels 1, 5, 6, 7 and 9, what the basic and charged attack picks at level 8 and the cosmetic look like, and what the level 10 enhancement is | Out of the MVP |
+| Reaper scythe cosmetics | What the visual upgrades of the scythe at mastery levels 8 and 10 look like | Out of the MVP |
 | Fragments | How obtainable Fragments (items bought or found) give power, and how they differ from a MOBA shop in Minecraft | Not designed |
 | Does block creation get a per-class toggle like terrain destruction | Yes or no | Out of the MVP |
 | Where players get resistance and power (gear, enchantments, effects) | Items and enchantments to design | Out of the MVP |
