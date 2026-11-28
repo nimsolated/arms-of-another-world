@@ -57,8 +57,8 @@ public final class DeepWoundsVisualGameTests {
         helper.assertValueEqual(heard.size(), 3, "one announcement for each hit");
         helper.assertValueEqual(heard.get(0), new Announcement(2, 100 + DeepWoundsStacks.DURATION_TICKS), "the first hit");
         helper.assertValueEqual(heard.get(1), new Announcement(5, 110 + DeepWoundsStacks.DURATION_TICKS), "two Reapers' stacks are added up");
-        helper.assertValueEqual(heard.get(2), new Announcement(DeepWoundsStacks.MAX_STACKS, 120 + DeepWoundsStacks.DURATION_TICKS),
-                "and held at what is drawn, with the latest expiry");
+        helper.assertValueEqual(heard.get(2), new Announcement(9, 120 + DeepWoundsStacks.DURATION_TICKS),
+                "the first Reaper's stacks stop at six and the second's three are added: nine, with the latest expiry");
         helper.succeed();
     }
 

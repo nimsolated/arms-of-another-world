@@ -19,6 +19,11 @@ public final class ScytheSwingSync {
     @FunctionalInterface
     public interface Observer {
         void announced(ServerPlayer player, int animation);
+
+        /** The same with how fast it plays, in percent. An observer that does not care about speed does not have to override this. */
+        default void announced(ServerPlayer player, int animation, int speedPercent) {
+            announced(player, animation);
+        }
     }
 
     private static volatile Observer observer = (player, animation) -> {
@@ -37,22 +42,27 @@ public final class ScytheSwingSync {
         };
     }
 
-    /** Starts an animation. A name that is not one of the scythe's is ignored, and so is a player who holds no class weapon. */
+    /** Starts an animation at the usual speed. A name that is not one of the scythe's is ignored, and so is a player who holds no class weapon. */
     public static void play(ServerPlayer player, String animation) {
+        play(player, animation, 100);
+    }
+
+    /** Starts an animation at this speed in percent (200 plays it twice as fast). */
+    public static void play(ServerPlayer player, String animation, int speedPercent) {
         int index = ScytheAnimations.ALL.indexOf(animation);
         if (index >= 0 && player.getMainHandItem().getItem() instanceof ClassWeaponItem) {
-            send(player, index);
+            send(player, index, speedPercent);
         }
     }
 
     /** Ends an animation that holds its last pose, such as the charge, when the hold ends without a swing. */
     public static void stop(ServerPlayer player) {
-        send(player, ScytheSwingPayload.STOP);
+        send(player, ScytheSwingPayload.STOP, 100);
     }
 
-    private static void send(ServerPlayer player, int animation) {
-        observer.announced(player, animation);
-        ScytheSwingPayload payload = new ScytheSwingPayload(player.getId(), animation);
+    private static void send(ServerPlayer player, int animation, int speedPercent) {
+        observer.announced(player, animation, speedPercent);
+        ScytheSwingPayload payload = new ScytheSwingPayload(player.getId(), animation, speedPercent);
         for (ServerPlayer viewer : player.serverLevel().players()) {
             if (viewer.distanceToSqr(player) <= RANGE_BLOCKS * RANGE_BLOCKS && Connections.canReceive(viewer, ScytheSwingPayload.TYPE)) {
                 PacketDistributor.sendToPlayer(viewer, payload);

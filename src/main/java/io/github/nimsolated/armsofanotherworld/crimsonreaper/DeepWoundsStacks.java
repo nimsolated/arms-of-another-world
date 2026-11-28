@@ -8,27 +8,49 @@ import java.util.UUID;
 import java.util.function.ToDoubleFunction;
 
 /**
- * The Deep Wounds bleed on one target: for each Reaper, up to six stacks that each remember the Weapon Power from
- * when they were applied, and one expiry for all of them. Immutable, so every change is a new value. Times are game
- * ticks and are passed in.
+ * The Deep Wounds bleed on one target: for each Reaper, their stacks, each remembering the power and the damage type from when it was applied
+ * (Weapon Power and Weapon Damage, or with the Infected Wounds pick Otherworldly Power and Otherworldly Damage), and one expiry for all of them. The
+ * usual most is six stacks and the Deeper Wounds pick makes it twelve, which the caller gives. Immutable, so every change is a new value. Times are
+ * game ticks and are passed in.
  */
 public final class DeepWoundsStacks {
 
+    /** The usual most stacks one Reaper can have on a target. */
     public static final int MAX_STACKS = 6;
+    /** The drops over a target are drawn in rows of this many, and a second row holds the stacks above it (the Deeper Wounds pick makes twelve possible). */
+    public static final int DROPS_PER_ROW = 6;
+    /** The most stacks that are drawn over a target: two rows of drops. */
+    public static final int MAX_DRAWN_STACKS = 2 * DROPS_PER_ROW;
     /** Six seconds. A stack is still there at the tick it expires on, which gives the sixth bleed tick. */
     public static final long DURATION_TICKS = 120;
     public static final long TICK_INTERVAL_TICKS = 20;
 
     public static final DeepWoundsStacks EMPTY = new DeepWoundsStacks(Map.of(), 0);
 
-    public record OwnerStacks(List<Double> powerSnapshots, long expiresAt) {
+    /** One stack: the power it stores, and whether it bleeds Otherworldly Damage and not Weapon Damage. */
+    public record Stack(double power, boolean otherworldly) {
+    }
+
+    public record OwnerStacks(List<Stack> stacks, long expiresAt) {
         public OwnerStacks {
-            powerSnapshots = List.copyOf(powerSnapshots);
+            stacks = List.copyOf(stacks);
+        }
+
+        /** The power each stack stored, in the order they were applied. */
+        public List<Double> powerSnapshots() {
+            List<Double> powers = new ArrayList<>(stacks.size());
+            for (Stack stack : stacks) {
+                powers.add(stack.power());
+            }
+            return powers;
         }
     }
 
-    /** The state after a bleed tick, and the damage each Reaper deals with it. */
-    public record Ticked(DeepWoundsStacks state, Map<UUID, Double> damage) {
+    /**
+     * The state after a bleed tick, and what each Reaper's stacks deal with it: the Weapon Damage part (the usual bleed) and the Otherworldly Damage part
+     * (the stacks made with the Infected Wounds pick).
+     */
+    public record Ticked(DeepWoundsStacks state, Map<UUID, Double> damage, Map<UUID, Double> otherworldlyDamage) {
     }
 
     private final Map<UUID, OwnerStacks> owners;
@@ -39,25 +61,33 @@ public final class DeepWoundsStacks {
         this.nextTickAt = nextTickAt;
     }
 
-    /**
-     * A hit adds up to {@code stacksToAdd} stacks to the owner's, up to the cap, and refreshes the duration of all their
-     * stacks, even when the cap meant that none could be added.
-     */
+    /** A hit of Weapon Damage stacks with the usual cap of six. */
     public DeepWoundsStacks hit(UUID owner, double powerSnapshot, int stacksToAdd, long now) {
+        return hit(owner, powerSnapshot, false, stacksToAdd, MAX_STACKS, now);
+    }
+
+    /**
+     * A hit adds up to {@code stacksToAdd} stacks to the owner's, up to {@code cap}, and refreshes the duration of all their stacks, even when the cap
+     * meant that none could be added. Stacks above a cap that was lowered since stay until they expire, and no more are added until there is room.
+     */
+    public DeepWoundsStacks hit(UUID owner, double powerSnapshot, boolean otherworldly, int stacksToAdd, int cap, long now) {
         if (!Double.isFinite(powerSnapshot) || powerSnapshot < 0) {
             throw new IllegalArgumentException("powerSnapshot must be finite and not negative: " + powerSnapshot);
         }
         if (stacksToAdd < 1) {
             throw new IllegalArgumentException("a hit adds at least one stack: " + stacksToAdd);
         }
+        if (cap < 1) {
+            throw new IllegalArgumentException("the cap is at least one stack: " + cap);
+        }
         OwnerStacks current = owners.get(owner);
-        List<Double> snapshots = new ArrayList<>(current == null ? List.of() : current.powerSnapshots());
-        int room = MAX_STACKS - snapshots.size();
+        List<Stack> stacks = new ArrayList<>(current == null ? List.of() : current.stacks());
+        int room = Math.max(0, cap - stacks.size());
         for (int added = 0; added < Math.min(stacksToAdd, room); added++) {
-            snapshots.add(powerSnapshot);
+            stacks.add(new Stack(powerSnapshot, otherworldly));
         }
         Map<UUID, OwnerStacks> updated = new HashMap<>(owners);
-        updated.put(owner, new OwnerStacks(snapshots, now + DURATION_TICKS));
+        updated.put(owner, new OwnerStacks(stacks, now + DURATION_TICKS));
         return new DeepWoundsStacks(updated, owners.isEmpty() ? now + TICK_INTERVAL_TICKS : nextTickAt);
     }
 
@@ -86,42 +116,49 @@ public final class DeepWoundsStacks {
      * One bleed tick: drops expired stacks, works out what each owner's stacks deal, and moves the next tick one second
      * on. A late tick does not make up for the ones it missed.
      *
-     * @param sharePerStack the share of Otherworldly Power one stack of this owner deals
+     * @param sharePerStack the share of power one stack of this owner deals
      */
     public Ticked tick(long now, ToDoubleFunction<UUID> sharePerStack) {
         DeepWoundsStacks alive = pruned(now);
-        Map<UUID, Double> damage = new HashMap<>();
+        Map<UUID, Double> weapon = new HashMap<>();
+        Map<UUID, Double> otherworldly = new HashMap<>();
         alive.owners.forEach((owner, stacks) -> {
             double share = sharePerStack.applyAsDouble(owner);
-            double total = 0;
-            for (double snapshot : stacks.powerSnapshots()) {
-                total += snapshot * share;
+            double weaponTotal = 0;
+            double otherworldlyTotal = 0;
+            for (Stack stack : stacks.stacks()) {
+                if (stack.otherworldly()) {
+                    otherworldlyTotal += stack.power() * share;
+                } else {
+                    weaponTotal += stack.power() * share;
+                }
             }
-            damage.put(owner, total);
+            weapon.put(owner, weaponTotal);
+            otherworldly.put(owner, otherworldlyTotal);
         });
         long next = nextTickAt + TICK_INTERVAL_TICKS;
         if (next <= now) {
             next = now + TICK_INTERVAL_TICKS;
         }
-        return new Ticked(new DeepWoundsStacks(alive.owners, next), damage);
+        return new Ticked(new DeepWoundsStacks(alive.owners, next), weapon, otherworldly);
     }
 
     public int stacks(UUID owner) {
         OwnerStacks stacks = owners.get(owner);
-        return stacks == null ? 0 : stacks.powerSnapshots().size();
+        return stacks == null ? 0 : stacks.stacks().size();
     }
 
     public boolean isEmpty() {
         return owners.isEmpty();
     }
 
-    /** How many stacks to show on the target: every Reaper's stacks added up, and no more than there are drops to show. */
+    /** How many stacks to show on the target: every Reaper's stacks added up, and no more than there are drops to show (two rows of six). */
     public int visibleStacks() {
         int total = 0;
         for (OwnerStacks owner : owners.values()) {
-            total += owner.powerSnapshots().size();
+            total += owner.stacks().size();
         }
-        return Math.min(total, MAX_STACKS);
+        return Math.min(total, MAX_DRAWN_STACKS);
     }
 
     /** The tick the last of the stacks runs out at, or 0 when there are none. */

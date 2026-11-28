@@ -48,7 +48,7 @@ public final class ModNetwork {
         if (payload.animation() == ScytheSwingPayload.STOP) {
             ScytheSwingStore.stop(payload.entityId());
         } else if (payload.animation() >= 0 && payload.animation() < ScytheAnimations.ALL.size()) {
-            ScytheSwingStore.start(payload.entityId(), ScytheAnimations.ALL.get(payload.animation()), now);
+            ScytheSwingStore.start(payload.entityId(), ScytheAnimations.ALL.get(payload.animation()), now, payload.speedPercent());
         }
     }
 

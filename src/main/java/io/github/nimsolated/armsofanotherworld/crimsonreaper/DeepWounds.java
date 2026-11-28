@@ -1,10 +1,12 @@
 package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
+import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
 import io.github.nimsolated.armsofanotherworld.hud.Connections;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.network.DeepWoundsStacksPayload;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
+import io.github.nimsolated.armsofanotherworld.stats.PowerSources;
 import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.server.MinecraftServer;
@@ -22,16 +24,27 @@ public final class DeepWounds {
     private DeepWounds() {
     }
 
-    /** The most stacks this Reaper can put on one target, which is what an effect that fills a target to the cap applies. */
+    /** The most stacks this Reaper can put on one target: twelve with the Deeper Wounds pick, else six. It is also what an effect that fills a target applies. */
     public static int maxStacks(ServerPlayer owner) {
-        return DeepWoundsStacks.MAX_STACKS;
+        return DeepWoundsMath.maxStacks(ReaperPicks.isPicked(owner, ReaperPicks.DEEP_WOUNDS_LEVEL, PickOption.B));
     }
 
-    /** Adds stacks with the Reaper's Weapon Power as it is now, which is all those stacks will ever use. */
+    /** For tests and the like: the Otherworldly Power is the owner's as it is now. */
     public static void apply(ServerPlayer owner, LivingEntity target, int stacks, long now, double weaponPowerSnapshot) {
-        DeepWoundsStacks updated = target.getData(ReaperAttachments.DEEP_WOUNDS).hit(owner.getUUID(), weaponPowerSnapshot, stacks, now);
+        apply(owner, target, stacks, now, weaponPowerSnapshot, PowerSources.of(owner, ModClasses.CRIMSON_REAPER));
+    }
+
+    /**
+     * Adds stacks that store the Reaper's power as it is now, which is all those stacks will ever use: the Weapon Power, or with the Infected Wounds pick the
+     * Otherworldly Power, and then they bleed Otherworldly Damage. The picks are read now, so stacks that exist are not changed by a later reset.
+     */
+    public static void apply(ServerPlayer owner, LivingEntity target, int stacks, long now, double weaponPowerSnapshot, double otherworldlyPowerSnapshot) {
+        boolean infected = ReaperPicks.isPicked(owner, ReaperPicks.DEEP_WOUNDS_LEVEL, PickOption.A);
+        int cap = maxStacks(owner);
+        DeepWoundsStacks updated = target.getData(ReaperAttachments.DEEP_WOUNDS)
+                .hit(owner.getUUID(), infected ? otherworldlyPowerSnapshot : weaponPowerSnapshot, infected, stacks, cap, now);
         target.setData(ReaperAttachments.DEEP_WOUNDS, updated);
-        tellOwner(owner, target, updated);
+        tellOwner(owner, target, updated, cap);
         DeepWoundsVisualSync.tell(target, updated);
         spatter(target, ModSounds.DEEP_WOUNDS_APPLY.get(), 6, 0.9f);
     }
@@ -46,14 +59,14 @@ public final class DeepWounds {
     }
 
     /** The HUD's passive slot shows the Reaper's own stacks, so the Reaper's client is told when they change. */
-    private static void tellOwner(ServerPlayer owner, LivingEntity target, DeepWoundsStacks state) {
+    private static void tellOwner(ServerPlayer owner, LivingEntity target, DeepWoundsStacks state, int cap) {
         if (!Connections.canReceive(owner, DeepWoundsStacksPayload.TYPE)) {
             return;
         }
         DeepWoundsStacks.OwnerStacks own = state.owners().get(owner.getUUID());
         if (own != null) {
-            PacketDistributor.sendToPlayer(owner, new DeepWoundsStacksPayload(target.getId(), own.powerSnapshots().size(),
-                    DeepWoundsStacks.MAX_STACKS, own.expiresAt()));
+            // A cap that was lowered since (a reset) leaves more stacks than it, which the display then counts against what is there.
+            PacketDistributor.sendToPlayer(owner, new DeepWoundsStacksPayload(target.getId(), own.stacks().size(), Math.max(cap, own.stacks().size()), own.expiresAt()));
         }
     }
 
@@ -100,6 +113,13 @@ public final class DeepWounds {
             ServerPlayer reaper = online.apply(owner);
             if (reaper != null && damage > 0) {
                 target.hurt(ModDamageTypes.source(level, ModDamageTypes.BLEED_DAMAGE, reaper), damage.floatValue());
+            }
+        });
+        // The stacks made with the Infected Wounds pick bleed Otherworldly Damage, which has no knockback and skips the hit cooldown as the bleed does.
+        ticked.otherworldlyDamage().forEach((owner, damage) -> {
+            ServerPlayer reaper = online.apply(owner);
+            if (reaper != null && damage > 0 && target.isAlive()) {
+                target.hurt(ModDamageTypes.source(level, ModDamageTypes.OTHERWORLDLY_DAMAGE, reaper), damage.floatValue());
             }
         });
         if (target.isAlive()) {

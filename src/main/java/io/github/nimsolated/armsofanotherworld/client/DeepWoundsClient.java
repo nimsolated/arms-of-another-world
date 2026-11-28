@@ -24,8 +24,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 
 /**
- * Shows Deep Wounds on whatever is bleeding: a row of blood drops over its head, one lit for each stack and the rest dark, and blood
- * dripping from its body that gets faster with more stacks. What is shown comes from {@link DeepWoundsVisualStore}.
+ * Shows Deep Wounds on whatever is bleeding: a row of six blood drops over its head, one lit for each stack and the rest dark, a second row of
+ * six above it once there are more than six stacks (the Deeper Wounds pick allows twelve), and blood dripping from its body that gets faster
+ * with more stacks. What is shown comes from {@link DeepWoundsVisualStore}.
  */
 @EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
 public final class DeepWoundsClient {
@@ -36,9 +37,10 @@ public final class DeepWoundsClient {
     /** How big each drop is and how far apart their middles are, in blocks. */
     private static final float DROP_SIZE = 0.15f;
     private static final float DROP_STEP = 0.17f;
-    /** How far above the top of the head the row floats. */
+    /** How far above the top of the head the first row floats, and how far above it the second row floats. */
     private static final float ROW_HEIGHT_ABOVE_HEAD = 0.4f;
-    /** The chance each tick that a drip falls off, for each stack: 6 stacks drip about 4 times a second. */
+    private static final float ROW_STEP = 0.2f;
+    /** The chance each tick that a drip falls off, for each stack: 6 stacks drip about 4 times a second, and 12 twice as often. */
     private static final float DRIP_CHANCE_PER_STACK = 0.03f;
 
     private DeepWoundsClient() {
@@ -65,13 +67,19 @@ public final class DeepWoundsClient {
         poseStack.mulPose(minecraft.gameRenderer.getMainCamera().rotation());
         PoseStack.Pose pose = poseStack.last();
         float half = DROP_SIZE / 2;
-        for (int drop = 0; drop < DeepWoundsStacks.MAX_STACKS; drop++) {
-            float middleX = (drop - (DeepWoundsStacks.MAX_STACKS - 1) / 2.0f) * DROP_STEP;
-            VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(drop < stacks ? DROP_LIT : DROP_UNLIT));
-            vertex(consumer, pose, middleX - half, -half, 0, 1);
-            vertex(consumer, pose, middleX + half, -half, 1, 1);
-            vertex(consumer, pose, middleX + half, half, 1, 0);
-            vertex(consumer, pose, middleX - half, half, 0, 0);
+        // The first row is always drawn, and the second above it only when there are more stacks than it holds.
+        int rows = stacks > DeepWoundsStacks.DROPS_PER_ROW ? 2 : 1;
+        for (int row = 0; row < rows; row++) {
+            float middleY = row * ROW_STEP;
+            for (int column = 0; column < DeepWoundsStacks.DROPS_PER_ROW; column++) {
+                int drop = row * DeepWoundsStacks.DROPS_PER_ROW + column;
+                float middleX = (column - (DeepWoundsStacks.DROPS_PER_ROW - 1) / 2.0f) * DROP_STEP;
+                VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(drop < stacks ? DROP_LIT : DROP_UNLIT));
+                vertex(consumer, pose, middleX - half, middleY - half, 0, 1);
+                vertex(consumer, pose, middleX + half, middleY - half, 1, 1);
+                vertex(consumer, pose, middleX + half, middleY + half, 1, 0);
+                vertex(consumer, pose, middleX - half, middleY + half, 0, 0);
+            }
         }
         poseStack.popPose();
     }

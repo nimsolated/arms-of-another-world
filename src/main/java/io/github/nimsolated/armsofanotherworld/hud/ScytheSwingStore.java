@@ -15,7 +15,12 @@ public final class ScytheSwingStore {
 
     private static final double TICKS_PER_SECOND = 20;
 
-    private record Swing(String animation, long startedAt) {
+    private record Swing(String animation, long startedAt, int speedPercent) {
+
+        /** How old the swing is in the seconds of its own animation: one that plays at 200% is twice as old as the clock says. */
+        double ageSeconds(double gameTicks) {
+            return (gameTicks - startedAt) / TICKS_PER_SECOND * speedPercent / 100.0;
+        }
     }
 
     private static final Map<Integer, Swing> SWINGS = new HashMap<>();
@@ -24,7 +29,12 @@ public final class ScytheSwingStore {
     }
 
     public static void start(int entityId, String animation, long gameTime) {
-        SWINGS.put(entityId, new Swing(animation, gameTime));
+        start(entityId, animation, gameTime, 100);
+    }
+
+    /** {@code speedPercent} is how fast it plays; a speed that is not above nothing is taken as the usual. */
+    public static void start(int entityId, String animation, long gameTime, int speedPercent) {
+        SWINGS.put(entityId, new Swing(animation, gameTime, speedPercent > 0 ? speedPercent : 100));
     }
 
     /** Ends a swing that holds its last pose, which is the charge. A swing that plays through is left to finish. */
@@ -44,7 +54,7 @@ public final class ScytheSwingStore {
     /** The swing numbers of this player at this time (game ticks, with the part of the tick), the ready stance when there is no swing. */
     public static ScytheSwing.Params params(int entityId, double gameTicks) {
         Swing swing = SWINGS.get(entityId);
-        return swing == null ? ScytheSwing.REST : ScytheSwing.at(swing.animation(), (gameTicks - swing.startedAt()) / TICKS_PER_SECOND);
+        return swing == null ? ScytheSwing.REST : ScytheSwing.at(swing.animation(), swing.ageSeconds(gameTicks));
     }
 
     /** Forgets the swings that are over, and those of a player who is gone or no longer holds the scythe. */
@@ -52,7 +62,7 @@ public final class ScytheSwingStore {
         for (Iterator<Map.Entry<Integer, Swing>> iterator = SWINGS.entrySet().iterator(); iterator.hasNext();) {
             Map.Entry<Integer, Swing> entry = iterator.next();
             Swing swing = entry.getValue();
-            if (ScytheSwing.finished(swing.animation(), (gameTime - swing.startedAt()) / TICKS_PER_SECOND) || !stillHoldingTheScythe.test(entry.getKey())) {
+            if (ScytheSwing.finished(swing.animation(), swing.ageSeconds(gameTime)) || !stillHoldingTheScythe.test(entry.getKey())) {
                 iterator.remove();
             }
         }

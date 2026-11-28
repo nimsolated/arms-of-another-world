@@ -6,6 +6,7 @@ import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.combat.Arc;
 import io.github.nimsolated.armsofanotherworld.framework.combat.ComboTracker;
+import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
 import io.github.nimsolated.armsofanotherworld.hud.ComboHudSync;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
 import io.github.nimsolated.armsofanotherworld.stats.PowerSources;
@@ -68,15 +69,17 @@ public final class ReaperCombat {
      * is the entity under the crosshair and may be null for a swing at empty air.
      */
     public static void comboHit(ServerPlayer attacker, @Nullable Entity clicked, long now) {
-        int hit = attacker.getData(ReaperAttachments.COMBO).registerHit(now, ServerConfig.reaperComboTimings());
+        // The Agile Reaper pick halves the time between the attacks, and the swings play faster so they fit.
+        boolean agile = ReaperPicks.isPicked(attacker, ReaperPicks.ATTACKS_LEVEL, PickOption.B);
+        ComboTracker.Timings timings = AttackPickMath.comboTimings(ServerConfig.reaperComboTimings(), agile);
+        int hit = attacker.getData(ReaperAttachments.COMBO).registerHit(now, timings);
         if (hit < 0) {
             return;
         }
-        ComboTracker.Timings timings = ServerConfig.reaperComboTimings();
         ComboHudSync.send(attacker, hit + 1, now + timings.intervalTicks() + timings.windowTicks());
         strike(attacker, clicked, ServerConfig.reaperHitShare(hit), STACKS_PER_COMBO_HIT, ServerConfig.reaperReachBlocks(),
                 ServerConfig.reaperArcDegrees(), now);
-        ScytheSwingSync.play(attacker, ScytheAnimations.forComboHit(hit));
+        ScytheSwingSync.play(attacker, ScytheAnimations.forComboHit(hit), AttackPickMath.swingSpeedPercent(agile));
         ServerLevel level = attacker.serverLevel();
         level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), ModSounds.REAPER_SWING.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         level.sendParticles(comboSweep(attacker), attacker.getX(), attacker.getY(0.5), attacker.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
@@ -112,12 +115,19 @@ public final class ReaperCombat {
         ServerLevel level = attacker.serverLevel();
         DamageSource source = ModDamageTypes.source(level, ModDamageTypes.WEAPON_DAMAGE, attacker);
         double weaponPower = PowerSources.weaponPower(attacker, ModClasses.CRIMSON_REAPER);
+        double otherworldlyPower = PowerSources.of(attacker, ModClasses.CRIMSON_REAPER);
         double damage = weaponPowerShare * weaponPower;
+        // The Infused Blade pick adds a separate Otherworldly Damage hit of half the Weapon Damage to every target the Weapon Damage hit landed on.
+        boolean infused = ReaperPicks.isPicked(attacker, ReaperPicks.ATTACKS_LEVEL, PickOption.A);
+        DamageSource bonusSource = infused ? ModDamageTypes.source(level, ModDamageTypes.OTHERWORLDLY_DAMAGE, attacker) : null;
 
         for (LivingEntity target : targets(attacker, clicked, reach, arcDegrees)) {
             boolean landed = target.hurt(source, (float) damage);
             if (landed && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
-                DeepWounds.apply(attacker, target, stacks, now, weaponPower);
+                DeepWounds.apply(attacker, target, stacks, now, weaponPower, otherworldlyPower);
+            }
+            if (landed && infused && target.isAlive()) {
+                target.hurt(bonusSource, (float) AttackPickMath.bonusDamage(damage));
             }
         }
     }

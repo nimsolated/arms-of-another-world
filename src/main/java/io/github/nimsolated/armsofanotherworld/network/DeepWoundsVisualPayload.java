@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
  * tell by itself when they are gone. Zero stacks means the entity has stopped bleeding.
  *
  * @param targetId the id of the entity, as the client knows it
- * @param stacks how many stacks it carries, at most the most that is drawn
+ * @param stacks how many stacks it carries, at most the most that is drawn (twelve, in two rows of six drops)
  * @param expiresAt the world tick the last of its stacks runs out at
  */
 public record DeepWoundsVisualPayload(int targetId, int stacks, long expiresAt) implements CustomPacketPayload {

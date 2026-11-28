@@ -54,7 +54,7 @@ public final class VerdictCast {
         // The power is read now, so a Crimson Pact that is running at the cast counts for the landing.
         double power = objective ? PowerSources.weaponPower(reaper, ModClasses.CRIMSON_REAPER) : PowerSources.of(reaper, ModClasses.CRIMSON_REAPER);
         double share = reaching ? VerdictMath.REACHING_POWER_SHARE : ServerConfig.verdictOpShare();
-        scythe.start(reaper, target, power, share, objective, objective, ServerConfig.verdictDelayTicks());
+        scythe.start(reaper, target, power, PowerSources.of(reaper, ModClasses.CRIMSON_REAPER), share, objective, objective, ServerConfig.verdictDelayTicks());
         level.addFreshEntity(scythe);
         ScytheSwingSync.play(reaper, ScytheAnimations.VERDICT);
         level.playSound(null, reaper.getX(), reaper.getY(), reaper.getZ(), ModSounds.VERDICT_CAST.get(), SoundSource.PLAYERS, 1.0f, 1.0f);

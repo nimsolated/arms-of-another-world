@@ -116,7 +116,7 @@ public final class BloodSiphonCast {
         BloodSiphonSync.drained(reaper, target, dealt);
         // The same rule as the attack button: a bloodless target can be drained but does not bleed.
         if (stacksDeepWounds && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
-            DeepWounds.apply(reaper, target, 1, now, PowerSources.weaponPower(reaper, ModClasses.CRIMSON_REAPER));
+            DeepWounds.apply(reaper, target, 1, now, PowerSources.weaponPower(reaper, ModClasses.CRIMSON_REAPER), PowerSources.of(reaper, ModClasses.CRIMSON_REAPER));
         }
     }
 }

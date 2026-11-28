@@ -76,6 +76,7 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
     @Nullable
     private UUID targetId;
     private double powerAtCast;
+    private double otherworldlyAtCast;
     private double powerShare;
     private boolean weaponDamage;
     private boolean maxStacks;
@@ -91,20 +92,23 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
 
     /** A scythe with no picks: Otherworldly Damage from the Otherworldly Power, at the usual share. */
     public void start(ServerPlayer owner, LivingEntity target, double powerAtCast, int delayTicks) {
-        start(owner, target, powerAtCast, ServerConfig.verdictOpShare(), false, false, delayTicks);
+        start(owner, target, powerAtCast, powerAtCast, ServerConfig.verdictOpShare(), false, false, delayTicks);
     }
 
     /**
      * The power, the share and the picks are stored now, so what happens to the owner's power or picks during the delay does not matter.
      *
      * @param powerAtCast Otherworldly Power, or Weapon Power for a {@code weaponDamage} landing
+     * @param otherworldlyAtCast the Otherworldly Power of the cast, which the Deep Wounds stacks store with the Infected Wounds pick
      * @param weaponDamage the landing is Weapon Damage with no knockback (the Objective Verdict pick)
      * @param maxStacks the landing fills the target with Deep Wounds stacks if it survives (the Objective Verdict pick)
      */
-    public void start(ServerPlayer owner, LivingEntity target, double powerAtCast, double powerShare, boolean weaponDamage, boolean maxStacks, int delayTicks) {
+    public void start(ServerPlayer owner, LivingEntity target, double powerAtCast, double otherworldlyAtCast, double powerShare, boolean weaponDamage, boolean maxStacks,
+            int delayTicks) {
         this.ownerId = owner.getUUID();
         this.targetId = target.getUUID();
         this.powerAtCast = powerAtCast;
+        this.otherworldlyAtCast = otherworldlyAtCast;
         this.powerShare = powerShare;
         this.weaponDamage = weaponDamage;
         this.maxStacks = maxStacks;
@@ -220,7 +224,7 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         boolean landed = target.hurt(source, damage);
         // The same rule as the attack button: a bloodless target is hurt but does not bleed, and one that died has nothing to bleed. No owner, no stacks.
         if (maxStacks && landed && owner != null && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
-            DeepWounds.apply(owner, target, DeepWounds.maxStacks(owner), serverLevel.getGameTime(), powerAtCast);
+            DeepWounds.apply(owner, target, DeepWounds.maxStacks(owner), serverLevel.getGameTime(), powerAtCast, otherworldlyAtCast);
         }
         serverLevel.playSound(null, target.getX(), target.getY(), target.getZ(), ModSounds.VERDICT_IMPACT.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         serverLevel.sendParticles(ModParticles.OTHERWORLD_SPARK.get(), target.getX(), target.getY(0.6), target.getZ(), SPARKS_ON_THE_TARGET,
@@ -400,6 +404,7 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         targetId = tag.hasUUID(TARGET_ID_KEY) ? tag.getUUID(TARGET_ID_KEY) : null;
         // A scythe saved before the picks existed stored its Otherworldly Power under the old key and used the usual share.
         powerAtCast = tag.contains(POWER_KEY) ? tag.getDouble(POWER_KEY) : tag.getDouble(OP_KEY);
+        otherworldlyAtCast = tag.contains(OP_KEY) ? tag.getDouble(OP_KEY) : powerAtCast;
         powerShare = tag.contains(POWER_SHARE_KEY) ? tag.getDouble(POWER_SHARE_KEY) : ServerConfig.verdictOpShare();
         weaponDamage = tag.getBoolean(WEAPON_DAMAGE_KEY);
         maxStacks = tag.getBoolean(MAX_STACKS_KEY);
@@ -423,6 +428,7 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
             tag.putUUID(TARGET_ID_KEY, targetId);
         }
         tag.putDouble(POWER_KEY, powerAtCast);
+        tag.putDouble(OP_KEY, otherworldlyAtCast);
         tag.putDouble(POWER_SHARE_KEY, powerShare);
         tag.putBoolean(WEAPON_DAMAGE_KEY, weaponDamage);
         tag.putBoolean(MAX_STACKS_KEY, maxStacks);

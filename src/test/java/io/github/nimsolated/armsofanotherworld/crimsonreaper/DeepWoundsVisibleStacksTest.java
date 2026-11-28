@@ -18,8 +18,12 @@ class DeepWoundsVisibleStacksTest {
         DeepWoundsStacks two = one.hit(SECOND, 10, 3, 110);
         assertEquals(5, two.visibleStacks(), "two Reapers' stacks are shown together");
 
-        DeepWoundsStacks many = two.hit(FIRST, 10, 4, 120).hit(SECOND, 10, 4, 120);
-        assertEquals(DeepWoundsStacks.MAX_STACKS, many.visibleStacks(), "but no more than there are drops");
+        DeepWoundsStacks nine = two.hit(FIRST, 10, 4, 120);
+        assertEquals(9, nine.visibleStacks(), "more than six are shown, in a second row");
+
+        DeepWoundsStacks many = DeepWoundsStacks.EMPTY.hit(FIRST, 10, false, 12, 12, 120).hit(SECOND, 10, false, 4, 12, 120);
+        assertEquals(DeepWoundsStacks.MAX_DRAWN_STACKS, many.visibleStacks(), "but no more than there are drops: two rows of six");
+        assertEquals(12, DeepWoundsStacks.MAX_DRAWN_STACKS);
         assertEquals(0, DeepWoundsStacks.EMPTY.visibleStacks());
     }
 

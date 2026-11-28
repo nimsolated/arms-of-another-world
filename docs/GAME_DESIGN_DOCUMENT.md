@@ -319,6 +319,19 @@ sound and ring of the sweep come when the dash is over on the client, which is a
 about the player's ping later on a server, plus any stutter, up to the cap (P). A client that skips the dash only costs itself the lunge, since
 the sweep is decided by the server (accepted).
 
+**Picks (mastery level 8, D, the owner's design, built).** They are read at each hit (and each dash), so nothing needs storing.
+- **Infused Blade (A):** every hit of the combo and the charged attack, on each target its Weapon Damage landed on, also deals **50% of that Weapon Damage** (before resistance)
+  as a separate **Otherworldly Damage** hit, reduced by Otherworldly Resistance and shown as its own teal number (`AttackPickMath.bonusDamage`). The Deep Wounds stacks come from
+  the Weapon hit only. At WP 10: hit 1 deals 6 + 3, hit 3 deals 9 + 4.5, the charged attack 12 + 6.
+- **Agile Reaper (B):** the time between the combo's attacks is **50% shorter** (the interval 0.8 s becomes 0.4 s, the window after it stays 0.8 s), the swings play **twice as
+  fast** so they fit (the payload of a swing carries the speed, 200%), and the charged attack's dash is **twice as long** (3 blocks becomes 6, over the same 0.33 s; the sweep is
+  still centered where the dash ends, section above).
+- Acceptance: a press 8 ticks after a hit counts with Agile Reaper and 7 does not, and 16 without it; the string ends one window later; the combo swings are announced at 200% and
+  the other swings at 100%; the dash message carries 6 blocks in 7 ticks; each Infused Blade hit deals its Weapon Damage plus half of it as Otherworldly Damage with the resistances
+  applying to their own part, puts one stack and not two, and none for a target the Weapon hit did not land on (`AttackPickMathTest`, `ScytheSwingSpeedTest`,
+  `AttackDeepWoundsPickGameTests`, and the `runClientShots` check of the work in progress when it was built: with real key presses the client ran a 6.00 block dash, counted a tap
+  10 ticks after the first as the second hit, and its first swing lasted 5 ticks).
+
 **Worked example:** a full combo on a zombie (20 HP, WR 0) deals `6 + 6 + 9 = 21`, killing it on the third hit, and
 leaves 3 Deep Wounds stacks. Against a target with 50 WR, the combo deals `21 * 0.667 = 14`.
 
@@ -450,15 +463,29 @@ server-authoritative.
 `6 * 3 = 18` per second while the stacks last. A potion that gives +10 WP afterwards leaves those stacks at 3 each because they stored
 WP 10, and only stacks applied while it lasts use WP 20 (6 each). Crimson Pact gives OP and does not change the bleed at all.
 
+**Picks (mastery level 9, D, the owner's design, built).** They are read when a stack is applied and stored in the stack (its power and its damage type), so a reset never
+changes stacks that exist.
+- **Infected Wounds (A):** the stacks made with it store the Reaper's **Otherworldly Power** (not the Weapon Power) and bleed **Otherworldly Damage**: `(15% + ML * 1.5%) * OP_at_application`,
+  reduced by Otherworldly Resistance, shown in the Otherworldly color, with no knockback and skipping the hit cooldown as the bleed does. Stacks from every source (the attack button, Blood
+  Siphon, Crimson Flower, Verdict) follow it, each storing the OP its source keeps (the flower's and the scythe's OP of planting and of the cast). A Crimson Pact of the usual kind therefore
+  strengthens this bleed.
+- **Deeper Wounds (B):** a Reaper can have **12 stacks** on a target instead of 6 (`DeepWoundsMath.maxStacks`). The stacks above a cap that is lowered later (a reset) stay until they expire and
+  no more are added until there is room. The HUD shows n/12, and **Objective Verdict's "maximum stacks" is 12** with it. The drops over a target are drawn in two rows of six, so all 12 show (section 5, look).
+- **Worked example (ML 9, OP 30, one Infected Wounds stack, OR 100):** `0.285 * 30 / 2 = 4.275` Otherworldly Damage per second; a stack of the usual kind with WP 10 and WR 100 deals `2.85 / 2`.
+- Acceptance: a stack stores the power and type of the pick at its application, stacks of both kinds on one target bleed separately in one tick, 12 stacks fit with Deeper Wounds and 6 without
+  it, a reset keeps the twelve and adds no more, and the Objective Verdict then applies 12 (`DeepWoundsPickStacksTest`, `AttackDeepWoundsPickGameTests`, and the `runClientShots` check of the work in
+  progress when it was built: the display showed 12 of 12 stacks).
+
 **As built:** the stacks are a transient attachment on the target, so a death, a reload or a logout clears them. Each
 second the target is hurt once per Reaper with the sum of that Reaper's stacks as Weapon Damage (the bleed type) caused by them.
 A Reaper who is offline or dead loses their stacks on that target. A late tick does not make up for missed ones. The
 share uses the mastery level at the tick.
 
 **Look and sound as built (everyone nearby sees it):** above the head of a bleeding target floats a row of 6 blood drops, one lit
-(red) for each stack it carries in all, from every Reaper (at most 6 are drawn), the rest dark, drawn facing the camera at full
+(red) for each stack it carries in all, from every Reaper, the rest dark; with more than 6 stacks (the Deeper Wounds pick allows 12, and two Reapers' stacks add up)
+a **second row of 6 drops floats above the first** and holds the 7th to 12th (at most 12 are drawn, the owner's choice), drawn facing the camera at full
 light so that they read in the dark. Blood drips off its body, more often with more stacks (each stack adds a 3% chance each tick
-that a drop falls: about 4 drops a second at 6 stacks), and each drop forms, falls stretched and splats where it lands. A wound
+that a drop falls: about 4 drops a second at 6 stacks, and twice as often at 12), and each drop forms, falls stretched and splats where it lands. A wound
 opening (stacks applied) makes a short wet slice with a spatter of 6 drops, and each bleed tick makes two drops falling with a
 spatter of 4 (both are quiet, the tick quieter, because they repeat). The server tells the players within 64 blocks of the target
 the total and the tick the last stack runs out at whenever they change, and a player who comes into view of a bleeding target is
@@ -478,9 +505,10 @@ shulker, vex and wither, in the tag `armsofanotherworld:bloodless`, which data p
 - Stack damage is reduced by the target's OR.
 - The bleed is Weapon Damage with no knockback: Weapon Resistance reduces it and Otherworldly Resistance does not, its number is
   orange, and a tick does not push the target (`DamageTypeGameTests`, `ReaperCombatGameTests`).
-- A bleeding target shows as many lit drops over its head as it has stacks (all Reapers' stacks added up, at most 6), to
+- A bleeding target shows as many lit drops over its head as it has stacks (all Reapers' stacks added up, at most 12, in two rows of 6), to
   every player near it, and shows none when the stacks ran out (`DeepWoundsVisualStoreTest`, `DeepWoundsVisibleStacksTest`,
-  `DeepWoundsVisualGameTests`, and the `runClientShots` pictures of 1, 3 and 6 stacks).
+  `DeepWoundsVisualGameTests`, and the `runClientShots` pictures of 1, 3 and 6 stacks, and the check of the work in progress when the Deeper Wounds pick was built, whose picture
+  shows 12 stacks as two full rows).
 
 ## 6. Blood Siphon
 
@@ -907,7 +935,7 @@ cooldown and shows "<ability> needs mastery level N" on the action bar.
 **The Crimson Reaper's picks (D, the owner's design).** A pick is the owner's wording with its numbers. The option names are the owner's: Longer Siphon and Deeper
 Siphon (1), Stabilized Pact and Pact of the Blade (5), Quicker Bloom and Sharpened Petals (6), Reaching Verdict and Objective Verdict (7), Infused
 Blade and Agile Reaper (8), Infected Wounds and Deeper Wounds (9).
-Status: levels 1 (Longer Siphon, Deeper Siphon), 5 (Stabilized Pact, Pact of the Blade), 6 (Quicker Bloom, Sharpened Petals) and 7 (Reaching Verdict, Objective Verdict) are **built**; the other rows are designed and **not built yet**.
+Status: levels 1, 5, 6, 7, 8 and 9 (every pick) are **built**; the level 10 enhancements and the scythe's two visual upgrades are designed (the look is not) and **not built yet**.
 
 | Level | Enhances | Option A | Option B |
 |---|---|---|---|
