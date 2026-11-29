@@ -48,10 +48,15 @@ public final class HudStateBuilder {
         Map<ResourceLocation, HudState.AbilityCooldown> cooldowns = new HashMap<>();
         CooldownTracker<ResourceLocation> tracker = player.getExistingDataOrNull(ReaperAttachments.ABILITY_COOLDOWNS);
         if (tracker != null) {
+            HudState lastSent = player.getExistingDataOrNull(HudAttachments.LAST_SENT);
             tracker.entries().forEach((ability, readyAt) -> {
                 if (readyAt > now) {
-                    // Never less than what is left, so the sweep cannot start over full if the picks changed since the cast.
-                    cooldowns.put(ability, new HudState.AbilityCooldown(readyAt, Math.max(ReaperAbilities.cooldownTicks(player, ability), readyAt - now)));
+                    HudState.AbilityCooldown sent = lastSent == null ? null : lastSent.cooldowns().get(ability);
+                    // The same cooldown keeps the length it was sent with: "what is left" below changes every tick, and the state with it.
+                    long totalTicks = sent != null && sent.readyAt() == readyAt ? sent.totalTicks()
+                            // Never less than what is left, so the sweep cannot start over full if the picks changed since the cast.
+                            : Math.max(ReaperAbilities.cooldownTicks(player, ability), readyAt - now);
+                    cooldowns.put(ability, new HudState.AbilityCooldown(readyAt, totalTicks));
                 }
             });
         }

@@ -10,8 +10,11 @@ import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
+import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Phase;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Timings;
+import io.github.nimsolated.armsofanotherworld.hud.HudAttachments;
 import io.github.nimsolated.armsofanotherworld.hud.HudState;
 import io.github.nimsolated.armsofanotherworld.hud.HudStateBuilder;
 import io.github.nimsolated.armsofanotherworld.hud.HudSync;
@@ -61,7 +64,28 @@ public final class HudStateGameTests {
         helper.assertValueEqual(state.masteryLevel(), 4, "the mastery level");
         helper.assertValueEqual(state.unlockLevels(), List.of(0, 2, 3, 4), "the unlock level of each ability");
         helper.assertTrue(HudStateBuilder.of(reaper, 400).cooldowns().isEmpty(), "a cooldown that is over is no longer listed");
-        helper.assertValueEqual(HudStateBuilder.of(reaper, 100), state, "and the state stays equal while nothing changes");
+        helper.assertValueEqual(HudStateBuilder.of(reaper, 200), state, "and the state stays equal from tick to tick while nothing changes");
+        helper.succeed();
+    }
+
+    /**
+     * A cooldown that is now longer than the ability's own (a pick shortened it after the cast, or the setting was lowered) keeps the length it was
+     * sent with, so the state does not change every tick and is not sent again every tick.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void aCooldownLongerThanItsAbilitysOwnKeepsTheLengthItWasSentWith(GameTestHelper helper) {
+        ServerPlayer reaper = attackerFacingSouth(helper);
+        long ownLength = ReaperAbilities.cooldownTicks(reaper, ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD);
+        reaper.setData(ReaperAttachments.ABILITY_COOLDOWNS,
+                CooldownTracker.<ResourceLocation>empty().started(ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD, 0, ownLength + 600));
+
+        HudState sent = HudStateBuilder.of(reaper, 100);
+        reaper.setData(HudAttachments.LAST_SENT, sent);
+
+        helper.assertValueEqual(sent.cooldowns().get(ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD).totalTicks(), ownLength + 500,
+                "never less than what is left, so the sweep does not start over full");
+        helper.assertValueEqual(HudStateBuilder.of(reaper, 101), sent, "a tick later nothing changed, so nothing is sent");
+        helper.assertValueEqual(HudStateBuilder.of(reaper, 300), sent, "nor later");
         helper.succeed();
     }
 

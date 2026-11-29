@@ -70,7 +70,11 @@ public final class ServerConfig {
     /** Asked for every tick for every player, so the same settings return the same object instead of a new one. */
     private static volatile Timings cachedTimings;
     private static volatile ComboTracker.Timings cachedComboTimings;
-    private static volatile AttackHold.Timings cachedHoldTimings;
+    private static volatile HoldSettings cachedHoldTimings;
+
+    /** The hold timings with the settings they were made from, which differ from the timings when the fallback was used. */
+    private record HoldSettings(long tapTicks, long chargeTicks, long cooldownTicks, AttackHold.Timings timings) {
+    }
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -209,21 +213,26 @@ public final class ServerConfig {
 
     /** Falls back to the defaults, and says so, when the tap threshold is not shorter than the charge time. */
     public static AttackHold.Timings reaperHoldTimings() {
-        long tapTicks = Math.round(REAPER_TAP_THRESHOLD_SECONDS.get() * TICKS_PER_SECOND);
-        long chargeTicks = Math.round(REAPER_CHARGE_SECONDS.get() * TICKS_PER_SECOND);
-        long cooldownTicks = Math.round(REAPER_CHARGED_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND);
-        AttackHold.Timings snapshot = cachedHoldTimings;
-        if (snapshot == null || snapshot.tapTicks() != tapTicks || snapshot.chargeTicks() != chargeTicks
-                || snapshot.chargedCooldownTicks() != cooldownTicks) {
+        return holdTimings(Math.round(REAPER_TAP_THRESHOLD_SECONDS.get() * TICKS_PER_SECOND), Math.round(REAPER_CHARGE_SECONDS.get() * TICKS_PER_SECOND),
+                Math.round(REAPER_CHARGED_COOLDOWN_SECONDS.get() * TICKS_PER_SECOND));
+    }
+
+    /** The timings for these settings in ticks. Public apart from the config so a test can give it settings of its own. */
+    public static AttackHold.Timings holdTimings(long tapTicks, long chargeTicks, long cooldownTicks) {
+        HoldSettings snapshot = cachedHoldTimings;
+        // Compared with the settings, not the timings: after a fallback those differ, and every call would warn again.
+        if (snapshot == null || snapshot.tapTicks() != tapTicks || snapshot.chargeTicks() != chargeTicks || snapshot.cooldownTicks() != cooldownTicks) {
+            AttackHold.Timings timings;
             if (tapTicks >= chargeTicks) {
                 LOGGER.warn("crimsonReaper.tapThresholdSeconds must be shorter than chargeSeconds; using 0.25 and 0.5");
-                tapTicks = 5;
-                chargeTicks = 10;
+                timings = new AttackHold.Timings(5, 10, cooldownTicks);
+            } else {
+                timings = new AttackHold.Timings(tapTicks, chargeTicks, cooldownTicks);
             }
-            snapshot = new AttackHold.Timings(tapTicks, chargeTicks, cooldownTicks);
+            snapshot = new HoldSettings(tapTicks, chargeTicks, cooldownTicks, timings);
             cachedHoldTimings = snapshot;
         }
-        return snapshot;
+        return snapshot.timings();
     }
 
     public static double bloodSiphonCastRangeBlocks() {

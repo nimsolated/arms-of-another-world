@@ -12,6 +12,8 @@ import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReapDash;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReapDashRun;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
+import io.github.nimsolated.armsofanotherworld.framework.combat.AttackHold;
+import io.github.nimsolated.armsofanotherworld.framework.combat.ComboTracker;
 import io.github.nimsolated.armsofanotherworld.framework.switching.ClassSwitchState.Timings;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload.Action;
@@ -28,6 +30,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -400,6 +404,45 @@ public final class ReaperInputGameTests {
         ByteBuf unknown = Unpooled.buffer();
         unknown.writeByte(99);
         helper.assertValueEqual(AttackInputPayload.CODEC.decode(unknown).action(), Action.CANCEL, "an id this version does not know");
+        helper.succeed();
+    }
+
+    /**
+     * The design document: the combo resets when the class is switched away or the weapon is dropped. With a short attunement the class can be
+     * back before the combo window is over, so the string must be forgotten when the class is left, and a hold with it.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void leavingTheClassForgetsTheComboStringAndTheHold(GameTestHelper helper) {
+        ServerPlayer reaper = GameTestSupport.activeReaper(helper);
+        long base = helper.getLevel().getGameTime();
+        ComboTracker.Timings combo = ServerConfig.reaperComboTimings();
+        ComboTracker string = reaper.getData(ReaperAttachments.COMBO);
+        string.registerHit(base, combo);
+        string.registerHit(base + combo.intervalTicks(), combo);
+        AttackHold hold = reaper.getData(ReaperAttachments.ATTACK_HOLD);
+        hold.press(base + combo.intervalTicks());
+
+        reaper.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(reaper));
+        reaper.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
+
+        helper.assertValueEqual(string.registerHit(base + 2 * combo.intervalTicks(), combo), 0, "the next hit starts the string again instead of being the third");
+        AttackHold.Timings holdTimings = ServerConfig.reaperHoldTimings();
+        helper.assertValueEqual(hold.release(base + combo.intervalTicks() + holdTimings.chargeTicks() + 1, holdTimings), AttackHold.Result.NONE,
+                "a hold carried through the swap is not a charged attack");
+        helper.succeed();
+    }
+
+    /** Asked for every tick for every Reaper, so settings that need the fallback must not build it again, and warn again, on each call. */
+    @GameTest(template = TEMPLATE)
+    public static void holdSettingsThatNeedTheFallbackGiveTheSameTimingsEveryCall(GameTestHelper helper) {
+        AttackHold.Timings first = ServerConfig.holdTimings(12, 10, 20);
+        helper.assertValueEqual(first, new AttackHold.Timings(5, 10, 20), "a tap not shorter than the charge falls back to 0.25 s and 0.5 s");
+        helper.assertTrue(ServerConfig.holdTimings(12, 10, 20) == first, "the same settings give the same object, with no new warning");
+
+        AttackHold.Timings good = ServerConfig.holdTimings(4, 12, 20);
+        helper.assertValueEqual(good, new AttackHold.Timings(4, 12, 20), "good settings are used as they are");
+        helper.assertTrue(ServerConfig.holdTimings(4, 12, 20) == good, "and kept");
         helper.succeed();
     }
 }
