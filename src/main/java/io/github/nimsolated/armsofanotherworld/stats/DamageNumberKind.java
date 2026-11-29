@@ -1,4 +1,4 @@
-package io.github.nimsolated.armsofanotherworld.framework.hud;
+package io.github.nimsolated.armsofanotherworld.stats;
 
 import java.util.Optional;
 

@@ -47,10 +47,6 @@ public final class CooldownTracker<K> {
         return ready == null ? 0 : Math.max(0, ready - now);
     }
 
-    public boolean isReady(K ability, long now) {
-        return remainingTicks(ability, now) == 0;
-    }
-
     /** Without the cooldowns that are over, so only what still matters is saved. */
     public CooldownTracker<K> pruned(long now) {
         Map<K, Long> running = new HashMap<>();

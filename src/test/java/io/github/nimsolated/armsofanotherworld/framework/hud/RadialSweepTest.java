@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.nimsolated.armsofanotherworld.framework.hud.RadialSweep.Span;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -92,5 +93,47 @@ class RadialSweepTest {
                 assertTrue(span.end() <= 10, "only the left side, where a sweep that is about to end is");
             }
         }
+    }
+
+    /** The cached angles and the runs given to a sink must cover exactly the pixels the plain per-pixel computation does. */
+    @Test
+    void theCachedSweepMatchesThePlainComputationForEverySizeAndShare() {
+        for (int size = 1; size <= 48; size++) {
+            for (int step = 0; step <= 64; step++) {
+                double elapsed = step / 64.0;
+                assertEquals(plainRowSpans(size, elapsed), RadialSweep.rowSpans(size, elapsed), "size " + size + ", elapsed " + elapsed);
+                List<List<Span>> sunk = new ArrayList<>();
+                for (int row = 0; row < size; row++) {
+                    sunk.add(new ArrayList<>());
+                }
+                RadialSweep.forEachSpan(size, elapsed, (row, start, end) -> sunk.get(row).add(new Span(start, end)));
+                assertEquals(plainRowSpans(size, elapsed), sunk, "the sink, size " + size + ", elapsed " + elapsed);
+            }
+        }
+    }
+
+    /** The computation before the angles were cached, kept here as the reference. */
+    private static List<List<Span>> plainRowSpans(int size, double elapsed) {
+        double middle = size / 2.0;
+        List<List<Span>> rows = new ArrayList<>();
+        for (int y = 0; y < size; y++) {
+            List<Span> row = new ArrayList<>();
+            int runStart = -1;
+            for (int x = 0; x < size; x++) {
+                double turn = Math.atan2(x + 0.5 - middle, -(y + 0.5 - middle)) / (2 * Math.PI);
+                boolean cooling = (turn < 0 ? turn + 1 : turn) >= elapsed;
+                if (cooling && runStart < 0) {
+                    runStart = x;
+                } else if (!cooling && runStart >= 0) {
+                    row.add(new Span(runStart, x));
+                    runStart = -1;
+                }
+            }
+            if (runStart >= 0) {
+                row.add(new Span(runStart, size));
+            }
+            rows.add(row);
+        }
+        return rows;
     }
 }

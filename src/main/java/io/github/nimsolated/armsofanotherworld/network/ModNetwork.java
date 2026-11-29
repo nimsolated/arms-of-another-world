@@ -3,7 +3,7 @@ package io.github.nimsolated.armsofanotherworld.network;
 import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
-import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberKind;
+import io.github.nimsolated.armsofanotherworld.stats.DamageNumberKind;
 import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberText;
 import io.github.nimsolated.armsofanotherworld.hud.DamageNumberStore;
 import io.github.nimsolated.armsofanotherworld.hud.ComboHudStore;

@@ -1,7 +1,7 @@
 package io.github.nimsolated.armsofanotherworld.gametest;
 
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
-import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberKind;
+import io.github.nimsolated.armsofanotherworld.stats.DamageNumberKind;
 import io.github.nimsolated.armsofanotherworld.network.DamageNumberPayload;
 import io.github.nimsolated.armsofanotherworld.stats.DamageNumberSync;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;

@@ -1,7 +1,6 @@
 package io.github.nimsolated.armsofanotherworld.framework.ability;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,7 +13,7 @@ class CooldownTrackerTest {
     void anAbilityThatWasNeverUsedIsReady() {
         CooldownTracker<String> tracker = CooldownTracker.empty();
 
-        assertTrue(tracker.isReady("siphon", 0));
+        assertEquals(0, tracker.remainingTicks("siphon", 0));
         assertEquals(0, tracker.remainingTicks("siphon", 0));
     }
 
@@ -24,8 +23,8 @@ class CooldownTrackerTest {
 
         assertEquals(320, tracker.remainingTicks("siphon", 100));
         assertEquals(1, tracker.remainingTicks("siphon", 419));
-        assertFalse(tracker.isReady("siphon", 419));
-        assertTrue(tracker.isReady("siphon", 420), "ready at start + duration");
+        assertTrue(tracker.remainingTicks("siphon", 419) > 0);
+        assertEquals(0, tracker.remainingTicks("siphon", 420), "ready at start + duration");
         assertEquals(0, tracker.remainingTicks("siphon", 5000), "never negative");
     }
 
@@ -42,12 +41,12 @@ class CooldownTrackerTest {
         CooldownTracker<String> tracker = CooldownTracker.<String>empty().started("siphon", 0, 100).started("siphon", 90, 20);
 
         assertEquals(20, tracker.remainingTicks("siphon", 90));
-        assertTrue(tracker.isReady("siphon", 110));
+        assertEquals(0, tracker.remainingTicks("siphon", 110));
     }
 
     @Test
     void aZeroDurationIsReadyAtOnce() {
-        assertTrue(CooldownTracker.<String>empty().started("siphon", 50, 0).isReady("siphon", 50));
+        assertEquals(0, CooldownTracker.<String>empty().started("siphon", 50, 0).remainingTicks("siphon", 50));
     }
 
     @Test
@@ -55,7 +54,7 @@ class CooldownTrackerTest {
         CooldownTracker<String> original = CooldownTracker.empty();
         original.started("siphon", 0, 100);
 
-        assertTrue(original.isReady("siphon", 0));
+        assertEquals(0, original.remainingTicks("siphon", 0));
         assertTrue(original.entries().isEmpty());
     }
 
@@ -73,7 +72,7 @@ class CooldownTrackerTest {
 
         CooldownTracker<String> cleared = tracker.cleared("verdict");
 
-        assertTrue(cleared.isReady("verdict", 10));
+        assertEquals(0, cleared.remainingTicks("verdict", 10));
         assertEquals(90, cleared.remainingTicks("siphon", 10));
         assertEquals(2590, tracker.remainingTicks("verdict", 10), "the original is untouched");
         assertTrue(cleared.cleared("never used").entries().equals(cleared.entries()), "clearing an unused ability changes nothing");

@@ -300,7 +300,7 @@ public final class FlowerVerdictPickGameTests {
 
         ReaperAbilities.cast(reaper, 4, 0);
         helper.assertValueEqual(verdictCooldownLeft(reaper, 0), 2000L, "100 s");
-        helper.assertValueEqual(scythes(helper).get(0).fillsWithStacks() && scythes(helper).get(0).isWeaponDamage(), true, "the scythe carries the pick");
+        helper.assertValueEqual(scythes(helper).get(0).isObjective(), true, "the scythe carries the pick");
         near(helper, scythes(helper).get(0).powerAtCast(), 20, "the 10 base and 10 extra Weapon Power, not the Otherworldly Power");
         runDelay(helper, scythes(helper).get(0), lookupOf(reaper));
 
@@ -371,8 +371,14 @@ public final class FlowerVerdictPickGameTests {
         CompoundTag saved = new CompoundTag();
         scythe.save(saved);
         VerdictScytheEntity again = (VerdictScytheEntity) net.minecraft.world.entity.EntityType.create(saved, helper.getLevel()).orElseThrow();
-        helper.assertTrue(again.isWeaponDamage() && again.fillsWithStacks(), "the picks survive a save");
+        helper.assertTrue(again.isObjective(), "the pick survives a save");
         near(helper, again.powerAtCast(), 10, "and so does the power");
+        // A scythe saved by an older version has the pick as two flags.
+        saved.remove("objective");
+        saved.putBoolean("weapon_damage", true);
+        saved.putBoolean("max_stacks", true);
+        helper.assertTrue(((VerdictScytheEntity) net.minecraft.world.entity.EntityType.create(saved, helper.getLevel()).orElseThrow()).isObjective(),
+                "and one saved with the two old flags loads with it");
 
         runDelay(helper, scythe, lookupOf(reaper));
         near(helper, lost(target), 10, "the landing used the 10 Weapon Power of the cast");

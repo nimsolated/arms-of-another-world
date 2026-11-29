@@ -1,6 +1,5 @@
 package io.github.nimsolated.armsofanotherworld.stats;
 
-import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberKind;
 import io.github.nimsolated.armsofanotherworld.hud.Connections;
 import io.github.nimsolated.armsofanotherworld.network.DamageNumberPayload;
 import javax.annotation.Nullable;

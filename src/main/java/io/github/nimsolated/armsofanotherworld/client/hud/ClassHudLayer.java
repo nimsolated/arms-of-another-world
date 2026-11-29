@@ -7,7 +7,7 @@ import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperCombat;
 import io.github.nimsolated.armsofanotherworld.framework.hud.ComboDisplay;
 import io.github.nimsolated.armsofanotherworld.framework.hud.CooldownText;
-import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberKind;
+import io.github.nimsolated.armsofanotherworld.stats.DamageNumberKind;
 import io.github.nimsolated.armsofanotherworld.framework.hud.HudFit;
 import io.github.nimsolated.armsofanotherworld.framework.hud.HudLayout;
 import io.github.nimsolated.armsofanotherworld.framework.hud.HudLayout.Rect;
@@ -357,13 +357,8 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
      * is drawn as rows of filled runs, with the same call that draws everything else here.
      */
     private static void drawSweep(GuiGraphics graphics, int x, int y, int size, float elapsedFraction) {
-        List<List<RadialSweep.Span>> rows = RadialSweep.rowSpans(size, elapsedFraction);
         int color = SWEEP_ALPHA << 24;
-        for (int row = 0; row < rows.size(); row++) {
-            for (RadialSweep.Span span : rows.get(row)) {
-                graphics.fill(x + span.start(), y + row, x + span.end(), y + row + 1, color);
-            }
-        }
+        RadialSweep.forEachSpan(size, elapsedFraction, (row, start, end) -> graphics.fill(x + start, y + row, x + end, y + row + 1, color));
     }
 
     private static void drawPadlock(GuiGraphics graphics, int centerX, int centerY) {
