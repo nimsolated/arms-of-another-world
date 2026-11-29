@@ -18,7 +18,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -92,8 +91,10 @@ public final class BloodSiphonVisualGameTests {
         try {
             ReaperAbilities.cast(reaper, 1, 0);
             BloodSiphonCast.tick(reaper, 20);
-            Vec3 far = helper.absoluteVec(new Vec3(2.5, 1, 40));
-            target.moveTo(far.x, far.y, far.z);
+            // Straight up, so the link can only break because of the distance: 40 blocks to the side would leave the template, where the link's lookup
+            // by id may not find the target at all.
+            target.moveTo(target.getX(), reaper.getY() + 40, target.getZ());
+            GameTestSupport.assertInsideTheTestArea(helper, target);
             BloodSiphonCast.tick(reaper, 40);
             BloodSiphonCast.tick(reaper, 60);
         } finally {

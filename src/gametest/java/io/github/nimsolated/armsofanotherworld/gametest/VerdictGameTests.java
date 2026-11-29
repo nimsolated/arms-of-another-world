@@ -242,7 +242,10 @@ public final class VerdictGameTests {
         ReaperAbilities.cast(reaper, 4, 0);
         VerdictScytheEntity scythe = scythes(helper).get(0);
 
-        helper.runAfterDelay(20, () -> target.setPos(target.getX() + 4, target.getY(), target.getZ() + 1));
+        helper.runAfterDelay(20, () -> {
+            target.setPos(target.getX() + 4, target.getY(), target.getZ() + 1);
+            GameTestSupport.assertInsideTheTestArea(helper, target);
+        });
         helper.runAfterDelay(30, () -> {
             helper.assertTrue(Math.abs(scythe.getX() - target.getX()) < 0.01 && Math.abs(scythe.getZ() - target.getZ()) < 0.01,
                     "the scythe is above the target's new place");

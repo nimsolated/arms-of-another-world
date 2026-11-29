@@ -168,6 +168,7 @@ public final class FlowerVerdictPickGameTests {
         CrimsonFlowerEntity flower = plantOne(helper, reaper);
         Mob golem = spawnAt(helper, EntityType.IRON_GOLEM, 0, 2);
         golem.setPos(flower.getX() + 2, flower.getY(), flower.getZ());
+        GameTestSupport.assertInsideTheTestArea(helper, golem);
         Mob creeper = around(helper, flower, 2.0, 120);
 
         flower.burst(helper.getLevel(), lookupOf(reaper));

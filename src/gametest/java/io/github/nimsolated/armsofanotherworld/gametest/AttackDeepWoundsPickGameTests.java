@@ -346,6 +346,7 @@ public final class AttackDeepWoundsPickGameTests {
         CrimsonFlowerEntity flower = helper.getLevel().getEntitiesOfClass(CrimsonFlowerEntity.class, helper.getBounds()).get(0);
         Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
         target.setPos(flower.getX() + 1, flower.getY(), flower.getZ());
+        GameTestSupport.assertInsideTheTestArea(helper, target);
 
         flower.burst(helper.getLevel(), lookupOf(reaper));
 

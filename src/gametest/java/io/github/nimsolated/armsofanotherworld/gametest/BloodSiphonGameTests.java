@@ -165,11 +165,13 @@ public final class BloodSiphonGameTests {
             }
         }
         target.moveTo(target.getX(), reaper.getY() + 17, target.getZ());
+        GameTestSupport.assertInsideTheTestArea(helper, target);
         BloodSiphonCast.tick(reaper, 20);
         helper.assertTrue(linked(reaper) || lost(target) > 0, "17 blocks away, behind a wall, the drain still lands");
         near(helper, lost(target), LEVEL_0_DRAIN, "one drain landed");
 
         target.moveTo(target.getX(), reaper.getY() + 19, target.getZ());
+        GameTestSupport.assertInsideTheTestArea(helper, target);
         BloodSiphonCast.tick(reaper, 40);
         helper.assertTrue(!linked(reaper), "19 blocks away the link is gone");
         near(helper, lost(target), LEVEL_0_DRAIN, "and no second drain landed");
