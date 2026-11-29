@@ -89,7 +89,8 @@ public final class DeepWoundsStacks {
             throw new IllegalArgumentException("the cap is at least one stack: " + cap);
         }
         OwnerStacks current = owners.get(owner);
-        List<Stack> stacks = new ArrayList<>(current == null ? List.of() : current.stacks());
+        // Expired stacks wait for the next bleed tick to be pruned, so a hit before it must not bring them back.
+        List<Stack> stacks = new ArrayList<>(current == null || current.expiresAt() < now ? List.of() : current.stacks());
         int room = Math.max(0, cap - stacks.size());
         for (int added = 0; added < Math.min(stacksToAdd, room); added++) {
             stacks.add(new Stack(powerSnapshot, otherworldly));

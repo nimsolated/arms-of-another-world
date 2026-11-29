@@ -15,6 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -87,12 +89,15 @@ public final class DeepWounds {
     /**
      * One bleed tick if one is due. {@code online} finds a Reaper by id and is a parameter so a test can supply players
      * that vanilla's player list does not hold. A Reaper who is offline or dead loses their stacks.
+     *
+     * @return whether the target bled this tick, with its sound and splash
      */
-    public static void tick(LivingEntity target, long now, Function<UUID, ServerPlayer> online) {
+    public static boolean tick(LivingEntity target, long now, Function<UUID, ServerPlayer> online) {
         DeepWoundsStacks state = target.getExistingDataOrNull(ReaperAttachments.DEEP_WOUNDS);
         if (state == null) {
-            return;
+            return false;
         }
+        DeepWoundsStacks before = state;
         for (UUID owner : state.owners().keySet()) {
             ServerPlayer reaper = online.apply(owner);
             if (reaper == null || !reaper.isAlive()) {
@@ -100,8 +105,11 @@ public final class DeepWounds {
             }
         }
         if (!state.due(now)) {
-            store(target, state);
-            return;
+            // Only a dropped owner changes anything between bleed ticks, and the players around are told only of changes.
+            if (state != before) {
+                store(target, state);
+            }
+            return false;
         }
 
         DeepWoundsStacks.Ticked ticked = state.tick(now, owner -> {
@@ -124,8 +132,20 @@ public final class DeepWounds {
                 target.hurt(ModDamageTypes.source(level, ModDamageTypes.OTHERWORLDLY_DAMAGE, reaper), damage.floatValue());
             }
         });
-        if (target.isAlive()) {
+        // The tick that only clears stacks that ran out deals nothing, so it does not sound like a bleed either.
+        if (target.isAlive() && !ticked.state().isEmpty()) {
             spatter(target, ModSounds.DEEP_WOUNDS_TICK.get(), 4, 0.6f);
+            return true;
+        }
+        return false;
+    }
+
+    /** The design document: the stacks vanish on a dimension change of the target. A player stays the same entity through a portal, so they are taken off here. */
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        Player player = event.getEntity();
+        if (!player.level().isClientSide() && player.hasData(ReaperAttachments.DEEP_WOUNDS)) {
+            player.removeData(ReaperAttachments.DEEP_WOUNDS);
+            DeepWoundsVisualSync.tell(player, DeepWoundsStacks.EMPTY);
         }
     }
 

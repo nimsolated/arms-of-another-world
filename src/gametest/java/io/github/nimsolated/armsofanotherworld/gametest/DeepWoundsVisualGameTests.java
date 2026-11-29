@@ -4,6 +4,7 @@ import static io.github.nimsolated.armsofanotherworld.gametest.ReaperCombatGameT
 
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWounds;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWoundsStacks;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWoundsVisualSync;
 import io.github.nimsolated.armsofanotherworld.network.DeepWoundsVisualPayload;
@@ -16,6 +17,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -82,6 +86,68 @@ public final class DeepWoundsVisualGameTests {
 
         helper.assertTrue(!heard.isEmpty(), "something was announced when the stacks ran out");
         helper.assertValueEqual(heard.get(heard.size() - 1).stacks(), 0, "the last word is that it stopped bleeding");
+        helper.succeed();
+    }
+
+    /** The ticks between two bleed ticks change nothing, so nothing is sent on them (twenty messages a second per target otherwise). */
+    @GameTest(template = TEMPLATE)
+    public static void theQuietTicksBetweenBleedTicksAnnounceNothing(GameTestHelper helper) {
+        ServerPlayer owner = GameTestSupport.fakePlayer(helper);
+        Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
+        DeepWounds.apply(owner, target, 2, 100, 10.0);
+        List<Announcement> heard = new ArrayList<>();
+        DeepWoundsVisualSync.observe((entity, stacks, expiresAt) -> {
+            if (entity == target) {
+                heard.add(new Announcement(stacks, expiresAt));
+            }
+        });
+        try {
+            for (long now = 101; now < 100 + DeepWoundsStacks.TICK_INTERVAL_TICKS; now++) {
+                DeepWounds.tick(target, now, uuid -> owner);
+            }
+        } finally {
+            DeepWoundsVisualSync.stopObserving();
+        }
+
+        helper.assertValueEqual(heard.size(), 0, "announcements on the ticks before the first bleed tick");
+        helper.succeed();
+    }
+
+    /** The tick that finds every stack run out deals nothing, so it must not play the bleed's sound and splash either. */
+    @GameTest(template = TEMPLATE)
+    public static void theTickThatClearsTheLastStackIsNotABleed(GameTestHelper helper) {
+        ServerPlayer owner = GameTestSupport.fakePlayer(helper);
+        Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
+        DeepWounds.apply(owner, target, 2, 100, 10.0);
+
+        helper.assertTrue(DeepWounds.tick(target, 100 + DeepWoundsStacks.TICK_INTERVAL_TICKS, uuid -> owner), "a tick with stacks bleeds");
+        long wellAfter = 100 + DeepWoundsStacks.DURATION_TICKS + 40;
+        helper.assertTrue(!DeepWounds.tick(target, wellAfter, uuid -> owner), "the tick that clears the run-out stacks does not bleed");
+        helper.assertTrue(!target.hasData(ReaperAttachments.DEEP_WOUNDS), "and the stacks are gone");
+        helper.succeed();
+    }
+
+    /** The design document: the stacks vanish on a dimension change of the target. A player is the same entity after a portal, so they would keep them. */
+    @GameTest(template = TEMPLATE)
+    public static void aPlayerWhoChangesDimensionStopsBleeding(GameTestHelper helper) {
+        ServerPlayer owner = GameTestSupport.fakePlayer(helper);
+        ServerPlayer victim = GameTestSupport.fakePlayer(helper);
+        DeepWounds.apply(owner, victim, 3, 100, 10.0);
+        helper.assertTrue(victim.hasData(ReaperAttachments.DEEP_WOUNDS), "the victim bleeds before the portal");
+        List<Announcement> heard = new ArrayList<>();
+        DeepWoundsVisualSync.observe((entity, stacks, expiresAt) -> {
+            if (entity == victim) {
+                heard.add(new Announcement(stacks, expiresAt));
+            }
+        });
+        try {
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(victim, Level.OVERWORLD, Level.NETHER));
+        } finally {
+            DeepWoundsVisualSync.stopObserving();
+        }
+
+        helper.assertTrue(!victim.hasData(ReaperAttachments.DEEP_WOUNDS), "no stacks after the portal");
+        helper.assertTrue(!heard.isEmpty() && heard.get(heard.size() - 1).stacks() == 0, "the players around are told it stopped bleeding");
         helper.succeed();
     }
 

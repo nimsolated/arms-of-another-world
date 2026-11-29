@@ -61,6 +61,23 @@ class DeepWoundsStacksTest {
         assertTrue(stacks.pruned(121).isEmpty());
     }
 
+    /** Expired stacks are only pruned on a bleed tick, so a hit between their expiry and that tick must not bring them back. */
+    @Test
+    void aHitAfterTheStacksExpiredStartsOverInsteadOfReviving() {
+        DeepWoundsStacks stacks = DeepWoundsStacks.EMPTY.hit(FIRST, 10, 6, 0);
+
+        stacks = stacks.hit(FIRST, 10, 1, 130);
+
+        assertEquals(1, stacks.stacks(FIRST), "the six from tick 0 ran out at 120");
+    }
+
+    @Test
+    void aHitOnTheLastTickOfTheStacksStillAddsToThem() {
+        DeepWoundsStacks stacks = DeepWoundsStacks.EMPTY.hit(FIRST, 10, 3, 0);
+
+        assertEquals(4, stacks.hit(FIRST, 10, 1, 120).stacks(FIRST));
+    }
+
     @Test
     void everyStackKeepsTheOtherworldlyPowerFromWhenItWasApplied() {
         DeepWoundsStacks stacks = DeepWoundsStacks.EMPTY.hit(FIRST, 10, 1, 0).hit(FIRST, 30, 1, 5);
