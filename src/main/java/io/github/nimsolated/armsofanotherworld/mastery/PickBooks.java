@@ -1,5 +1,6 @@
 package io.github.nimsolated.armsofanotherworld.mastery;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,6 +18,10 @@ public final class PickBooks {
         if (BOOKS.putIfAbsent(book.classId(), book) != null) {
             throw new IllegalStateException("a pick book is already registered for " + book.classId());
         }
+    }
+
+    public static Collection<ClassPickBook> all() {
+        return BOOKS.values();
     }
 
     public static Optional<ClassPickBook> of(ResourceLocation classId) {

@@ -30,6 +30,7 @@ import io.github.nimsolated.armsofanotherworld.crimsonreaper.ModSounds;
 import io.github.nimsolated.armsofanotherworld.network.ModNetwork;
 import io.github.nimsolated.armsofanotherworld.stats.DamageNumberSync;
 import io.github.nimsolated.armsofanotherworld.stats.DamageStatsHandler;
+import io.github.nimsolated.armsofanotherworld.mastery.WeaponLooks;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWoundsPower;
 import io.github.nimsolated.armsofanotherworld.stats.TimedAttributeBoosts;
@@ -78,6 +79,8 @@ public final class ArmsOfAnotherWorld {
         NeoForge.EVENT_BUS.addListener(HudSync::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(CrimsonPactCast::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(TimedAttributeBoosts::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(WeaponLooks::onLogin);
+        NeoForge.EVENT_BUS.addListener(WeaponLooks::onClone);
         NeoForge.EVENT_BUS.addListener(DeepWoundsPower::onPlayerTick);
         // Mastery pacing and the class timings are server decisions, so the config is per world and synced to clients.
         modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);

@@ -33,7 +33,9 @@ public final class ReaperPicks {
     public static final ResourceLocation FLOWER_GUARD_ID = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "crimson_flower_guard");
 
     public static final ClassPickBook BOOK = new ClassPickBook(ModClasses.CRIMSON_REAPER,
-            List.of(SIPHON_LEVEL, PACT_LEVEL, FLOWER_LEVEL, VERDICT_LEVEL, ATTACKS_LEVEL, DEEP_WOUNDS_LEVEL), CAPSTONE_LEVEL, List.of(COUNTER_VERDICT_KILLS));
+            List.of(SIPHON_LEVEL, PACT_LEVEL, FLOWER_LEVEL, VERDICT_LEVEL, ATTACKS_LEVEL, DEEP_WOUNDS_LEVEL), CAPSTONE_LEVEL, List.of(COUNTER_VERDICT_KILLS),
+            // The scythe's look changes at level 8 (thorns and a glowing edge) and at level 10 (a longer, jagged blade and the sigil halo).
+            List.of(ATTACKS_LEVEL, CAPSTONE_LEVEL));
 
     private ReaperPicks() {
     }
