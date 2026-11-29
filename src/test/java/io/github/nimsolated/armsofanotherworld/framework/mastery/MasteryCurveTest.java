@@ -34,6 +34,16 @@ class MasteryCurveTest {
         assertEquals(expectedTotal, curve.totalXpForLevel(level));
     }
 
+    /** The design document's round(): a cost that ends in exactly .5 goes up, never to the nearest even number. */
+    @Test
+    void aCostThatEndsInAHalfRoundsUpAsTheFormulaSays() {
+        MasteryCurve curve = new MasteryCurve(10.5, 1, 2);
+
+        assertEquals(11, curve.xpForLevel(1), "round(10.5)");
+        assertEquals(21, curve.xpForLevel(2), "round(21.0)");
+        assertEquals(13, new MasteryCurve(12.5, 1, 1).xpForLevel(1), "round(12.5)");
+    }
+
     @Test
     void levelZeroCostsNothing() {
         assertEquals(0, designCurve().totalXpForLevel(0));

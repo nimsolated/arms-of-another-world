@@ -30,7 +30,8 @@ public final class MasteryCurve {
         // Each cost stays under this share of a long, so the running total cannot overflow either.
         double largestAllowedCost = (double) (Long.MAX_VALUE / maxLevel);
         for (int level = 1; level <= maxLevel; level++) {
-            double cost = Math.rint(baseXp * Math.pow(level, exponent));
+            // round() as the design document writes it: a half goes up, where rint would go to the nearest even number.
+            double cost = Math.floor(baseXp * Math.pow(level, exponent) + 0.5);
             if (!(cost >= 1) || cost > largestAllowedCost) {
                 throw new IllegalArgumentException("level " + level + " would cost " + cost + " experience");
             }

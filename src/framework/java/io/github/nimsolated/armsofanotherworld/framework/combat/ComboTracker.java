@@ -49,9 +49,15 @@ public final class ComboTracker {
         return index;
     }
 
-    /** Forgets the string, for when the class is left, the weapon is dropped or the player dies. */
-    public void reset() {
+    /**
+     * Forgets the string, for when the class is left, the weapon is dropped or the player dies.
+     *
+     * @return whether there was a string to forget
+     */
+    public boolean reset() {
+        boolean hadString = hasHit;
         next = 0;
         hasHit = false;
+        return hadString;
     }
 }

@@ -5,7 +5,9 @@ import io.github.nimsolated.armsofanotherworld.classes.ClassWeaponItem;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.combat.AttackHold;
+import io.github.nimsolated.armsofanotherworld.framework.combat.ComboTracker;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
+import io.github.nimsolated.armsofanotherworld.hud.ComboHudSync;
 import io.github.nimsolated.armsofanotherworld.hud.Connections;
 import io.github.nimsolated.armsofanotherworld.network.AttackInputPayload.Action;
 import io.github.nimsolated.armsofanotherworld.network.ReapDashPayload;
@@ -60,8 +62,28 @@ public final class ReaperInput {
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             long now = player.level().getGameTime();
+            forgetTheStringWhenTheClassIsLeft(player);
             tickHold(player, now);
             tickDash(player, now);
+        }
+    }
+
+    /**
+     * The design document: the combo resets when the class is switched away, when the weapon is dropped and on death. A short attunement can bring
+     * the class back inside the combo window, so the string and any hold are forgotten as soon as the Reaper is not active.
+     */
+    private static void forgetTheStringWhenTheClassIsLeft(ServerPlayer player) {
+        ComboTracker combo = player.getExistingDataOrNull(ReaperAttachments.COMBO);
+        AttackHold hold = player.getExistingDataOrNull(ReaperAttachments.ATTACK_HOLD);
+        // A player who never swung the scythe has neither, which keeps the common tick free.
+        if ((combo == null && hold == null) || isActiveReaper(player)) {
+            return;
+        }
+        if (combo != null && combo.reset()) {
+            ComboHudSync.send(player, 0, 0);
+        }
+        if (hold != null) {
+            hold.cancel();
         }
     }
 
