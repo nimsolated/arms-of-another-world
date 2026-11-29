@@ -13,9 +13,9 @@ public final class StackDisplay {
     /** What was last said about one target: its stacks and their most, when they run out, and when it was said. */
     public record Entry(int stacks, int max, long expiresAt, long updatedAt) {
 
-        /** Over at the tick it expires on, and a target with no stacks has nothing to show. */
+        /** Still there on the tick it expires on (as the server keeps it) and over after, and a target with no stacks has nothing to show. */
         boolean live(long now) {
-            return stacks > 0 && expiresAt > now;
+            return stacks > 0 && expiresAt >= now;
         }
     }
 

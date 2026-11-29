@@ -159,6 +159,23 @@ public final class CrimsonFlowerGameTests {
         helper.succeed();
     }
 
+    /**
+     * The burst credits its owner wherever they are on the server, as Verdict does. A fake player is not in the level's player list, like an owner
+     * who went through a portal, so only the server-wide lookup finds them.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void theBurstCreditsItsOwnerFoundAnywhereOnTheServer(GameTestHelper helper) {
+        ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 3);
+        Mob near = spawnAt(helper, EntityType.CREEPER, 0, 4);
+        CrimsonFlowerEntity flower = plantOne(helper, reaper);
+
+        flower.burst(helper.getLevel(), id -> id.equals(reaper.getUUID()) ? reaper : null);
+
+        DamageSource source = near.getLastDamageSource();
+        helper.assertTrue(source != null && source.getEntity() == reaper, "the burst is credited to its owner");
+        helper.succeed();
+    }
+
     @GameTest(template = TEMPLATE)
     public static void thePowerIsStoredAtPlantingSoAPactThatEndsBeforeTheBurstStillCountsAndResistanceApplies(GameTestHelper helper) {
         ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 3);

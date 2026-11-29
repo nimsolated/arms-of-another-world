@@ -72,6 +72,7 @@ public final class ArmsOfAnotherWorld {
         NeoForge.EVENT_BUS.addListener(ReaperCombat::onAttackEntity);
         NeoForge.EVENT_BUS.addListener(ReaperInput::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(DeepWounds::onEntityTick);
+        NeoForge.EVENT_BUS.addListener(DeepWounds::onChangedDimension);
         NeoForge.EVENT_BUS.addListener(DeepWoundsVisualSync::onStartTracking);
         NeoForge.EVENT_BUS.addListener(BloodSiphonSync::onStartTracking);
         NeoForge.EVENT_BUS.addListener(CrimsonPactSync::onStartTracking);

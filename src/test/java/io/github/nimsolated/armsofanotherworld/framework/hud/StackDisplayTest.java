@@ -39,11 +39,11 @@ class StackDisplayTest {
     }
 
     @Test
-    void anEntryIsOverAtItsExpiryTickAndNeverShown() {
+    void anEntryIsStillShownOnItsExpiryTickLikeTheServerKeepsItAndOverAfter() {
         Map<Integer, Entry> entries = Map.of(7, entry(4, NOW, NOW - 100));
 
-        assertEquals(Optional.empty(), StackDisplay.choose(entries, 7, NOW), "expired exactly now");
-        assertEquals(Optional.of(entry(4, NOW, NOW - 100)), StackDisplay.choose(entries, 7, NOW - 1), "still running a tick earlier");
+        assertEquals(Optional.of(entry(4, NOW, NOW - 100)), StackDisplay.choose(entries, 7, NOW), "the last tick of the stacks");
+        assertEquals(Optional.empty(), StackDisplay.choose(entries, 7, NOW + 1), "over a tick later");
     }
 
     @Test

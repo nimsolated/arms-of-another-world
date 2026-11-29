@@ -245,8 +245,8 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
         entityData.set(BURSTING, true);
         lingerTicks = FlowerPhase.LINGER_TICKS;
         float damage = (float) CrimsonFlowerMath.burstDamage(opAtPlanting, ServerConfig.crimsonFlowerDamageShare());
-        // The owner is the cause only when they are around, so a burst that outlives them still hurts but credits nobody.
-        Player owner = ownerId == null ? null : serverLevel.getPlayerByUUID(ownerId);
+        // The owner is the cause when they are anywhere on the server, as for Verdict, so a burst that outlives them still hurts but credits nobody.
+        ServerPlayer owner = ownerId == null ? null : online.apply(ownerId);
         DamageSource source = owner == null
                 ? ModDamageTypes.source(serverLevel, ModDamageTypes.OTHERWORLDLY_DAMAGE)
                 : ModDamageTypes.source(serverLevel, ModDamageTypes.OTHERWORLDLY_DAMAGE, owner);
@@ -256,10 +256,9 @@ public final class CrimsonFlowerEntity extends Entity implements GeoEntity {
                 entity -> canBeHit(entity) && entity.getBoundingBox().distanceToSqr(position()) <= radius * radius)) {
             boolean landed = target.hurt(source, damage);
             // The same rule as the attack button: a bloodless target is hurt but does not bleed. An owner who is not around gives no stacks.
-            ServerPlayer stackOwner = ownerId == null ? null : online.apply(ownerId);
-            if (stacksByDistance && landed && stackOwner != null && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
+            if (stacksByDistance && landed && owner != null && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
                 double distance = Math.sqrt(target.getBoundingBox().distanceToSqr(position()));
-                DeepWounds.apply(stackOwner, target, CrimsonFlowerMath.stacksAt(distance, radius), serverLevel.getGameTime(), weaponPowerAtPlanting, opAtPlanting);
+                DeepWounds.apply(owner, target, CrimsonFlowerMath.stacksAt(distance, radius), serverLevel.getGameTime(), weaponPowerAtPlanting, opAtPlanting);
             }
             if (sparked++ < MOST_SPARKED_TARGETS) {
                 serverLevel.sendParticles(ModParticles.OTHERWORLD_SPARK.get(), target.getX(), target.getY(0.6), target.getZ(), SPARKS_PER_TARGET,
