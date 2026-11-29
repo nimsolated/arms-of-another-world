@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWoundsStacks;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ModParticles;
-import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsVisualStore;
+import io.github.nimsolated.armsofanotherworld.hud.VisualStores;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -19,14 +19,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 
 /**
  * Shows Deep Wounds on whatever is bleeding: a row of six blood drops over its head, one lit for each stack and the rest dark, a second row of
  * six above it once there are more than six stacks (the Deeper Wounds pick allows twelve), and blood dripping from its body that gets faster
- * with more stacks. What is shown comes from {@link DeepWoundsVisualStore}.
+ * with more stacks. What is shown comes from {@link io.github.nimsolated.armsofanotherworld.hud.VisualStores#DEEP_WOUNDS}.
  */
 @EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
 public final class DeepWoundsClient {
@@ -54,9 +53,9 @@ public final class DeepWoundsClient {
         if (entity.level() == null || entity.isInvisible()) {
             return;
         }
-        int stacks = DeepWoundsVisualStore.stacks(entity.getId(), entity.level().getGameTime());
-        if (stacks > 0) {
-            drawDrops(event.getPoseStack(), event.getMultiBufferSource(), minecraft, entity, stacks);
+        VisualStores.Wounds wounds = VisualStores.DEEP_WOUNDS.live(entity.getId(), entity.level().getGameTime());
+        if (wounds != null) {
+            drawDrops(event.getPoseStack(), event.getMultiBufferSource(), minecraft, entity, wounds.stacks());
         }
     }
 
@@ -93,12 +92,12 @@ public final class DeepWoundsClient {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || DeepWoundsVisualStore.entries().isEmpty()) {
+        if (level == null || VisualStores.DEEP_WOUNDS.entries().isEmpty()) {
             return;
         }
         long now = level.getGameTime();
-        DeepWoundsVisualStore.prune(now, id -> level.getEntity(id) instanceof LivingEntity living && living.isAlive());
-        for (Map.Entry<Integer, DeepWoundsVisualStore.Entry> entry : DeepWoundsVisualStore.entries().entrySet()) {
+        VisualStores.DEEP_WOUNDS.prune(now, id -> level.getEntity(id) instanceof LivingEntity living && living.isAlive());
+        for (Map.Entry<Integer, VisualStores.Wounds> entry : VisualStores.DEEP_WOUNDS.entries().entrySet()) {
             Entity entity = level.getEntity(entry.getKey());
             if (entity != null && level.random.nextFloat() < entry.getValue().stacks() * DRIP_CHANCE_PER_STACK) {
                 level.addParticle(ModParticles.BLOOD_DRIP.get(),
@@ -107,10 +106,5 @@ public final class DeepWoundsClient {
                         entity.getZ() + (level.random.nextFloat() - 0.5) * entity.getBbWidth(), 0.0, 0.0, 0.0);
             }
         }
-    }
-
-    @SubscribeEvent
-    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        DeepWoundsVisualStore.clear();
     }
 }

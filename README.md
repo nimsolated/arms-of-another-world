@@ -50,7 +50,13 @@ holding the scythe, runs the check of the work in progress in `ScreenshotDirecto
 `runs/shots/screenshots/` and closes the game. It opens a game window for a short while (silent: the narrator screen, the music and the tutorial hints are turned off), and nothing in it happens unless the game is
 started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 
-Today that check is the scythe's mastery look one: the player's mastery is set to level 7, 8 and 10 in turn, and each time the client must read its own look (0, 1 and 2) and draw it in the player's hands; it takes a picture in first person and in third person from the front for each (it fails the run otherwise).
+Today it checks the client fixes of the audit, and fails the run when one goes wrong:
+- a login clears everything the client was told about the world before it (as a server switch behind a proxy needs);
+- right after a login, with no class weapon held, the mastery menu shows the player's real level;
+- with the scythe held, G opens the inventory and Tab does not;
+- with "Sneak: Toggle" on, a tap of the sneak key casts Crimson Pact.
+
+It takes a picture of the mastery menu and one of the HUD in first person.
 The checks of finished work stay in the history of `ScreenshotDirector`.
 CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
 are kept as the `screenshots` artifact of the run.

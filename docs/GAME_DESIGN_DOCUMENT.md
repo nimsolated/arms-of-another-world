@@ -164,7 +164,7 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 | Ability 2 | Left shift | Yes | D |
 | Ability 3 | E | Yes | D |
 | Ultimate | R | Yes | D |
-| Open inventory while a class weapon is held | Tab | Yes | P |
+| Open inventory while a class weapon is held | G | Yes | D |
 | Mastery menu | M | Yes | P |
 
 **As built:** the four keys are in the controls menu under "Arms of Another World" and can be rebound. A press while a
@@ -172,9 +172,10 @@ class weapon is held and no screen is open is sent to the server, which casts th
 active class (the client never decides). Only ability 1, Blood Siphon, exists so far, and the other keys do nothing
 yet. Right click is already overridden: while a class weapon is held it stops using items and placing blocks, and with
 them opening doors and chests and trading, until the weapon is put away. E is overridden too: while a class weapon is held, no
-screen is open and ability 3 is on the inventory key (the default), E casts ability 3 and Tab opens the inventory,
-the way vanilla does in survival and in creative. With the weapon away, or ability 3 on another key, E opens the
-inventory as usual and Tab does nothing. Cooldowns are saved with the player
+screen is open and ability 3 is on the inventory key (the default), E casts ability 3 and G opens the inventory,
+the way vanilla does in survival and in creative. G and not Tab, because Tab is vanilla's player list and opening a
+screen would hide it. With the weapon away, or ability 3 on another key, E opens the inventory as usual and G does
+nothing. Cooldowns are saved with the player
 and kept through death and logout, as the tick they are ready at, so they also run while the weapon is put away.
 
 **Shift as built:** while a class weapon is held, no screen is open and ability 2 is on the same key as sneak (the
@@ -182,10 +183,12 @@ default), a tap of that key shorter than the tap threshold casts ability 2, and 
 The sneak is held back on the client for that moment, and the cast is sent when the key is let go. The tap threshold is
 a client setting (`controls.shiftTapThresholdSeconds`, section 12), because the server never sees the key. The key is
 checked once a tick, so a tap shorter than a tick can be missed. When ability 2 is bound to another key, sneak works at
-once and that key casts on press, like the other abilities.
+once and that key casts on press, like the other abilities. With the vanilla option "Sneak: Toggle" on, a tap is what
+toggles sneaking and the key reads as held from then on, so a tap cannot be told from a hold: the key then casts ability
+2 on press and also toggles sneaking, as it does without the mod.
 
 **Handling of the vanilla clashes (P):** while a class weapon is active, right click does not use items or place
-blocks, E does not open the inventory (Tab does), and left shift sneaks only when held longer than 0.25 s. A tap
+blocks, E does not open the inventory (G does), and left shift sneaks only when held longer than 0.25 s. A tap
 shorter than that casts Crimson Pact instead.
 
 | Variable | Default | Range | Unit | Status |

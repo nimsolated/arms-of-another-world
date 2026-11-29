@@ -2,20 +2,19 @@ package io.github.nimsolated.armsofanotherworld.client;
 
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ModParticles;
-import io.github.nimsolated.armsofanotherworld.hud.PactAuraVisualStore;
+import io.github.nimsolated.armsofanotherworld.hud.VisualStores;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * Draws the aura of every Crimson Pact near the player: a ring of blood drops that circle the Reaper, and teal Otherworldly motes that
  * rise off their shoulders. In the last second the drops thin out so that the end can be seen coming. What Pacts there are comes from
- * {@link PactAuraVisualStore}.
+ * {@link io.github.nimsolated.armsofanotherworld.hud.VisualStores#PACT_AURAS}.
  */
 @EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
 public final class CrimsonPactClient {
@@ -34,13 +33,13 @@ public final class CrimsonPactClient {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || PactAuraVisualStore.auras().isEmpty()) {
+        if (level == null || VisualStores.PACT_AURAS.entries().isEmpty()) {
             return;
         }
         long now = level.getGameTime();
         // A dead Reaper's aura goes with them: the server has nothing to announce for a death.
-        PactAuraVisualStore.prune(now, id -> level.getEntity(id) instanceof Entity reaper && reaper.isAlive());
-        for (var aura : PactAuraVisualStore.auras().entrySet()) {
+        VisualStores.PACT_AURAS.prune(now, id -> level.getEntity(id) instanceof Entity reaper && reaper.isAlive());
+        for (var aura : VisualStores.PACT_AURAS.entries().entrySet()) {
             Entity reaper = level.getEntity(aura.getKey());
             if (reaper == null) {
                 continue;
@@ -60,10 +59,5 @@ public final class CrimsonPactClient {
                         0.0, MOTE_RISE_BLOCKS_PER_TICK, 0.0);
             }
         }
-    }
-
-    @SubscribeEvent
-    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        PactAuraVisualStore.clear();
     }
 }

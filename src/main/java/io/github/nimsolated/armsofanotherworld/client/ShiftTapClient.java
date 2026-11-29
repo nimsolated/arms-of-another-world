@@ -26,9 +26,17 @@ public final class ShiftTapClient {
     private ShiftTapClient() {
     }
 
-    /** Whether a tap of the sneak key is what casts ability 2, so the cast must not also be sent on press. */
+    /** A tap that was under way when the world was left must not be sent in the next one. */
+    public static void reset() {
+        heldTicks = 0;
+    }
+
+    /**
+     * Whether a tap of the sneak key is what casts ability 2, so the cast must not also be sent on press. With "Sneak: Toggle" a tap is what
+     * toggles sneaking and the key reads as held from then on, so a tap can never be told apart: the cast is sent on press instead.
+     */
     static boolean abilityTwoIsOnTheSneakKey(Minecraft minecraft) {
-        return AbilityKeys.ABILITY_2.getKey().equals(minecraft.options.keyShift.getKey());
+        return AbilityKeys.ABILITY_2.getKey().equals(minecraft.options.keyShift.getKey()) && !minecraft.options.toggleCrouch().get();
     }
 
     @SubscribeEvent
