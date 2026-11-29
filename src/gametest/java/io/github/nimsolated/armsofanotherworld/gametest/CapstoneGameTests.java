@@ -251,9 +251,11 @@ public final class CapstoneGameTests {
         ReaperAbilities.cast(reaper, 1, 0);
 
         target.moveTo(target.getX(), reaper.getY() + 23, target.getZ());
+        GameTestSupport.assertInsideTheTestArea(helper, target);
         BloodSiphonCast.tick(reaper, 20);
         helper.assertTrue(linked(reaper), "23 blocks away it holds (18 blocks broke the usual link)");
         target.moveTo(target.getX(), reaper.getY() + 25, target.getZ());
+        GameTestSupport.assertInsideTheTestArea(helper, target);
         BloodSiphonCast.tick(reaper, 40);
         helper.assertTrue(!linked(reaper), "25 blocks away it breaks");
         cleanUp(helper);
@@ -415,6 +417,7 @@ public final class CapstoneGameTests {
 
         Mob target = spawnAt(helper, EntityType.CREEPER, 0, 4);
         target.setPos(flower.getX() + 1, flower.getY(), flower.getZ());
+        GameTestSupport.assertInsideTheTestArea(helper, target);
         flower.burst(helper.getLevel(), lookupOf(reaper));
         helper.assertTrue(lost(target) > 0, "others are hurt as before");
         cleanUp(helper);

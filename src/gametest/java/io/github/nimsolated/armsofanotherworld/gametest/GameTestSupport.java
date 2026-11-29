@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
@@ -95,11 +96,14 @@ final class GameTestSupport {
     }
 
     /**
-     * Fails unless the entity stands inside the test's template. A test only waits for the template's own chunks, so the next chunk over can still be
-     * hidden from entity searches when it starts, and an entity standing there is then not found (#119).
+     * Fails unless the entity stands within the test template's footprint, at any height. A test only waits for the template's own chunks, so the
+     * next chunk over can still be hidden from entity searches and lookups by id when it starts, and an entity standing there is then not found
+     * (#119). A chunk is a whole column, so the height does not matter.
      */
     static void assertInsideTheTestArea(GameTestHelper helper, Entity entity) {
-        helper.assertTrue(helper.getBounds().contains(entity.position()), "the test must place its " + entity.getType().getDescription().getString()
-                + " inside its template, not at " + helper.relativeVec(entity.position()));
+        AABB area = helper.getBounds();
+        boolean inside = entity.getX() >= area.minX && entity.getX() < area.maxX && entity.getZ() >= area.minZ && entity.getZ() < area.maxZ;
+        helper.assertTrue(inside, "the test must place its " + entity.getType().getDescription().getString() + " inside its template, not at "
+                + helper.relativeVec(entity.position()));
     }
 }

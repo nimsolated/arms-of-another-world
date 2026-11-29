@@ -60,6 +60,7 @@ public final class XpEventsGameTests {
 
     private static Mob spawn(GameTestHelper helper, EntityType<? extends Mob> type) {
         Mob mob = helper.spawnWithNoFreeWill(type, 1, 1, 1);
+        GameTestSupport.assertInsideTheTestArea(helper, mob);
         mob.setNoGravity(true);
         return mob;
     }

@@ -57,6 +57,7 @@ public final class DamageTypeGameTests {
 
     private static Pig spawnPig(GameTestHelper helper) {
         Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, 1, 1, 1);
+        GameTestSupport.assertInsideTheTestArea(helper, pig);
         pig.setNoGravity(true);
         pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
         pig.setHealth(HEALTH);
