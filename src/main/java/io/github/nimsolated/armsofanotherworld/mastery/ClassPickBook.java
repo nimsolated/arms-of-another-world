@@ -7,18 +7,25 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * What a class offers as mastery picks: the levels that have an A/B pick, and the level above them that enhances everything without a
- * pick. The texts are found by name, so a class only has to put its texts in the language file under the keys below.
+ * pick. The texts are found by name, so a class only has to put its texts in the language file under the keys below. It also lists the
+ * class's counters and the levels at which its weapon's look changes ({@code lookLevels}, see {@code MasteryLooks}).
  */
-public record ClassPickBook(ResourceLocation classId, List<Integer> pickLevels, int capstoneLevel, List<String> counters) {
+public record ClassPickBook(ResourceLocation classId, List<Integer> pickLevels, int capstoneLevel, List<String> counters, List<Integer> lookLevels) {
 
     /** A class with no counters. */
     public ClassPickBook(ResourceLocation classId, List<Integer> pickLevels, int capstoneLevel) {
         this(classId, pickLevels, capstoneLevel, List.of());
     }
 
+    /** A class whose weapon has no mastery looks. */
+    public ClassPickBook(ResourceLocation classId, List<Integer> pickLevels, int capstoneLevel, List<String> counters) {
+        this(classId, pickLevels, capstoneLevel, counters, List.of());
+    }
+
     public ClassPickBook {
         pickLevels = List.copyOf(pickLevels);
         counters = List.copyOf(counters);
+        lookLevels = List.copyOf(lookLevels);
         if (pickLevels.isEmpty()) {
             throw new IllegalArgumentException("a class with a pick book has at least one pick level");
         }

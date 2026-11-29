@@ -46,6 +46,9 @@ public final class MasteryService {
         int before = levelOf(player, classId);
         player.setData(ModAttachments.MASTERY, player.getData(ModAttachments.MASTERY).with(classId, xp));
         int after = levelOf(player, classId);
+        if (after != before) {
+            WeaponLooks.update(player);
+        }
 
         LevelChange change = new LevelChange(before, after);
         if (change.rose()) {

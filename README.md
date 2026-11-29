@@ -50,7 +50,7 @@ holding the scythe, runs the check of the work in progress in `ScreenshotDirecto
 `runs/shots/screenshots/` and closes the game. It opens a game window for a short while (silent: the narrator screen, the music and the tutorial hints are turned off), and nothing in it happens unless the game is
 started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 
-Today that check is the ability icon one: the client's HUD must reach the top mastery level with every ability ready, and then show every ability halfway through its cooldown; it takes a picture of each (it fails the run otherwise).
+Today that check is the scythe's mastery look one: the player's mastery is set to level 7, 8 and 10 in turn, and each time the client must read its own look (0, 1 and 2) and draw it in the player's hands; it takes a picture in first person and in third person from the front for each (it fails the run otherwise).
 The checks of finished work stay in the history of `ScreenshotDirector`.
 CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
 are kept as the `screenshots` artifact of the run.

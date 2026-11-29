@@ -9,8 +9,11 @@ import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
 import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
 import io.github.nimsolated.armsofanotherworld.hud.HudState;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
+import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
+import io.github.nimsolated.armsofanotherworld.mastery.WeaponLooks;
 import java.util.List;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.NarratorStatus;
 import net.minecraft.client.Screenshot;
@@ -52,8 +55,8 @@ import org.slf4j.Logger;
  * <p>It holds only the check of the work in progress, so a run stays short. With none in progress the run still loads the client, opens
  * a world and closes, which is what the CI job needs to catch a crash while the client loads. The checks of finished work (the swing and
  * ability pictures, the charge and dash check, the mastery menu check, the Blood Siphon and Crimson Pact pick check, the Crimson Flower and
- * Verdict pick check, the attack and Deep Wounds pick check, the level 10 check) are in the git history of this file and can be brought back when that work
- * changes again. The check in it now is the ability icon check.
+ * Verdict pick check, the attack and Deep Wounds pick check, the level 10 check, the ability icon check) are in the git history of this file and can be brought back when that work
+ * changes again. The check in it now is the scythe's mastery look check.
  */
 @EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
 public final class ScreenshotDirector {
@@ -78,11 +81,14 @@ public final class ScreenshotDirector {
     // pace when the game draws slowly (CI draws with software rendering). Each wait has a long limit, past which it fails.
     private static final int PICKS_SETTLE_TICKS = 10;
     private static final int PICKS_WAIT_LIMIT_TICKS = 400;
-    private static final int TOP_LEVEL = 10;
-    private static final List<ResourceLocation> ABILITIES = List.of(ReaperAbilities.BLOOD_SIPHON, ReaperAbilities.CRIMSON_PACT, ReaperAbilities.CRIMSON_FLOWER,
-            ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD);
+    /** The levels the check sets, one for each look: the base look below level 8, then level 8's and level 10's. */
+    private static final int[] LOOK_LEVELS = {7, 8, 10};
+    /** Set the level, wait for the look and take the first person picture, turn to third person, take that picture, wait for it. */
+    private static final int STAGES_PER_LOOK = 5;
+    /** The halo is held at this turn for the pictures, so they are comparable from one run to the next. */
+    private static final float HALO_PICTURE_ANGLE = 0.6f;
     private enum Phase {
-        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, CHECKING_THE_ICONS, FINISHING, DONE
+        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, CHECKING_THE_LOOKS, FINISHING, DONE
     }
 
     private static Phase phase = Phase.WAITING_FOR_THE_GAME;
@@ -145,10 +151,10 @@ public final class ScreenshotDirector {
                 if (ticksInPhase == 1) {
                     setUpTheScene(minecraft);
                 } else if (ticksInPhase >= TICKS_TO_SETTLE_IN_THE_WORLD) {
-                    enter(Phase.CHECKING_THE_ICONS);
+                    enter(Phase.CHECKING_THE_LOOKS);
                 }
             }
-            case CHECKING_THE_ICONS -> checkTheIcons(minecraft);
+            case CHECKING_THE_LOOKS -> checkTheLooks(minecraft);
             case FINISHING -> {
                 if (ticksInPhase >= TICKS_TO_FINISH_WRITING) {
                     close(minecraft);
@@ -161,7 +167,7 @@ public final class ScreenshotDirector {
 
     @SubscribeEvent
     public static void onFrameEnd(RenderFrameEvent.Post event) {
-        if (ENABLED && phase == Phase.CHECKING_THE_ICONS && shotName != null) {
+        if (ENABLED && phase == Phase.CHECKING_THE_LOOKS && shotName != null) {
             Minecraft minecraft = Minecraft.getInstance();
             Screenshot.grab(minecraft.gameDirectory, "01_" + shotName + ".png", minecraft.getMainRenderTarget(), message -> LOGGER.info("[screenshots] {}", message.getString()));
             shotName = null;
@@ -169,63 +175,64 @@ public final class ScreenshotDirector {
     }
 
     /**
-     * The ability icons on the HUD as the real client draws them: at the top mastery level with nothing cooling down, then with every ability halfway
-     * through its cooldown, so the sweep is drawn over each icon. Fails if the client never gets that HUD state.
+     * The scythe's mastery looks as the real client draws them. The player's mastery is set to level 7, 8 and 10 in turn; at each, the client's own
+     * synced look must read 0, 1 and 2 and the scythe renderer must have drawn that look in the player's hands, and a picture is taken in first person
+     * and in third person from the front, with the halo held still. Fails otherwise.
      */
-    private static void checkTheIcons(Minecraft minecraft) {
+    private static void checkTheLooks(Minecraft minecraft) {
         IntegratedServer server = minecraft.getSingleplayerServer();
         int waited = ticksInPhase - stageStart;
-        HudState hud = HudStore.get();
-        switch (stage) {
+        int look = stage / STAGES_PER_LOOK;
+        int step = stage % STAGES_PER_LOOK;
+        look(minecraft, 0.0f, 0.0f);
+        if (look >= LOOK_LEVELS.length) {
+            if (shotName == null) {
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+                enter(Phase.FINISHING);
+            }
+            return;
+        }
+        switch (step) {
             case 0 -> {
+                ScytheRenderer.holdHaloAngle(HALO_PICTURE_ANGLE);
+                minecraft.options.setCameraType(CameraType.FIRST_PERSON);
                 minecraft.options.hideGui = false;
-                look(minecraft, 0.0f, 0.0f);
-                server.execute(() -> server.getPlayerList().getPlayer(minecraft.player.getUUID())
-                        .setData(ReaperAttachments.ABILITY_COOLDOWNS, CooldownTracker.<ResourceLocation>empty()));
+                int level = LOOK_LEVELS[look];
+                server.execute(() -> {
+                    ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
+                    MasteryService.setXp(player, ModClasses.CRIMSON_REAPER, ServerConfig.masteryCurve().totalXpForLevel(level));
+                });
                 nextStage();
             }
             case 1 -> {
-                look(minecraft, 0.0f, 0.0f);
-                if (waited >= PICKS_SETTLE_TICKS && hud != null && hud.masteryLevel() >= TOP_LEVEL && hud.cooldowns().isEmpty()) {
-                    LOGGER.info("[screenshots] Icon check: the HUD is drawn at level {} with every ability ready", hud.masteryLevel());
-                    shotName = "hud_ability_icons";
+                int synced = WeaponLooks.tier(minecraft.player, ModClasses.CRIMSON_REAPER);
+                int drawn = ScytheRenderer.lastHeldTier();
+                if (waited >= PICKS_SETTLE_TICKS && synced == look && drawn == look) {
+                    LOGGER.info("[screenshots] Look check: at level {} the client has look {} and drew it in the player's hands", LOOK_LEVELS[look], drawn);
+                    minecraft.gui.getChat().clearMessages(false);
+                    shotName = "scythe_look_" + look + "_first_person";
                     nextStage();
                 } else if (waited > PICKS_WAIT_LIMIT_TICKS) {
-                    throw failed("The HUD state never reached the client at the top level with nothing cooling down (%s)".formatted(hud));
+                    throw failed("At level %d the client has look %d and drew look %d, but %d was expected".formatted(LOOK_LEVELS[look], synced, drawn, look));
                 }
             }
             case 2 -> {
-                look(minecraft, 0.0f, 0.0f);
                 if (shotName == null) {
-                    server.execute(() -> {
-                        ServerPlayer player = server.getPlayerList().getPlayer(minecraft.player.getUUID());
-                        long now = player.level().getGameTime();
-                        CooldownTracker<ResourceLocation> cooldowns = CooldownTracker.empty();
-                        for (ResourceLocation ability : ABILITIES) {
-                            long total = ReaperAbilities.cooldownTicks(player, ability);
-                            cooldowns = cooldowns.started(ability, now - total / 2, total);
-                        }
-                        player.setData(ReaperAttachments.ABILITY_COOLDOWNS, cooldowns);
-                    });
+                    minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                    minecraft.options.hideGui = true;
                     nextStage();
                 }
             }
             case 3 -> {
-                look(minecraft, 0.0f, 0.0f);
-                if (waited >= PICKS_SETTLE_TICKS && hud != null && hud.cooldowns().keySet().containsAll(ABILITIES)) {
-                    LOGGER.info("[screenshots] Icon check: the HUD is drawn with every ability halfway through its cooldown");
-                    shotName = "hud_ability_icons_cooling_down";
+                if (waited >= PICKS_SETTLE_TICKS) {
+                    shotName = "scythe_look_" + look + "_third_person_front";
                     nextStage();
-                } else if (waited > PICKS_WAIT_LIMIT_TICKS) {
-                    throw failed("The cooldowns of the four abilities never reached the client's HUD (%s)".formatted(hud));
-                }
-            }
-            case 4 -> {
-                if (shotName == null) {
-                    enter(Phase.FINISHING);
                 }
             }
             default -> {
+                if (shotName == null) {
+                    nextStage();
+                }
             }
         }
     }

@@ -19,7 +19,6 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
 - The Forge of Another World, structures, dormant weapons and trials.
 - Gear, enchantments and effects that give power or resistance. Resistances start at zero and can only be changed
   with commands and data packs.
-- The scythe's two visual upgrades (the level 8 and level 10 cosmetics): their look is not decided (section 10).
 - Sprint, airborne and fourth-hit attacks, and prestige.
 - Other cast styles than cast on press, ability recasts, the cancel key and controller support.
 - Terrain destruction, block creation, parties, friendly-fire rules beyond teams, arena mode, worlds as dimensions
@@ -914,19 +913,19 @@ normally.
 | Level | What it gives | Status |
 |---|---|---|
 | 0 | The first ability is available from the start | In the game |
-| 1 | Pick option A or option B, either of which enhances the 1st ability | Decided, not built |
+| 1 | Pick option A or option B, either of which enhances the 1st ability | Built |
 | 2 | Unlocks the 2nd ability | In the game |
 | 3 | Unlocks the 3rd ability | In the game |
 | 4 | Unlocks the 4th ability, the ultimate | In the game |
-| 5 | Pick A or B, either of which enhances the 2nd ability | Decided, not built |
-| 6 | Pick A or B, either of which enhances the 3rd ability | Decided, not built |
-| 7 | Pick A or B, either of which enhances the ultimate | Decided, not built |
-| 8 | Pick A or B, either of which enhances the weapon's basic attacks and charged attacks; the weapon's appearance is also visually improved as a cosmetic bonus | Decided, not built |
-| 9 | Pick A or B, either of which enhances the passive ability | Decided, not built |
-| 10 | No pick. All abilities are enhanced again (a new mechanic or a plain stat buff) | Built (the scythe's visual upgrade is not) |
+| 5 | Pick A or B, either of which enhances the 2nd ability | Built |
+| 6 | Pick A or B, either of which enhances the 3rd ability | Built |
+| 7 | Pick A or B, either of which enhances the ultimate | Built |
+| 8 | Pick A or B, either of which enhances the weapon's basic attacks and charged attacks; the weapon's appearance is also visually improved as a cosmetic bonus | Built (the look: Scythe looks below) |
+| 9 | Pick A or B, either of which enhances the passive ability | Built |
+| 10 | No pick. All abilities are enhanced again (a new mechanic or a plain stat buff) | Built (the look: Scythe looks below) |
 
-What every option and the level 10 enhancement do is designed (the Picks table below). What the two scythe cosmetics (levels 8 and 10)
-look like is not (open in the CDD). A pick is saved per player per class and can be changed for free by resetting all picks of the class,
+What every option and the level 10 enhancement do is designed (the Picks table below), and so is the scythe's look at levels 8 and 10
+(Scythe looks below). A pick is saved per player per class and can be changed for free by resetting all picks of the class,
 with a 5 minute cooldown (the respec rule below). Mastery levels give **no Otherworldly Power** (the owner's decision): power comes from the class's base power and from gear,
 potions and effects, and a different system for it, obtainable **Fragments** (items bought or found, in the spirit of a MOBA's shop but
 made for Minecraft), is planned and not designed. The ability unlock levels are config values (`crimsonReaper.bloodSiphonUnlockLevel`,
@@ -963,7 +962,7 @@ cooldown and shows "<ability> needs mastery level N" on the action bar.
 **The Crimson Reaper's picks (D, the owner's design).** A pick is the owner's wording with its numbers. The option names are the owner's: Longer Siphon and Deeper
 Siphon (1), Stabilized Pact and Pact of the Blade (5), Quicker Bloom and Sharpened Petals (6), Reaching Verdict and Objective Verdict (7), Infused
 Blade and Agile Reaper (8), Infected Wounds and Deeper Wounds (9).
-Status: every pick (levels 1, 5, 6, 7, 8 and 9) and the level 10 enhancements are **built**; the scythe's two visual upgrades (levels 8 and 10) are designed (the look is not) and **not built yet**.
+Status: every pick (levels 1, 5, 6, 7, 8 and 9), the level 10 enhancements and the scythe's two looks (levels 8 and 10) are **built**.
 
 | Level | Enhances | Option A | Option B |
 |---|---|---|---|
@@ -973,7 +972,7 @@ Status: every pick (levels 1, 5, 6, 7, 8 and 9) and the level 10 enhancements ar
 | 7 | Verdict of the Blood God | Cooldown -30 s, cast range x2, deals 200% of OP plus 30% of the target's missing health as Otherworldly Damage | Cooldown -30 s, the damage becomes Weapon Damage that scales with WP, and it applies the maximum Deep Wounds stacks after the delay |
 | 8 | Combo and charged attack | Each hit also deals 50% of its Weapon Damage as bonus Otherworldly Damage | Time between the combo's attacks -50% and the charged attack's dash distance x2 |
 | 9 | Deep Wounds | The bleed becomes Otherworldly Damage and scales with OP | Stacks up to 12 times |
-| 10 | Everything (no pick) | Deep Wounds: duration x2, and while any target has the maximum stacks the wielder's WP and OP are +30%. Blood Siphon: lasts until the target dies or it breaks, break distance +6 blocks. Crimson Pact: no health is lost, the bonus is always 150% of 20% of the maximum health. Crimson Flower: being hit by its burst gives the wielder +30 WR and +30 OR for 12 s (and no damage). Verdict: each kill by its own landing permanently raises its missing health share by 1.3%, compounding (a target that dies before the scythe lands counts nothing). The scythe is visually upgraded (levels 8 and 10, not designed, not built). | |
+| 10 | Everything (no pick) | Deep Wounds: duration x2, and while any target has the maximum stacks the wielder's WP and OP are +30%. Blood Siphon: lasts until the target dies or it breaks, break distance +6 blocks. Crimson Pact: no health is lost, the bonus is always 150% of 20% of the maximum health. Crimson Flower: being hit by its burst gives the wielder +30 WR and +30 OR for 12 s (and no damage). Verdict: each kill by its own landing permanently raises its missing health share by 1.3%, compounding (a target that dies before the scythe lands counts nothing). The scythe's look changes at levels 8 and 10 (Scythe looks below). | |
 
 **Acceptance criteria (as built, the system):** a pick at a reached level is stored and only that option counts; a level not reached, a level without a
 pick, an unknown class and a second pick are refused and store nothing; a pick below the level stops counting and counts again when the level is back; a
@@ -981,6 +980,24 @@ reset clears every pick and starts the cooldown, one inside it is refused, one w
 death; the saved and the network forms of the data round trip, and bad stored entries load as no pick (`MasteryPickGameTests`, `MasteryPicksTest`,
 `PickRulesTest`); the real client opens the menu, a click on an option comes back as a stored pick and a click on Reset as no picks
 (`runClientShots`, pictures `01_mastery_menu_with_picks` and `02_mastery_menu_after_reset`).
+
+### Scythe looks (levels 8 and 10)
+
+**Rules (D, the owner's picks of 2026-11-28)**
+- The held scythe looks the way its holder's Crimson Reaper mastery level says: below level 8 the base look; at levels 8 and 9 a row of six hooked thorns with
+  glowing tips grows along the blade's back and its cutting edge glows crimson; at level 10 everything of level 8 stays, the blade is a third longer with a
+  serrated, glowing edge, and the Verdict's sigil turns above the collar as a halo (sixteen crimson embers and four teal motes, one turn every 8 s). The glowing
+  parts pulse with the scythe's beat and turn teal with it while a Crimson Pact runs.
+- Every player sees each holder's look. A scythe in a menu, in the hotbar or on the ground has the base look, and the giant scythe of Verdict of the Blood God
+  never changes.
+- The look follows the level at once: a level an operator lowers takes it back, and it is worked out again at login and after a respawn.
+- A class lists the levels at which its weapon's look changes in its pick book (`lookLevels`, the Reaper's are 8 and 10), so another class's weapon can have
+  looks of its own (`MasteryLooks`, `WeaponLooks`, the renderer shows the model parts of the look).
+
+**Acceptance criteria:** levels 7, 8, 9 and 10 give the looks 0, 1, 1 and 2, a lowered level gives the base look back, and a respawn and a login keep the
+right look (`ScytheLookGameTests`, `MasteryLooksTest`); the held scythe's model has the parts of both looks and the giant Verdict scythe has none of them;
+the real client reads its own look and draws it in the player's hands at levels 7, 8 and 10 (`runClientShots`, pictures `scythe_look_0` to `scythe_look_2`,
+first person and third person from the front).
 
 **XP curve (D that the base is 150 and the exponent 1.6, adjustable):** level `n` costs `round(150 * n^1.6)` XP.
 

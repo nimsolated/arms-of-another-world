@@ -35,7 +35,7 @@ public final class ModItemExtensions {
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 // Made on first use, because the models are not loaded yet when the extensions are registered.
                 if (renderer == null) {
-                    renderer = new GeoItemRenderer<>(new DefaultedItemGeoModel<>(scythe));
+                    renderer = new ScytheRenderer(new DefaultedItemGeoModel<>(scythe));
                     renderer.addRenderLayer(new ScytheGlowLayer(renderer));
                 }
                 return renderer;
