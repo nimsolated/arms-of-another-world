@@ -13,6 +13,7 @@ import java.util.UUID;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -91,5 +92,14 @@ final class GameTestSupport {
         helper.assertTrue(ModClasses.CRIMSON_REAPER.equals(ClassSwitching.activeClass(player)), "the player should be active");
         player.invulnerableTime = 0;
         return player;
+    }
+
+    /**
+     * Fails unless the entity stands inside the test's template. A test only waits for the template's own chunks, so the next chunk over can still be
+     * hidden from entity searches when it starts, and an entity standing there is then not found (#119).
+     */
+    static void assertInsideTheTestArea(GameTestHelper helper, Entity entity) {
+        helper.assertTrue(helper.getBounds().contains(entity.position()), "the test must place its " + entity.getType().getDescription().getString()
+                + " inside its template, not at " + helper.relativeVec(entity.position()));
     }
 }

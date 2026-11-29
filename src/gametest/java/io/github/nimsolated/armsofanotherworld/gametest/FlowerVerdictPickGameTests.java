@@ -90,12 +90,14 @@ public final class FlowerVerdictPickGameTests {
 
     /**
      * A creeper this many blocks from the flower's middle, at this angle around it. Creepers are 0.6 blocks wide, so along an axis (0, 90, 180 or 270
-     * degrees) its nearest point is 0.3 closer, and at other angles its corner is a little closer than that.
+     * degrees) its nearest point is 0.3 closer, and at other angles its corner is a little closer than that. The flower is near the template's south-west
+     * corner, so the far ones are placed between 270 and 360 degrees to stay inside it; mirrored angles keep the nearest point's distance.
      */
     private static Mob around(GameTestHelper helper, CrimsonFlowerEntity flower, double blocks, double degrees) {
         Mob mob = spawnAt(helper, EntityType.CREEPER, 0, 2);
         double radians = Math.toRadians(degrees);
         mob.setPos(flower.getX() + Math.cos(radians) * blocks, flower.getY(), flower.getZ() + Math.sin(radians) * blocks);
+        GameTestSupport.assertInsideTheTestArea(helper, mob);
         return mob;
     }
 
@@ -137,11 +139,11 @@ public final class FlowerVerdictPickGameTests {
         CrimsonFlowerEntity flower = plantOne(helper, reaper);
         near(helper, flower.radiusBlocks(), 9, "the radius the clients are told");
         Mob core = around(helper, flower, 3.0, 0);
-        Mob middleNear = around(helper, flower, 3.5, 60);
-        Mob middleFar = around(helper, flower, 4.7, 120);
-        Mob edgeNear = around(helper, flower, 4.9, 180);
-        Mob edgeFar = around(helper, flower, 8.8, 240);
-        Mob outside = around(helper, flower, 9.9, 300);
+        Mob middleNear = around(helper, flower, 3.5, 300);
+        Mob middleFar = around(helper, flower, 4.7, 330);
+        Mob edgeNear = around(helper, flower, 4.9, 0);
+        Mob edgeFar = around(helper, flower, 8.8, 300);
+        Mob outside = around(helper, flower, 9.9, 315);
         reaper.getAttribute(ModAttributes.WEAPON_POWER).setBaseValue(0);
 
         flower.burst(helper.getLevel(), lookupOf(reaper));
@@ -188,7 +190,7 @@ public final class FlowerVerdictPickGameTests {
         ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 6);
         CrimsonFlowerEntity flower = plantOne(helper, reaper);
         Mob inside = around(helper, flower, 3.0, 0);
-        Mob beyond = around(helper, flower, 7.0, 90);
+        Mob beyond = around(helper, flower, 7.0, 0);
 
         flower.burst(helper.getLevel(), lookupOf(reaper));
 
@@ -212,7 +214,7 @@ public final class FlowerVerdictPickGameTests {
         helper.assertTrue(again.stacksByDistance(), "the pick");
         near(helper, again.weaponPowerAtPlanting(), flower.weaponPowerAtPlanting(), "the Weapon Power");
 
-        Mob far = around(helper, flower, 8.5, 45);
+        Mob far = around(helper, flower, 8.5, 315);
         flower.burst(helper.getLevel(), lookupOf(reaper));
         helper.assertValueEqual(stacks(far, reaper), 2, "the reset changed nothing: still 9 blocks and stacks");
         helper.succeed();
@@ -250,10 +252,16 @@ public final class FlowerVerdictPickGameTests {
         }
     }
 
+    /** The Reaper a block further back, so that a target 7.5 blocks in front of them still stands inside the template. */
+    private static ServerPlayer aBlockBack(ServerPlayer reaper) {
+        reaper.moveTo(reaper.getX(), reaper.getY(), reaper.getZ() - 1, 0f, 0f);
+        return reaper;
+    }
+
     @GameTest(template = TEMPLATE)
     public static void theReachingVerdictReachesTwelveBlocksCoolsDownInOneHundredSecondsAndDealsTwiceThePower(GameTestHelper helper) {
-        ServerPlayer reaper = reaperWith(helper, 7, ReaperPicks.VERDICT_LEVEL, PickOption.A);
-        Mob far = spawnAt(helper, EntityType.CREEPER, 0, 7.5);
+        ServerPlayer reaper = aBlockBack(reaperWith(helper, 7, ReaperPicks.VERDICT_LEVEL, PickOption.A));
+        Mob far = spawnAt(helper, EntityType.CREEPER, 0, 6.5);
         far.setHealth(170f);
 
         ReaperAbilities.cast(reaper, 4, 0);
@@ -281,8 +289,8 @@ public final class FlowerVerdictPickGameTests {
 
         scythes(helper).forEach(Entity::discard);
         target.discard();
-        ServerPlayer none = GameTestSupport.withMastery(attackerFacingSouth(helper), 7);
-        spawnAt(helper, EntityType.CREEPER, 0, 7.5);
+        ServerPlayer none = aBlockBack(GameTestSupport.withMastery(attackerFacingSouth(helper), 7));
+        spawnAt(helper, EntityType.CREEPER, 0, 6.5);
         ReaperAbilities.cast(none, 4, 0);
         helper.assertValueEqual(scythes(helper).size(), 0, "without the pick 7.5 blocks is out of the 6 block range");
         helper.assertValueEqual(verdictCooldownLeft(none, 0), 0L, "and the failed cast costs nothing");
