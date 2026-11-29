@@ -102,7 +102,7 @@ public final class MasteryScreen extends Screen {
      * Read from the player's own synced mastery, like the picks: the HUD state is only sent once a class weapon has been held, so right after a
      * login it would say level 0.
      */
-    int level() {
+    private int level() {
         return minecraft == null || minecraft.player == null ? 0 : MasteryService.levelOf(minecraft.player, classId);
     }
 

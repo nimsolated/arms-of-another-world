@@ -23,11 +23,6 @@ public final class ScytheRenderer extends GeoItemRenderer<ClassWeaponItem> {
     /** The halo turns about the shaft this fast: once every 8 seconds. */
     private static final float HALO_RADIANS_PER_TICK = (float) (2 * Math.PI / 160);
 
-    /** Set by the screenshot run to hold the halo still for its pictures; NaN lets it turn. */
-    private static float heldHaloAngle = Float.NaN;
-    /** The look of the last scythe drawn in a player's hands (the hotbar's has no holder), which the screenshot run reads to check what was drawn. */
-    private static int lastHeldTier = -1;
-
     /** The parts of the baked model drawn last, found once: a search by name walks the bone tree. A resource reload bakes a new model. */
     private BakedGeoModel bonesOf;
     private GeoBone blade;
@@ -39,14 +34,6 @@ public final class ScytheRenderer extends GeoItemRenderer<ClassWeaponItem> {
         super(model);
     }
 
-    public static void holdHaloAngle(float radians) {
-        heldHaloAngle = radians;
-    }
-
-    public static int lastHeldTier() {
-        return lastHeldTier;
-    }
-
     @Override
     public void preRender(PoseStack poseStack, ClassWeaponItem animatable, BakedGeoModel model, MultiBufferSource bufferSource, VertexConsumer buffer,
             boolean isReRender, float partialTick, int packedLight, int packedOverlay, int colour) {
@@ -56,9 +43,6 @@ public final class ScytheRenderer extends GeoItemRenderer<ClassWeaponItem> {
         }
         Player holder = holder();
         int tier = holder == null ? 0 : WeaponLooks.tier(holder, animatable.classId());
-        if (holder != null) {
-            lastHeldTier = tier;
-        }
         findBones(model);
         if (blade != null) {
             blade.setHidden(tier != 0);
@@ -73,7 +57,7 @@ public final class ScytheRenderer extends GeoItemRenderer<ClassWeaponItem> {
             halo.setHidden(tier < 2);
             Minecraft minecraft = Minecraft.getInstance();
             float turning = minecraft.level == null ? 0.0f : (minecraft.level.getGameTime() % 160 + partialTick) * HALO_RADIANS_PER_TICK;
-            halo.setRotY(Float.isNaN(heldHaloAngle) ? turning : heldHaloAngle);
+            halo.setRotY(turning);
         }
     }
 
