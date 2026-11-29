@@ -62,6 +62,7 @@ public final class ReaperCombatGameTests {
         // spawnWithNoFreeWill takes coordinates relative to the test area and makes them absolute itself.
         Vec3 at = ATTACKER_AT.add(-right, 0, ahead);
         Mob mob = helper.spawnWithNoFreeWill(type, (float) at.x, (float) at.y, (float) at.z);
+        GameTestSupport.assertInsideTheTestArea(helper, mob);
         mob.setNoGravity(true);
         mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
         mob.setHealth(HEALTH);
