@@ -1066,7 +1066,10 @@ afresh). The client draws nothing until it has a state, and nothing unless a cla
 out from the sizes alone (`HudLayout`) and tested so that nothing overlaps. It starts 10 pixels to the right of the
 hotbar and, from the bottom up, has a row of slots (the passive and three abilities of 32 pixels and the ultimate of 40,
 3 pixels apart, 180 in all), a label row above each slot that stays inside that slot's own columns, and one status row
-above the highest label. Each slot has its own icon, which is 32 by 32 pixels with its own frame and is drawn at that size;
+above the highest label. Each slot has its own icon, which is 32 by 32 pixels with its own frame and is drawn at that size
+(drawn with the Pixelwright in the project's crimson palette: Deep Wounds is the scythe in its real shape with blood dripping from its edge, Blood Siphon
+a drop of the target's blood drawn up in a stream into a heart, Crimson Pact a goblet brimming with blood under a dagger, Crimson Flower the flower with
+six petals around its teal pistil, and Verdict of the Blood God the scythe coming down on a skull standing in the sigil);
 the larger ultimate slot keeps its icon in the middle with a border around it. If the HUD would not fit between the hotbar
 and the right edge of the screen, as at a large GUI scale, it is drawn smaller to fit, on top of `hud.scale`, and never
 below a quarter size. The key label above a slot is taken from the key binding as it is now and shortened (RMB, LShift, E, R); a long
