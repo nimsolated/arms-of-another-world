@@ -186,18 +186,4 @@ public final class MasteryScreen extends Screen {
             counterY += 11;
         }
     }
-
-    /** The button of an option, for the real-client check that clicks it. */
-    Button optionButton(int level, PickOption option) {
-        for (Row row : rows) {
-            if (row.level() == level) {
-                return option == PickOption.A ? row.optionA() : row.optionB();
-            }
-        }
-        throw new IllegalArgumentException("no pick at level " + level);
-    }
-
-    Button respecButton() {
-        return respec;
-    }
 }

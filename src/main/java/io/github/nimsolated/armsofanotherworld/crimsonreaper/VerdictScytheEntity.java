@@ -54,8 +54,10 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
     private static final String OP_KEY = "op_at_cast";
     private static final String POWER_KEY = "power_at_cast";
     private static final String POWER_SHARE_KEY = "power_share";
-    private static final String WEAPON_DAMAGE_KEY = "weapon_damage";
-    private static final String MAX_STACKS_KEY = "max_stacks";
+    private static final String OBJECTIVE_KEY = "objective";
+    /** The pick was saved as two flags before, always equal, which a scythe saved by an older version still has. */
+    private static final String OLD_WEAPON_DAMAGE_KEY = "weapon_damage";
+    private static final String OLD_MAX_STACKS_KEY = "max_stacks";
     private static final String MISSING_SHARE_KEY = "missing_share";
     private static final String COUNTS_KILLS_KEY = "counts_kills";
     private static final String TICKS_LEFT_KEY = "ticks_left";
@@ -82,8 +84,7 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
     private double powerAtCast;
     private double otherworldlyAtCast;
     private double powerShare;
-    private boolean weaponDamage;
-    private boolean maxStacks;
+    private boolean objective;
     /** The share of the target's missing health the landing adds, and whether a kill by the landing counts for the level 10 enhancement. Set on the server. */
     private double missingShare;
     private boolean countsKills;
@@ -99,26 +100,25 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
 
     /** A scythe with no picks: Otherworldly Damage from the Otherworldly Power, at the usual share. */
     public void start(ServerPlayer owner, LivingEntity target, double powerAtCast, int delayTicks) {
-        start(owner, target, powerAtCast, powerAtCast, ServerConfig.verdictOpShare(), false, false, delayTicks);
+        start(owner, target, powerAtCast, powerAtCast, ServerConfig.verdictOpShare(), false, delayTicks);
     }
 
     /**
      * The power, the share and the picks are stored now, so what happens to the owner's power or picks during the delay does not matter.
      *
-     * @param powerAtCast Otherworldly Power, or Weapon Power for a {@code weaponDamage} landing
+     * @param powerAtCast Otherworldly Power, or Weapon Power for an {@code objective} landing
      * @param otherworldlyAtCast the Otherworldly Power of the cast, which the Deep Wounds stacks store with the Infected Wounds pick
-     * @param weaponDamage the landing is Weapon Damage with no knockback (the Objective Verdict pick)
-     * @param maxStacks the landing fills the target with Deep Wounds stacks if it survives (the Objective Verdict pick)
+     * @param objective the Objective Verdict pick: the landing is Weapon Damage with no knockback, and fills the target with Deep Wounds stacks
+     *                  if it survives
      */
-    public void start(ServerPlayer owner, LivingEntity target, double powerAtCast, double otherworldlyAtCast, double powerShare, boolean weaponDamage, boolean maxStacks,
+    public void start(ServerPlayer owner, LivingEntity target, double powerAtCast, double otherworldlyAtCast, double powerShare, boolean objective,
             int delayTicks) {
         this.ownerId = owner.getUUID();
         this.targetId = target.getUUID();
         this.powerAtCast = powerAtCast;
         this.otherworldlyAtCast = otherworldlyAtCast;
         this.powerShare = powerShare;
-        this.weaponDamage = weaponDamage;
-        this.maxStacks = maxStacks;
+        this.objective = objective;
         this.missingShare = ServerConfig.verdictMissingHealthShare();
         this.ticksLeft = delayTicks;
         this.totalTicks = Math.max(1, delayTicks);
@@ -162,12 +162,8 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         return powerAtCast;
     }
 
-    public boolean isWeaponDamage() {
-        return weaponDamage;
-    }
-
-    public boolean fillsWithStacks() {
-        return maxStacks;
+    public boolean isObjective() {
+        return objective;
     }
 
     /** The world tick the scythe lands on, as the clients are told. */
@@ -241,13 +237,13 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         float damage = (float) VerdictMath.damage(powerAtCast, powerShare, target.getMaxHealth(), target.getHealth(), missingShare);
         // The owner is the cause only when they are around, so a landing that outlives them still hurts but credits nobody.
         ServerPlayer owner = ownerId == null ? null : online.apply(ownerId);
-        var damageType = weaponDamage ? ModDamageTypes.VERDICT_DAMAGE : ModDamageTypes.OTHERWORLDLY_DAMAGE;
+        var damageType = objective ? ModDamageTypes.VERDICT_DAMAGE : ModDamageTypes.OTHERWORLDLY_DAMAGE;
         DamageSource source = owner == null
                 ? ModDamageTypes.source(serverLevel, damageType)
                 : ModDamageTypes.source(serverLevel, damageType, owner);
         boolean landed = target.hurt(source, damage);
         // The same rule as the attack button: a bloodless target is hurt but does not bleed, and one that died has nothing to bleed. No owner, no stacks.
-        if (maxStacks && landed && owner != null && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
+        if (objective && landed && owner != null && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
             DeepWounds.apply(owner, target, DeepWounds.maxStacks(owner), serverLevel.getGameTime(), powerAtCast, otherworldlyAtCast);
         }
         // Only a kill by the landing counts: the scythe never lands on a target that died before it, so those cannot be farmed.
@@ -434,8 +430,7 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         powerAtCast = tag.contains(POWER_KEY) ? tag.getDouble(POWER_KEY) : tag.getDouble(OP_KEY);
         otherworldlyAtCast = tag.contains(OP_KEY) ? tag.getDouble(OP_KEY) : powerAtCast;
         powerShare = tag.contains(POWER_SHARE_KEY) ? tag.getDouble(POWER_SHARE_KEY) : ServerConfig.verdictOpShare();
-        weaponDamage = tag.getBoolean(WEAPON_DAMAGE_KEY);
-        maxStacks = tag.getBoolean(MAX_STACKS_KEY);
+        objective = tag.getBoolean(OBJECTIVE_KEY) || tag.getBoolean(OLD_WEAPON_DAMAGE_KEY) || tag.getBoolean(OLD_MAX_STACKS_KEY);
         missingShare = tag.contains(MISSING_SHARE_KEY) ? tag.getDouble(MISSING_SHARE_KEY) : ServerConfig.verdictMissingHealthShare();
         countsKills = tag.getBoolean(COUNTS_KILLS_KEY);
         ticksLeft = tag.getInt(TICKS_LEFT_KEY);
@@ -462,8 +457,7 @@ public final class VerdictScytheEntity extends Entity implements GeoEntity {
         tag.putDouble(POWER_SHARE_KEY, powerShare);
         tag.putDouble(MISSING_SHARE_KEY, missingShare);
         tag.putBoolean(COUNTS_KILLS_KEY, countsKills);
-        tag.putBoolean(WEAPON_DAMAGE_KEY, weaponDamage);
-        tag.putBoolean(MAX_STACKS_KEY, maxStacks);
+        tag.putBoolean(OBJECTIVE_KEY, objective);
         tag.putInt(TICKS_LEFT_KEY, ticksLeft);
         tag.putInt(TOTAL_TICKS_KEY, totalTicks);
         tag.putBoolean(LANDED_KEY, isLanded());

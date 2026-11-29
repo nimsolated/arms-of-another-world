@@ -7,7 +7,7 @@ import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.BloodSiphonCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperCombat;
-import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberKind;
+import io.github.nimsolated.armsofanotherworld.stats.DamageNumberKind;
 import io.github.nimsolated.armsofanotherworld.network.DamageNumberPayload;
 import io.github.nimsolated.armsofanotherworld.stats.DamageNumberSync;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;

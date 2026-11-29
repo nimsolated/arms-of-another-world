@@ -10,8 +10,6 @@ public final class ScythePulse {
     public static final double RESTING_BPM = 64;
     /** Beats per minute with every stack on. */
     public static final double FULL_BPM = 128;
-    /** The stack count the beat speed is made for, used when the target's own cap is not known. */
-    public static final int DEFAULT_MAX_STACKS = 6;
 
     /** The glow between beats, as a share of its full brightness. */
     static final double DIM = 0.2;

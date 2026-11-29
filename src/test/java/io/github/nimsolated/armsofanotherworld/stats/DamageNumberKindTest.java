@@ -1,4 +1,4 @@
-package io.github.nimsolated.armsofanotherworld.framework.hud;
+package io.github.nimsolated.armsofanotherworld.stats;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

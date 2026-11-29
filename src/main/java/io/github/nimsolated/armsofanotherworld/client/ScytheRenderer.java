@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoItemRenderer;
 
@@ -26,6 +27,13 @@ public final class ScytheRenderer extends GeoItemRenderer<ClassWeaponItem> {
     private static float heldHaloAngle = Float.NaN;
     /** The look of the last scythe drawn in a player's hands (the hotbar's has no holder), which the screenshot run reads to check what was drawn. */
     private static int lastHeldTier = -1;
+
+    /** The parts of the baked model drawn last, found once: a search by name walks the bone tree. A resource reload bakes a new model. */
+    private BakedGeoModel bonesOf;
+    private GeoBone blade;
+    private GeoBone bladeThorned;
+    private GeoBone bladeLong;
+    private GeoBone halo;
 
     public ScytheRenderer(GeoModel<ClassWeaponItem> model) {
         super(model);
@@ -51,15 +59,33 @@ public final class ScytheRenderer extends GeoItemRenderer<ClassWeaponItem> {
         if (holder != null) {
             lastHeldTier = tier;
         }
-        model.getBone("blade").ifPresent(bone -> bone.setHidden(tier != 0));
-        model.getBone("blade_thorned").ifPresent(bone -> bone.setHidden(tier != 1));
-        model.getBone("blade_long").ifPresent(bone -> bone.setHidden(tier < 2));
-        model.getBone("halo").ifPresent(bone -> {
-            bone.setHidden(tier < 2);
+        findBones(model);
+        if (blade != null) {
+            blade.setHidden(tier != 0);
+        }
+        if (bladeThorned != null) {
+            bladeThorned.setHidden(tier != 1);
+        }
+        if (bladeLong != null) {
+            bladeLong.setHidden(tier < 2);
+        }
+        if (halo != null) {
+            halo.setHidden(tier < 2);
             Minecraft minecraft = Minecraft.getInstance();
             float turning = minecraft.level == null ? 0.0f : (minecraft.level.getGameTime() % 160 + partialTick) * HALO_RADIANS_PER_TICK;
-            bone.setRotY(Float.isNaN(heldHaloAngle) ? turning : heldHaloAngle);
-        });
+            halo.setRotY(Float.isNaN(heldHaloAngle) ? turning : heldHaloAngle);
+        }
+    }
+
+    private void findBones(BakedGeoModel model) {
+        if (model == bonesOf) {
+            return;
+        }
+        bonesOf = model;
+        blade = model.getBone("blade").orElse(null);
+        bladeThorned = model.getBone("blade_thorned").orElse(null);
+        bladeLong = model.getBone("blade_long").orElse(null);
+        halo = model.getBone("halo").orElse(null);
     }
 
     /** The player holding the scythe being drawn, or null for one in a menu or on the ground. */
