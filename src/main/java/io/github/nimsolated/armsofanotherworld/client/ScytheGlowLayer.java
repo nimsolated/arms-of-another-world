@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ClassWeaponItem;
-import io.github.nimsolated.armsofanotherworld.hud.PactAuraVisualStore;
+import io.github.nimsolated.armsofanotherworld.hud.VisualStores;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -37,7 +37,7 @@ public final class ScytheGlowLayer extends GeoRenderLayer<ClassWeaponItem> {
     public void render(PoseStack poseStack, ClassWeaponItem animatable, BakedGeoModel bakedModel, RenderType renderType, MultiBufferSource bufferSource,
             VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
         int level = Math.round(ScythePulseClient.brightness() * 255);
-        boolean teal = PactAuraVisualStore.isActive(ScytheHolder.id());
+        boolean teal = VisualStores.PACT_AURAS.contains(ScytheHolder.id());
         RenderType glow = teal ? GLOW_TEAL : GLOW;
         // Solid, so it cannot go below the base color between beats the way an added glow can: it dims to about half.
         int shade = teal ? 140 + Math.round(level * 115 / 255f) : level;

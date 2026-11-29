@@ -5,11 +5,12 @@ import io.github.nimsolated.armsofanotherworld.framework.hud.CooldownText;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.MasteryPicks;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.PickRules;
-import io.github.nimsolated.armsofanotherworld.hud.HudState;
-import io.github.nimsolated.armsofanotherworld.hud.HudStore;
+import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
+import io.github.nimsolated.armsofanotherworld.framework.mastery.MasteryProgress;
 import io.github.nimsolated.armsofanotherworld.mastery.ClassPickBook;
 import io.github.nimsolated.armsofanotherworld.mastery.ClassPicks;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.network.MasteryPickPayload;
 import io.github.nimsolated.armsofanotherworld.network.MasteryRespecPayload;
 import java.util.ArrayList;
@@ -97,9 +98,16 @@ public final class MasteryScreen extends Screen {
         PacketDistributor.sendToServer(new MasteryPickPayload(classId, level, option.id()));
     }
 
-    private int level() {
-        HudState state = HudStore.get();
-        return state == null ? 0 : state.masteryLevel();
+    /**
+     * Read from the player's own synced mastery, like the picks: the HUD state is only sent once a class weapon has been held, so right after a
+     * login it would say level 0.
+     */
+    int level() {
+        return minecraft == null || minecraft.player == null ? 0 : MasteryService.levelOf(minecraft.player, classId);
+    }
+
+    private int xpPermille() {
+        return minecraft == null || minecraft.player == null ? 0 : MasteryProgress.permille(ServerConfig.masteryCurve(), MasteryService.xpOf(minecraft.player, classId));
     }
 
     private ClassPicks picks() {
@@ -167,8 +175,7 @@ public final class MasteryScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, title, width / 2, 10, TITLE_COLOR);
         int barWidth = LABEL_WIDTH + GAP + 2 * OPTION_WIDTH + GAP;
-        HudState state = HudStore.get();
-        int permille = state == null ? 0 : state.xpPermille();
+        int permille = xpPermille();
         graphics.drawString(font, Component.translatable("screen.armsofanotherworld.mastery.level", level()), left, 22, LABEL_COLOR);
         graphics.fill(left, 34, left + barWidth, 34 + BAR_HEIGHT, BAR_BACKGROUND);
         graphics.fill(left, 34, left + barWidth * permille / 1000, 34 + BAR_HEIGHT, BAR_FILL);

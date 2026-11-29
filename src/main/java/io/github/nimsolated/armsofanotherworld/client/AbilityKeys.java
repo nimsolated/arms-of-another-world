@@ -21,8 +21,8 @@ public final class AbilityKeys {
     public static final KeyMapping ABILITY_3 = keyboardKey("ability_3", GLFW.GLFW_KEY_E);
     public static final KeyMapping ABILITY_4 = keyboardKey("ability_4", GLFW.GLFW_KEY_R);
 
-    /** Opens the inventory while ability 3 has taken the inventory key, so Tab by default. */
-    public static final KeyMapping OPEN_INVENTORY = keyboardKey("open_inventory", GLFW.GLFW_KEY_TAB);
+    /** Opens the inventory while ability 3 has taken the inventory key, so G by default (Tab is the player list's). */
+    public static final KeyMapping OPEN_INVENTORY = keyboardKey("open_inventory", GLFW.GLFW_KEY_G);
 
     /** Opens the menu where the mastery picks are seen and made. */
     public static final KeyMapping MASTERY_MENU = keyboardKey("mastery_menu", GLFW.GLFW_KEY_M);

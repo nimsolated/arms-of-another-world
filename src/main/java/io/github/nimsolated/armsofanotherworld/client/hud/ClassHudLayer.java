@@ -26,6 +26,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -37,6 +38,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.client.settings.KeyModifier;
 
 /**
  * The class HUD: slots to the right of the hotbar, left to right the passive, three abilities and the ultimate, each with
@@ -144,7 +146,10 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
                 label = Component.translatable("hud.armsofanotherworld.mastery_required", unlockLevel).getString();
                 labelColor = LIGHT_GRAY;
             } else {
-                label = KeyLabel.shorten(AbilityKeys.BY_SLOT[slot.keyIndex()].getTranslatedKeyMessage().getString());
+                KeyMapping key = AbilityKeys.BY_SLOT[slot.keyIndex()];
+                // A binding with a modifier ("Ctrl + E") is more than its key, so only its shown name can say it.
+                String keyId = key.getKeyModifier() == KeyModifier.NONE ? key.getKey().getName() : null;
+                label = KeyLabel.shorten(keyId, key.getTranslatedKeyMessage().getString());
             }
             drawFitted(graphics, font, label, labelRect.x() + labelRect.width() / 2f, labelRect.y(), labelRect.width(), labelColor, labelRect.height());
 

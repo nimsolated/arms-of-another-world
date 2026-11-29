@@ -8,12 +8,10 @@ import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberText;
 import io.github.nimsolated.armsofanotherworld.hud.DamageNumberStore;
 import io.github.nimsolated.armsofanotherworld.hud.ComboHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
-import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsVisualStore;
-import io.github.nimsolated.armsofanotherworld.hud.PactAuraVisualStore;
 import io.github.nimsolated.armsofanotherworld.hud.ReapDashStore;
-import io.github.nimsolated.armsofanotherworld.hud.SiphonLinkVisualStore;
 import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
+import io.github.nimsolated.armsofanotherworld.hud.VisualStores;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ScytheAnimations;
@@ -85,11 +83,11 @@ public final class ModNetwork {
                 .playToClient(ComboStatePayload.TYPE, ComboStatePayload.CODEC, (payload, context) -> ComboHudStore.set(payload.hitNumber(), payload.endsAt()))
                 .playToClient(ReapDashPayload.TYPE, ReapDashPayload.CODEC, (payload, context) -> ReapDashStore.start(payload.ticks(), payload.blocks(), payload.yawDegrees()))
                 .playToClient(PactAuraPayload.TYPE, PactAuraPayload.CODEC,
-                        (payload, context) -> PactAuraVisualStore.record(payload.reaperId(), payload.endsAt()))
+                        (payload, context) -> VisualStores.PACT_AURAS.record(payload.reaperId(), payload.endsAt()))
                 .playToClient(SiphonLinkPayload.TYPE, SiphonLinkPayload.CODEC,
-                        (payload, context) -> SiphonLinkVisualStore.record(payload.casterId(), payload.targetId(), payload.endsAt()))
+                        (payload, context) -> VisualStores.SIPHON_LINKS.record(payload.casterId(), new VisualStores.SiphonLink(payload.targetId(), payload.endsAt())))
                 .playToClient(DeepWoundsVisualPayload.TYPE, DeepWoundsVisualPayload.CODEC,
-                        (payload, context) -> DeepWoundsVisualStore.record(payload.targetId(), payload.stacks(), payload.expiresAt()))
+                        (payload, context) -> VisualStores.DEEP_WOUNDS.record(payload.targetId(), new VisualStores.Wounds(payload.stacks(), payload.expiresAt())))
                 .playToClient(DeepWoundsStacksPayload.TYPE, DeepWoundsStacksPayload.CODEC, (payload, context) -> DeepWoundsHudStore.record(
                         payload.targetId(), payload.stacks(), payload.max(), payload.expiresAt(), context.player().level().getGameTime()));
     }

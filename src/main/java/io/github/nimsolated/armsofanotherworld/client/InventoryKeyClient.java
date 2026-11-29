@@ -11,7 +11,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * While a class weapon is held and ability 3 is on the inventory key, the key casts the ability, and another key (Tab by
+ * While a class weapon is held and ability 3 is on the inventory key, the key casts the ability, and another key (G by
  * default) opens the inventory instead. With the weapon away, or ability 3 on another key, nothing changes.
  */
 @EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
