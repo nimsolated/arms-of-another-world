@@ -23,9 +23,6 @@ public final class ScythePulseClient {
     private static final ScythePulse PULSE = new ScythePulse();
     private static final double TICKS_PER_SECOND = 20;
 
-    /** The point of a beat a picture holds the pulse at, or {@code null} while it beats. */
-    private static Double heldPhase;
-
     private ScythePulseClient() {
     }
 
@@ -34,19 +31,8 @@ public final class ScythePulseClient {
         return (float) PULSE.brightness();
     }
 
-    /** Puts the pulse at a point of a beat and holds it there, for pictures. Pass {@code null} to let it beat again. */
-    public static void hold(Double beatPhase) {
-        heldPhase = beatPhase;
-        if (beatPhase != null) {
-            PULSE.setPhase(beatPhase);
-        }
-    }
-
     @SubscribeEvent
     public static void onFrameStart(RenderFrameEvent.Pre event) {
-        if (heldPhase != null) {
-            return;
-        }
         double seconds = event.getPartialTick().getRealtimeDeltaTicks() / TICKS_PER_SECOND;
         PULSE.advance(seconds, beatsPerMinute(Minecraft.getInstance()));
     }
