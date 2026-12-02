@@ -36,3 +36,6 @@ src/generated/resources/.cache/
 
 # The working plan of the task in progress (kept local)
 CURRENT_PLAN.md
+
+# Claude Code worktrees
+.claude/worktrees/
