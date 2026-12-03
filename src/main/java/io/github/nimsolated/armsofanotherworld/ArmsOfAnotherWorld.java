@@ -89,7 +89,7 @@ public final class ArmsOfAnotherWorld {
         NeoForge.EVENT_BUS.addListener(StatSheetSync::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(CrimsonPactCast::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(TimedAttributeBoosts::onPlayerTick);
-        NeoForge.EVENT_BUS.addListener(HealthRegeneration::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(HealthRegeneration::onEntityTick);
         NeoForge.EVENT_BUS.addListener(WeaponLooks::onLogin);
         NeoForge.EVENT_BUS.addListener(WeaponLooks::onClone);
         NeoForge.EVENT_BUS.addListener(DeepWoundsPower::onPlayerTick);

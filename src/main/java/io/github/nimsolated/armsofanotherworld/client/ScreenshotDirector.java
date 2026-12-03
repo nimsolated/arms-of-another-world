@@ -12,6 +12,7 @@ import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import io.github.nimsolated.armsofanotherworld.hud.StatSheetStore;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.stats.Stat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.CameraType;
@@ -21,6 +22,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.network.chat.Component;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,7 +60,8 @@ import org.slf4j.Logger;
  * at full mastery it holds the key through {@link InspectClient}'s test seam and waits for the overlay, parks the pointer over the Attack
  * Speed cell and then over Blood Siphon's slot, waits for each to be the one hovered, checks its tooltip and takes
  * {@code 01_stat_tooltip.png} and {@code 02_ability_tooltip.png}, lets the key go and waits for the overlay to close, and checks that it
- * never opens while the GUI is hidden. The checks of finished work are in the git history of this file: the swing and ability pictures,
+ * never opens while the GUI is hidden; and that the tooltip of every stat and ability reads naturally, without a "Format error" or
+ * a raw language key. The checks of finished work are in the git history of this file: the swing and ability pictures,
  * the charge and dash check, the mastery menu check, the Blood Siphon and Crimson Pact pick check, the Crimson Flower and Verdict pick
  * check, the attack and Deep Wounds pick check, the level 10 check, the ability icon check, the scythe's mastery look check, the audit's
  * client fixes (a login after a server switch, the mastery menu right after one, the inventory key, and ability 2 with toggled sneak), the
@@ -180,6 +183,7 @@ public final class ScreenshotDirector {
             case HOLDING_THE_KEY -> {
                 if (minecraft.screen instanceof InspectScreen) {
                     LOGGER.info("[screenshots] Holding the inspect key opened the overlay");
+                    checkEveryTooltipReadsNaturally();
                     InspectClient.parkPointerForTest(StatPanelLayer.cellCenter(Stat.ATTACK_SPEED));
                     enter(Phase.OVER_A_STAT);
                 } else if (ticksInPhase > TICKS_TO_WAIT) {
@@ -329,6 +333,30 @@ public final class ScreenshotDirector {
     private static void onTheServer(Minecraft minecraft, Consumer<ServerPlayer> action) {
         IntegratedServer server = minecraft.getSingleplayerServer();
         server.execute(() -> action.accept(server.getPlayerList().getPlayers().getFirst()));
+    }
+
+    /**
+     * Builds the tooltip of every stat and every ability slot and fails on one the language could not fill: a "Format error" (a lone
+     * "%" read by String.format), a "%%" left unread, or a raw language key.
+     */
+    private static void checkEveryTooltipReadsNaturally() {
+        List<List<Component>> tooltips = new ArrayList<>();
+        for (Stat stat : Stat.values()) {
+            tooltips.add(InspectScreen.statTooltip(stat, StatSheetStore.get()));
+        }
+        for (int index = 0; ClassHudLayer.slotCenter(index) != null; index++) {
+            Vec2 center = ClassHudLayer.slotCenter(index);
+            tooltips.add(InspectScreen.abilityTooltip(ClassHudLayer.slotAt(center.x, center.y), HudStore.get(), StatSheetStore.get()));
+        }
+        for (List<Component> tooltip : tooltips) {
+            for (Component line : tooltip) {
+                String text = line.getString();
+                if (text.contains("Format error") || text.contains("%%") || text.contains(ModIdentity.MOD_ID + ".")) {
+                    throw failed("A tooltip does not read naturally: \"%s\"".formatted(text));
+                }
+            }
+        }
+        LOGGER.info("[screenshots] All {} stat and ability tooltips read naturally", tooltips.size());
     }
 
     /** The lines the tooltip must have, so a picture of the wrong or an empty tooltip fails the run. */
