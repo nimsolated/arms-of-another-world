@@ -321,14 +321,15 @@ Reaper.
 ### Health Regeneration
 
 **Rules (D)**
-- Heals its amount in HP once every second, on top of vanilla's food regeneration. Players only. Nothing at full health
-  or when dead.
+- Heals its amount in HP once every second, on top of vanilla's food regeneration, for players and mobs alike (#142).
+  Nothing at full health or when dead.
 
 | Variable | Default | Range | Unit | Status |
 |---|---|---|---|---|
 | Health Regeneration | 0 | 0 to 1,000 | HP per second | D |
 
-**Acceptance criteria:** 2 Health Regeneration heals 2 HP each second and stops at full health.
+**Acceptance criteria:** 2 Health Regeneration heals 2 HP each second and stops at full health; a mob given it heals
+too, and one without it does not.
 
 ### Health, Movement Speed and Jump Height
 
