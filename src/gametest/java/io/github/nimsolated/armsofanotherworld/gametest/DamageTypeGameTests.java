@@ -34,7 +34,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /**
  * Each test hurts a pig and reads how much health it lost. A pig because it neither burns in daylight nor needs a
@@ -224,10 +224,10 @@ public final class DamageTypeGameTests {
 
         // The tick only heals on whole seconds of the player's life.
         player.tickCount = 1;
-        HealthRegeneration.onPlayerTick(new PlayerTickEvent.Post(player));
+        HealthRegeneration.onEntityTick(new EntityTickEvent.Post(player));
         helper.assertTrue(player.getHealth() == 12f, "healed between seconds");
         player.tickCount = 20;
-        HealthRegeneration.onPlayerTick(new PlayerTickEvent.Post(player));
+        HealthRegeneration.onEntityTick(new EntityTickEvent.Post(player));
         helper.assertTrue(player.getHealth() == 14f, "did not heal on the second, health is " + player.getHealth());
 
         for (int second = 0; second < 10; second++) {
@@ -235,6 +235,21 @@ public final class DamageTypeGameTests {
         }
         helper.assertTrue(player.getHealth() == max, "regeneration must stop at full health, health is " + player.getHealth());
         helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void healthRegenerationHealsAMobAsItTicksInTheWorld(GameTestHelper helper) {
+        Pig pig = spawnPig(helper);
+        Pig without = spawnPig(helper);
+        setStat(pig, ModAttributes.HEALTH_REGENERATION, 2);
+        pig.setHealth(2f);
+        without.setHealth(2f);
+        // A pig has no regeneration of its own, so any healing within the next second and a half is the stat's.
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(pig.getHealth() == 4f, "a pig with 2 regeneration should have healed 2 once, health is " + pig.getHealth());
+            helper.assertTrue(without.getHealth() == 2f, "a pig without regeneration healed to " + without.getHealth());
+            helper.succeed();
+        });
     }
 
     @GameTest(template = TEMPLATE)

@@ -230,10 +230,15 @@ targets bursts on both and plays the sound once), `DamageNumberGameTests` and `D
   remaining health.
 - An ability's own heal (Blood Siphon heals 100% of its drains) adds to the stat's percent in the same heal.
 - Pure Damage and self-damage heal nothing.
+- A heal shows a burst of dust around the healed player's body, seen by everyone near (#141, P): Weapon Damage orange for
+  Life Steal and Otherworldly teal for Vamp, 2 particles per health healed by the stat's own share (at least 2, at most
+  12), once a tick for each kind (a sweep healing from five targets shows one). Nothing shows at full health, and an
+  ability's own heal does not count toward it (Blood Siphon has its own drain effects).
 
 | Quantity | Formula |
 |---|---|
 | Health healed | `dealt * (s + a) / 100` |
+| Burst particles | `clamp(ceil(2 * dealt * s / 100), 2, 12)` |
 
 | Variable | Symbol | Default | Range | Unit | Status |
 |---|---|---|---|---|---|
@@ -250,7 +255,9 @@ took. An ability's own share travels in its hit (`HitSource`), so Blood Siphon h
 `LifeStealGameTests`.
 
 **Acceptance criteria:** 20% Life Steal heals 4 from the example; a bleed tick heals; Otherworldly Vamp heals from
-Otherworldly Damage and not from Weapon Damage; Pure Damage heals nothing.
+Otherworldly Damage and not from Weapon Damage; Pure Damage heals nothing; a heal of 1.5 shows 3 orange particles, a
+second in the same tick none, a Vamp heal of 10 is capped at 12, and a heal at full health or Blood Siphon's own drain
+without Vamp shows none (`HealEffectsGameTests`).
 
 ### Cooldown Reduction
 
@@ -321,14 +328,15 @@ Reaper.
 ### Health Regeneration
 
 **Rules (D)**
-- Heals its amount in HP once every second, on top of vanilla's food regeneration. Players only. Nothing at full health
-  or when dead.
+- Heals its amount in HP once every second, on top of vanilla's food regeneration, for players and mobs alike (#142).
+  Nothing at full health or when dead.
 
 | Variable | Default | Range | Unit | Status |
 |---|---|---|---|---|
 | Health Regeneration | 0 | 0 to 1,000 | HP per second | D |
 
-**Acceptance criteria:** 2 Health Regeneration heals 2 HP each second and stops at full health.
+**Acceptance criteria:** 2 Health Regeneration heals 2 HP each second and stops at full health; a mob given it heals
+too, and one without it does not.
 
 ### Health, Movement Speed and Jump Height
 
@@ -1441,6 +1449,8 @@ and `...10.capstone.<ability>`), and `ReaperAbilities.baseCooldownTicks` the coo
   name and text is in the language file (`AbilityTextGameTests`).
 - Every ability description gets exactly as many numbers as it has placeholders (`AbilityTextGameTests`); every stat and ability has
   its texts (`StatTest`, `ReaperAbilityLangTest`); keywords are found as whole words, longest first (`KeywordSpansTest`).
+- Every tooltip reads naturally: texts are translated the way the game translates its own, so a lone "%" stays a percent
+  sign, and the client run fails on a "Format error", a "%%" or a raw language key in any stat or ability tooltip.
 
 ## 12. Config
 

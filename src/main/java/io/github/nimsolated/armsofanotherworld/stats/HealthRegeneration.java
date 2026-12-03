@@ -1,10 +1,9 @@
 package io.github.nimsolated.armsofanotherworld.stats;
 
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
-/** The Health Regeneration stat: heals its amount once a second, on top of vanilla's own regeneration. Players only. */
+/** The Health Regeneration stat: heals its amount once a second, on top of vanilla's own regeneration. Players and mobs alike. */
 public final class HealthRegeneration {
 
     private static final int TICKS_PER_SECOND = 20;
@@ -12,11 +11,11 @@ public final class HealthRegeneration {
     private HealthRegeneration() {
     }
 
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        Player player = event.getEntity();
-        // One heal a second keeps the attribute read off most ticks and needs no per-player state.
-        if (!player.level().isClientSide() && player.tickCount % TICKS_PER_SECOND == 0) {
-            regenerate(player);
+    public static void onEntityTick(EntityTickEvent.Post event) {
+        // One heal a second, on each entity's own second, keeps the attribute read off most ticks and needs no state.
+        if (event.getEntity() instanceof LivingEntity entity && !entity.level().isClientSide()
+                && entity.tickCount % TICKS_PER_SECOND == 0) {
+            regenerate(entity);
         }
     }
 
