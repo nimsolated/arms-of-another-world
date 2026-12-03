@@ -1360,6 +1360,7 @@ where this HUD is, which is not handled yet.
 | HUD scale | 1.0 | 0.5 to 2.0 | multiplier | P |
 | Damage numbers | on | on or off | | P |
 | Stats panel | on | on or off | | P |
+| Stats panel corner (`hud.statsPanelCorner`, #140) | top left | top left, top right, bottom left | | P |
 
 **Acceptance criteria**
 - The HUD appears with the scythe and disappears without it.
@@ -1369,14 +1370,18 @@ where this HUD is, which is not handled yet.
 ### Stats panel
 
 **Rules**
-- A compact panel in the top left corner (D: compact, two stats per row, 9 by 9 icons) shows every stat of section 1 while a class
-  weapon is held. It hides without one, while the debug screen (F3) or a hidden interface (F1) is up, and when the client setting
-  `hud.statsPanel` is off (P: the corner, the F3 rule and the setting).
+- A compact panel in a corner of the screen (D: compact, two stats per row, 9 by 9 icons) shows every stat of section 1 while a
+  class weapon is held. It hides without one, while the debug screen (F3) or a hidden interface (F1) is up, and when the client
+  setting `hud.statsPanel` is off (P: the F3 rule and the setting).
+- The corner is the client setting `hud.statsPanelCorner` (#140, P): top left (the default), top right or bottom left. The bottom
+  right one is the class HUD's. At the top right the panel starts below vanilla's potion effect icons (25 pixels with a good
+  effect, 51 with a bad one); at the bottom left it shares the corner with the chat.
 - The server works out the values with the same functions gameplay uses (`StatSheets`: `PowerSources` for the powers, the class's
   own combo interval, the cooldown factor, the vanilla attributes and the Jump Boost effect) and sends them to their player only, at
   most every 5 ticks and only when one changed. So the panel cannot show a value the game does not use.
 - Icons are generic (not in a class's colors) so every class can share them; drawn in the Pixelwright (project "Stat Icons").
-- It is drawn at the HUD scale, made smaller if it would reach the boss bar's half of the screen.
+- It is drawn at the HUD scale, made smaller if it would reach the middle 182 pixels of the screen: the boss bar's at the top,
+  the hotbar's and the off-hand slot's at the bottom.
 
 | Row | Left | Right | Written as |
 |---|---|---|---|
@@ -1404,6 +1409,9 @@ where this HUD is, which is not handled yet.
 - The panel shows with a class weapon held and hides without it, under F3, under F1 and with the setting off.
 - Nothing is sent while the values are unchanged.
 - A Critical Chance set on the server shows on the panel (checked by the client run, `ScreenshotDirector`).
+- Moved to the top right with a Speed effect on, the panel is drawn below the effect's icon; moved to the bottom left it is
+  drawn there; in both the inspect key finds its cells (the client run, `03_panel_top_right.png`, `04_panel_bottom_left.png`;
+  the corner math in `HudCornerTest`).
 
 ### Inspect tooltips
 
