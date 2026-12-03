@@ -25,6 +25,7 @@ public final class ModParticleProviders {
         event.registerSpriteSet(ModParticles.FLOWER_SPLASH.get(), sprites -> new FramePlayParticle.Provider(sprites, 5, 12, 0.9f, false));
         event.registerSpriteSet(ModParticles.VERDICT_SHOCKWAVE.get(), sprites -> new FramePlayParticle.Provider(sprites, 5, 10, 2.2f, true));
         event.registerSpriteSet(ModParticles.DARK_MIST.get(), sprites -> new FramePlayParticle.Provider(sprites, 3, 20, 0.3f, false));
+        event.registerSpriteSet(ModParticles.CRITICAL_BURST.get(), sprites -> new FramePlayParticle.Provider(sprites, 5, 10, 0.9f, true));
         event.registerSpriteSet(ModParticles.FLOWER_PETAL.get(), FlowerPetalParticle.Provider::new);
         event.registerSpriteSet(ModParticles.OTHERWORLD_SPARK.get(), sprites -> new FramePlayParticle.Provider(sprites, 4, 10, 0.16f, true));
     }

@@ -96,5 +96,11 @@
     "sounds": [
       "armsofanotherworld:verdict_impact"
     ]
+  },
+  "critical_hit": {
+    "subtitle": "subtitles.armsofanotherworld.critical_hit",
+    "sounds": [
+      "armsofanotherworld:critical_hit"
+    ]
   }
 }

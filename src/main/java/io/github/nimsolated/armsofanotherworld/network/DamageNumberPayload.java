@@ -13,8 +13,9 @@ import net.minecraft.resources.ResourceLocation;
  * @param x where the number starts, in the world
  * @param amount the damage dealt, after resistance
  * @param kind the id of a {@code DamageNumberKind}, which gives its color. An id the client does not know is ignored.
+ * @param critical whether the hit was a critical hit, which is drawn bigger
  */
-public record DamageNumberPayload(double x, double y, double z, float amount, int kind) implements CustomPacketPayload {
+public record DamageNumberPayload(double x, double y, double z, float amount, int kind, boolean critical) implements CustomPacketPayload {
 
     public static final Type<DamageNumberPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "damage_number"));
@@ -25,6 +26,7 @@ public record DamageNumberPayload(double x, double y, double z, float amount, in
             ByteBufCodecs.DOUBLE, DamageNumberPayload::z,
             ByteBufCodecs.FLOAT, DamageNumberPayload::amount,
             ByteBufCodecs.VAR_INT, DamageNumberPayload::kind,
+            ByteBufCodecs.BOOL, DamageNumberPayload::critical,
             DamageNumberPayload::new);
 
     @Override

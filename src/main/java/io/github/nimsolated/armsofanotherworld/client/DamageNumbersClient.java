@@ -5,11 +5,13 @@ import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
 import io.github.nimsolated.armsofanotherworld.framework.hud.DamageNumberMotion;
 import io.github.nimsolated.armsofanotherworld.hud.DamageNumberStore;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,6 +28,10 @@ public final class DamageNumbersClient {
     /** Farther away a number is drawn larger, up to this many times, so that it stays readable. */
     private static final float MAX_DISTANCE_SCALE = 4.0f;
     private static final float DISTANCE_FOR_NORMAL_SIZE = 6.0f;
+    /** A critical hit's number is this many times bigger, so a crit stands out in a crowd of numbers. */
+    private static final float CRITICAL_SCALE = 1.5f;
+    /** A critical number flashes this white-gold as it pops in, then turns into its damage type's colour. */
+    private static final int CRITICAL_FLASH_RGB = 0xFFF2B0;
     /** An alpha of 3 or less is treated by the font as fully opaque, so a fading number never goes below this. */
     private static final int MIN_VISIBLE_ALPHA = 4;
 
@@ -63,8 +69,13 @@ public final class DamageNumbersClient {
             double y = number.y() + DamageNumberMotion.rise(age);
             double z = number.z() + number.offsetZ();
             double distance = Math.sqrt((x - eye.x) * (x - eye.x) + (y - eye.y) * (y - eye.y) + (z - eye.z) * (z - eye.z));
-            float scale = BASE_SCALE * (float) Math.clamp(distance / DISTANCE_FOR_NORMAL_SIZE, 1.0, MAX_DISTANCE_SCALE);
+            float pop = number.critical() ? (float) DamageNumberMotion.criticalPop(age) : 1f;
+            float scale = BASE_SCALE * (float) Math.clamp(distance / DISTANCE_FOR_NORMAL_SIZE, 1.0, MAX_DISTANCE_SCALE)
+                    * (number.critical() ? CRITICAL_SCALE * pop : 1f);
+            // The pop grows upwards from where the bottom of the settled number is, so it never sinks into the target's head.
+            float top = font.lineHeight * (0.5f / pop - 1f);
             int alpha = Math.max(MIN_VISIBLE_ALPHA, (int) Math.round(255 * DamageNumberMotion.alpha(age)));
+            int rgb = number.critical() ? DamageNumberMotion.mix(number.rgb(), CRITICAL_FLASH_RGB, DamageNumberMotion.criticalFlash(age)) : number.rgb();
 
             pose.pushPose();
             pose.translate(x - eye.x, y - eye.y, z - eye.z);
@@ -72,8 +83,14 @@ public final class DamageNumbersClient {
             // Like a name tag: only y is flipped. Mirroring x as well turns every glyph away from the camera, and the
             // see-through text type culls back faces, so nothing would be drawn.
             pose.scale(scale, -scale, scale);
-            font.drawInBatch(number.text(), -font.width(number.text()) / 2f, -font.lineHeight / 2f, (alpha << 24) | number.rgb(), true,
-                    pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
+            if (number.critical()) {
+                Component bold = Component.literal(number.text()).withStyle(ChatFormatting.BOLD);
+                font.drawInBatch(bold, -font.width(bold) / 2f, top, (alpha << 24) | rgb, true,
+                        pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
+            } else {
+                font.drawInBatch(number.text(), -font.width(number.text()) / 2f, top, (alpha << 24) | rgb, true,
+                        pose.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
+            }
             pose.popPose();
         }
         buffers.endBatch();

@@ -22,7 +22,7 @@ class SoundFilesTest {
 
     private static final String ASSETS = "/assets/armsofanotherworld/";
     private static final List<String> EVENTS = List.of("reaper_swing", "reaper_reap", "deep_wounds_apply", "deep_wounds_tick", "blood_siphon_cast", "blood_siphon_drain",
-            "blood_siphon_heal", "blood_siphon_end", "crimson_pact_cast", "crimson_pact_end", "crimson_flower_plant", "crimson_flower_arm", "crimson_flower_burst", "verdict_cast", "verdict_fall", "verdict_impact");
+            "blood_siphon_heal", "blood_siphon_end", "crimson_pact_cast", "crimson_pact_end", "crimson_flower_plant", "crimson_flower_arm", "crimson_flower_burst", "verdict_cast", "verdict_fall", "verdict_impact", "critical_hit");
 
     private static String read(String path) throws IOException {
         try (InputStream stream = SoundFilesTest.class.getResourceAsStream(ASSETS + path)) {

@@ -17,8 +17,9 @@ public final class DamageNumberStore {
     /**
      * @param spawnedAt the client's world tick when it arrived
      * @param offsetX a small sideways offset in blocks, so numbers from repeated hits do not sit on top of each other
+     * @param critical a critical hit's number, drawn bigger
      */
-    public record Number(double x, double y, double z, String text, int rgb, long spawnedAt, double offsetX, double offsetZ) {
+    public record Number(double x, double y, double z, String text, int rgb, long spawnedAt, double offsetX, double offsetZ, boolean critical) {
     }
 
     private static final Deque<Number> NUMBERS = new ArrayDeque<>();

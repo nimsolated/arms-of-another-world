@@ -49,4 +49,9 @@ public final class ModDamageTypes {
     public static DamageSource source(Level level, ResourceKey<DamageType> type, Entity cause) {
         return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), cause);
     }
+
+    /** A hit that may be critical and may heal its attacker an extra share of it. A new one is needed for every hit. */
+    public static HitSource hit(Level level, ResourceKey<DamageType> type, Entity cause, boolean critical, double bonusHealPercent) {
+        return new HitSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), cause, critical, bonusHealPercent);
+    }
 }

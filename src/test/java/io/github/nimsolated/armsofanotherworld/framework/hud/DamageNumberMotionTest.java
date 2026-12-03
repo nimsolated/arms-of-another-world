@@ -55,6 +55,36 @@ class DamageNumberMotionTest {
     }
 
     @Test
+    void aCriticalNumberPopsInBigAndSettlesToItsSizeWithoutBouncing() {
+        assertEquals(DamageNumberMotion.CRITICAL_POP_START, DamageNumberMotion.criticalPop(0), 1e-12);
+        assertEquals(1.0, DamageNumberMotion.criticalPop(DamageNumberMotion.CRITICAL_POP_TICKS), 1e-12);
+        assertEquals(1.0, DamageNumberMotion.criticalPop(LIFE), 1e-12);
+        assertEquals(DamageNumberMotion.CRITICAL_POP_START, DamageNumberMotion.criticalPop(-3), 1e-12);
+        double previous = Double.MAX_VALUE;
+        for (double age = 0; age <= DamageNumberMotion.CRITICAL_POP_TICKS + 1; age += 0.25) {
+            double pop = DamageNumberMotion.criticalPop(age);
+            assertTrue(pop <= previous && pop >= 1.0, "pop at " + age);
+            previous = pop;
+        }
+    }
+
+    @Test
+    void aCriticalNumberStartsInTheFlashColourAndTurnsIntoItsOwn() {
+        assertEquals(1.0, DamageNumberMotion.criticalFlash(0), 1e-12);
+        assertEquals(0.5, DamageNumberMotion.criticalFlash(DamageNumberMotion.CRITICAL_FLASH_TICKS / 2), 1e-12);
+        assertEquals(0.0, DamageNumberMotion.criticalFlash(DamageNumberMotion.CRITICAL_FLASH_TICKS), 1e-12);
+        assertEquals(0.0, DamageNumberMotion.criticalFlash(LIFE), 1e-12);
+    }
+
+    @Test
+    void mixingTakesEachChannelItsShareOfTheWayAndLeavesNoAlpha() {
+        assertEquals(0x102030, DamageNumberMotion.mix(0x102030, 0xFFFFFF, 0.0));
+        assertEquals(0xFFFFFF, DamageNumberMotion.mix(0x102030, 0xFFFFFF, 1.0));
+        assertEquals(0x80FF00, DamageNumberMotion.mix(0x00FF00, 0xFFFF00, 0.5));
+        assertEquals(0x102030, DamageNumberMotion.mix(0xFF102030, 0xFF102030, 0.7), "the caller adds its own alpha");
+    }
+
+    @Test
     void aNumberIsOverAtTheEndOfItsLife() {
         assertFalse(DamageNumberMotion.expired(LIFE - 0.01));
         assertTrue(DamageNumberMotion.expired(LIFE));

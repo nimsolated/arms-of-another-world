@@ -240,6 +240,7 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 | Penetration | Percent is taken first, then flat; it never pushes a resistance below 0 or touches a negative one | [1](GAME_DESIGN_DOCUMENT.md#penetration) |
 | Critical hits | Only basic attacks crit, each target rolls on its own; 100% chance is the ceiling and Critical Damage starts at 200% | [1](GAME_DESIGN_DOCUMENT.md#critical-hits) |
 | Life Steal and Otherworldly Vamp | Heal a share of every instance of their damage type after resistance, damage over time included | [1](GAME_DESIGN_DOCUMENT.md#life-steal-and-otherworldly-vamp) |
+| What Blood Siphon heals | All of what its drains dealt after resistance, plus Otherworldly Vamp, through the same heal (decided 2026-12-02) | [6](GAME_DESIGN_DOCUMENT.md#6-blood-siphon) |
 | Cooldown Reduction | Sources multiply, so 100% is never reached; it shortens every class cooldown, a passive's too, but not the charged attack or the respec | [1](GAME_DESIGN_DOCUMENT.md#cooldown-reduction) |
 | Basic attack and charged attack | Custom combo on attack, charged on hold, weapons never mine | [4](GAME_DESIGN_DOCUMENT.md#4-lmb-combo-and-charged-attack) |
 | Class change rule | Delay and lock together, cooldowns keep running | [3](GAME_DESIGN_DOCUMENT.md#3-class-switching) |
@@ -258,7 +259,6 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 
 | Question | Options | GDD default |
 |---|---|---|
-| Does Blood Siphon heal from the damage before or after resistance | Before, or after | [6](GAME_DESIGN_DOCUMENT.md#6-blood-siphon) |
 | Do stacks of one effect from two players on one target stay separate | Separate per owner, or shared | [5](GAME_DESIGN_DOCUMENT.md#5-deep-wounds) |
 | Which vanilla mobs are bloodless | A list, extendable by data | [5](GAME_DESIGN_DOCUMENT.md#5-deep-wounds) |
 | Class change edge cases: returning to the class just left, death, dropped weapon | Skip or repeat the delay, clear timers or keep | [3](GAME_DESIGN_DOCUMENT.md#3-class-switching) |

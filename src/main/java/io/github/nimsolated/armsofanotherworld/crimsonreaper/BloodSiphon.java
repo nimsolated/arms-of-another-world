@@ -8,6 +8,8 @@ package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 public final class BloodSiphon {
 
     public static final int BASE_INSTANCES = 6;
+    /** Each drain heals the Reaper this share of what it dealt, in percent, on top of their Otherworldly Vamp. */
+    public static final double HEAL_PERCENT = 100.0;
     /** The Longer Siphon pick (mastery level 1, option A) makes the link last this share longer: the same drains, more of them. */
     public static final double LONGER_DURATION_SHARE = 0.5;
 
