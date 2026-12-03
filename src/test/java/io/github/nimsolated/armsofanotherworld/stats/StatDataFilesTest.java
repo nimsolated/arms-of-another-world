@@ -20,8 +20,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 class StatDataFilesTest {
 
     private static final List<String> DAMAGE_TYPES = List.of("weapon_damage", "otherworldly_damage", "pure_damage");
-    private static final List<String> ATTRIBUTES =
-            List.of("otherworldly_power", "weapon_power", "weapon_resistance", "otherworldly_resistance");
+    private static final List<String> ATTRIBUTES = List.of(
+            "otherworldly_power", "weapon_power", "weapon_resistance", "otherworldly_resistance", "attack_speed", "cooldown_factor",
+            "health_regeneration", "life_steal", "otherworldly_vamp", "weapon_penetration_flat", "weapon_penetration_percent",
+            "otherworldly_penetration_flat", "otherworldly_penetration_percent", "critical_chance", "critical_damage");
 
     private static String read(String resourcePath) throws IOException {
         try (InputStream stream = StatDataFilesTest.class.getResourceAsStream(resourcePath)) {

@@ -45,7 +45,11 @@ Reaper destroys no terrain, so the MVP has no terrain toggle.
 **Rules**
 - **Otherworldly Power (OP)** makes abilities stronger. Abilities state damage as a percentage of the user's OP.
 - **Weapon Power (WP)** makes Weapon Damage stronger (D, owner's decision). The attack button's hits state their damage as a percentage of the
-  user's WP, and Deep Wounds' bleed is a share of the WP it was applied with. Crimson Pact and the other abilities give OP, not WP.
+  user's WP, and Deep Wounds' bleed is a share of the WP it was applied with. Abilities give OP unless a pick says otherwise
+  (Pact of the Blade gives WP).
+- **The other stats** (Attack Speed, Cooldown Reduction, Health Regeneration, Life Steal, Otherworldly Vamp, the two
+  Penetrations, Critical Chance and Critical Damage) have their own sub-sections below. Health, Movement Speed and Jump
+  Height are vanilla's, shown in the mod's units.
 - **Weapon Damage** is the attack button's combo and charged attack, and Deep Wounds' bleed (D, owner's decision).
 - **Otherworldly Damage** is the damage of abilities. All of the Reaper's abilities use it.
 - **Pure Damage** ignores all resistances, absorption hearts and shields, and deals its full amount.
@@ -117,12 +121,15 @@ These values are asserted by `DamageResistanceTest`, and the in-game behavior by
 | Absorption hearts | Absorb the damage first | Ignored, so absorption stays untouched |
 | Totems of undying | Work as usual | Work as usual (Crimson Pact cannot kill, so it never matters) |
 
-**Ids:** the stats are the entity attributes `armsofanotherworld:otherworldly_power`,
-`armsofanotherworld:weapon_resistance` and `armsofanotherworld:otherworldly_resistance`, and they exist on every living
-entity. The damage types are `armsofanotherworld:weapon_damage`, `armsofanotherworld:otherworldly_damage` and
-`armsofanotherworld:pure_damage`, so `/damage <target> <amount> armsofanotherworld:weapon_damage` and
-`/attribute <target> armsofanotherworld:weapon_resistance base set 100` work by hand. The three types never scale with
-the difficulty.
+**Ids:** every stat is an entity attribute in the `armsofanotherworld` namespace and exists on every living entity:
+`otherworldly_power`, `weapon_power`, `weapon_resistance`, `otherworldly_resistance`, `attack_speed`, `cooldown_factor`,
+`health_regeneration`, `life_steal`, `otherworldly_vamp`, `weapon_penetration_flat`, `weapon_penetration_percent`,
+`otherworldly_penetration_flat`, `otherworldly_penetration_percent`, `critical_chance` and `critical_damage`. The damage
+types are `weapon_damage`, `bleed_damage` and `verdict_damage` (all three in the Weapon Damage tag
+`armsofanotherworld:weapon_damage`), `otherworldly_damage` and `pure_damage`, so
+`/damage <target> <amount> armsofanotherworld:weapon_damage` and
+`/attribute <target> armsofanotherworld:weapon_resistance base set 100` work by hand. No damage type scales with the
+difficulty.
 
 **Worked example:** a 20 HP player with OR 50 is hit by Crimson Flower for 26 damage. The multiplier is
 `100 / 150 = 0.667`, so they take 17.3 and keep 2.7 HP. With vanilla netherite armor and Protection IV, they still
@@ -140,6 +147,175 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 - Absorption hearts absorb Weapon and Otherworldly Damage and are untouched by Pure Damage.
 - Vanilla damage is not changed by Weapon or Otherworldly Resistance.
 - Changing OP or WP after a stack or flower was applied does not change that stack's or flower's damage.
+
+### Penetration
+
+**Rules (D, the owner's decisions of 2026-12-02)**
+- Weapon Penetration lowers the target's Weapon Resistance against Weapon Damage (bleeds and the Objective Verdict
+  included), and Otherworldly Penetration lowers Otherworldly Resistance against Otherworldly Damage. Each comes as a
+  flat amount and as a percent.
+- The percent part is taken first, then the flat part.
+- Penetration only removes protection: a positive resistance never goes below 0, and a resistance of 0 or below is not
+  changed.
+- It is read from the attacker at the moment of each hit (not snapshotted), so a bleed tick uses the attacker's
+  penetration at that tick. A hit with no living attacker has no penetration.
+
+| Quantity | Formula |
+|---|---|
+| Resistance after penetration (`R > 0`) | `R_eff = max(0, R * (1 - p / 100) - f)` |
+| Resistance after penetration (`R <= 0`) | `R_eff = R` |
+| Damage taken | `damage * multiplier(R_eff)` |
+
+| Variable | Symbol | Default | Range | Unit | Status |
+|---|---|---|---|---|---|
+| Weapon / Otherworldly Penetration (percent) | `p` | 0 | 0 to 100 | % | D |
+| Weapon / Otherworldly Penetration (flat) | `f` | 0 | 0 to 10,000 | resistance points | D |
+
+**Worked example:** 100 WR against 30% and 20 flat Weapon Penetration: `100 * 0.7 - 20 = 50`, so a 30 damage hit deals
+`30 * 100 / 150 = 20` instead of 15. (Flat first would leave 56.)
+
+**Edge cases:** penetration above the resistance stops at 0; percent above 100 counts as 100; NaN is rejected.
+
+**Acceptance criteria**
+- 30% and 20 flat Weapon Penetration turn 100 WR into 50 for Weapon Damage and a bleed, and do nothing for
+  Otherworldly Damage.
+- A target with -50 resistance takes the same damage with or without penetration.
+- A hit with no attacker is reduced by the full resistance.
+
+### Critical hits
+
+**Rules (D)**
+- Only basic attacks can crit: the combo hits and the charged attack. Abilities and damage over time (bleeds, drains)
+  never crit.
+- Each target of a swing rolls on its own. A crit multiplies the hit by Critical Damage.
+- Critical Chance stops at 100% (every hit crits). Critical Damage starts at 200% (a crit doubles the hit).
+- The Infused Blade bonus (level 8 A) is half of the hit it rides on, crit included, with no roll of its own.
+- A crit's damage number is drawn 1.5 times bigger.
+
+| Quantity | Formula |
+|---|---|
+| Is it a crit | `roll * 100 < c`, with `roll` uniform in [0, 1) |
+| Crit damage | `damage * d / 100` |
+
+| Variable | Symbol | Default | Range | Unit | Status |
+|---|---|---|---|---|---|
+| Critical Chance | `c` | 0 | 0 to 100 | % | D |
+| Critical Damage | `d` | 200 | 100 to 1,000 | % | D |
+
+**Worked example:** a 6 damage combo hit at 25% Critical Chance crits one hit in four, for 12 damage at 200%.
+
+**Edge cases:** Critical Damage below 100% counts as 100%, so a crit never lowers a hit. 0% chance never rolls a crit.
+
+**Acceptance criteria:** at 100% every combo hit and charged attack deals Critical Damage, at 0% none does, and no
+ability or bleed ever crits.
+
+### Life Steal and Otherworldly Vamp
+
+**Rules (D)**
+- Life Steal heals its percent of every Weapon Damage instance the holder deals, and Otherworldly Vamp of every
+  Otherworldly Damage instance, damage over time included (each bleed tick heals).
+- The amount is the damage dealt after resistance, counting what absorption hearts took and not capped by the target's
+  remaining health.
+- An ability's own heal (Blood Siphon heals 100% of its drains) adds to the stat's percent in the same heal.
+- Pure Damage and self-damage heal nothing.
+
+| Quantity | Formula |
+|---|---|
+| Health healed | `dealt * (s + a) / 100` |
+
+| Variable | Symbol | Default | Range | Unit | Status |
+|---|---|---|---|---|---|
+| Life Steal (Weapon Damage) or Otherworldly Vamp (Otherworldly Damage) | `s` | 0 | 0 to 1,000 | % | D |
+| The ability's own heal | `a` | 0 (Blood Siphon 100) | 0 or more | % | D |
+| Damage dealt after resistance | `dealt` | - | 0 or more | HP | D |
+
+**Worked example:** 20% Life Steal and a 30 damage hit on 50 WR: dealt `30 * 100 / 150 = 20`, healed `20 * 0.2 = 4`.
+
+**Edge cases:** no damage dealt or a share of 0 heals nothing; a dead attacker is not healed.
+
+**Acceptance criteria:** 20% Life Steal heals 4 from the example; a bleed tick heals; Otherworldly Vamp heals from
+Otherworldly Damage and not from Weapon Damage; Pure Damage heals nothing.
+
+### Cooldown Reduction
+
+**Rules (D)**
+- Every source of Cooldown Reduction multiplies the remaining cooldown factor, so sources never simply add: two 20%
+  sources give 36%, and no number of sources reaches 100%.
+- It shortens every cooldown of the class: its abilities, and its passive's cooldown when the passive has one (the
+  Crimson Reaper's Deep Wounds has none). It does not shorten the charged attack's cooldown or the mastery respec.
+- In the game it is the `cooldown_factor` attribute (base 1). A source is an `ADD_MULTIPLIED_TOTAL` modifier of minus its
+  share, and a class's own sources (picks) multiply in when the cooldown is started.
+
+| Quantity | Formula |
+|---|---|
+| Cooldown factor | `F = k * product(1 - r_i / 100)` over every source `r_i` |
+| Cooldown Reduction shown | `(1 - F) * 100` % |
+| Cooldown | `max(1, round(base * F))` ticks |
+
+| Variable | Symbol | Default | Range | Unit | Status |
+|---|---|---|---|---|---|
+| Cooldown factor attribute | `k` | 1 | 0.01 to 1 | multiplier | D |
+| One source's reduction | `r_i` | - | 0 to 99 | % | D |
+| Factor floor | - | 0.01 | fixed | multiplier | D |
+
+**Worked example:** three 10% sources give `0.9^3 = 0.729`, shown as 27.1%. A 26 s cooldown becomes `round(520 * 0.729)`
+= 379 ticks, 18.95 s.
+
+**Edge cases:** a cooldown never drops below 1 tick; the factor never drops below 0.01.
+
+**Acceptance criteria:** two 20% sources show 36%; a 16 s cooldown at 27.1% is 233 ticks; a passive cooldown is reduced
+by the same factor as an ability.
+
+### Attack Speed
+
+**Rules (D)**
+- Attack Speed is a bonus percent on the speed of basic attacks: it shortens the time between combo hits, and the swing
+  animations play faster by the same ratio. It does not change the combo window, the tap and charge times or the
+  charged attack's cooldown.
+- The panel shows attacks per second from the interval after rounding to whole ticks.
+
+| Quantity | Formula |
+|---|---|
+| Interval | `max(1, round(base / (1 + A / 100)))` ticks |
+| Attacks per second | `20 / interval` |
+| Swing speed | `round(100 * base / interval)` % |
+
+| Variable | Symbol | Default | Range | Unit | Status |
+|---|---|---|---|---|---|
+| Attack Speed | `A` | 0 | -90 to 1,000 | bonus % | D |
+| Base interval | `base` | the class's (Reaper 16 ticks) | 1 or more | ticks | D |
+
+**Worked example:** the Reaper's 16 tick interval at +30% is `round(16 / 1.3)` = 12 ticks, 1.67 attacks per second, with
+swings at 133%. At +100% it is 8 ticks and 2.5 per second.
+
+**Edge cases:** an interval never drops below 1 tick; a bonus below -90% counts as -90%.
+
+**Acceptance criteria:** +100% turns 16 ticks into 8 and plays swings at 200%.
+
+### Health Regeneration
+
+**Rules (D)**
+- Heals its amount in HP once every second, on top of vanilla's food regeneration. Players only. Nothing at full health
+  or when dead.
+
+| Variable | Default | Range | Unit | Status |
+|---|---|---|---|---|
+| Health Regeneration | 0 | 0 to 1,000 | HP per second | D |
+
+**Acceptance criteria:** 2 Health Regeneration heals 2 HP each second and stops at full health.
+
+### Health, Movement Speed and Jump Height
+
+These are vanilla's attributes, shown in the mod's units (D).
+
+| Stat | Shown as | Formula | Default (player) |
+|---|---|---|---|
+| Health | max health in HP | `minecraft:max_health` | 20 |
+| Movement Speed | blocks per second on normal ground | `speed * 0.98 * 20 / (1 - 0.6 * 0.91)` = `speed * 43.17` | 4.317 walking, 5.612 sprinting |
+| Jump Height | blocks a jump rises | sum of `v` while `v > 0`, starting at `v = jump_strength + 0.1 * jump_boost_level`, each tick `v = (v - 0.08) * 0.98` | 1.2522 (Jump Boost I 1.836, II 2.517) |
+
+These values are asserted by `MobilityTest`; the other stats' tables by `PenetrationTest`, `CriticalHitTest`,
+`LifeStealTest`, `CooldownReductionTest` and `AttackSpeedTest`.
 
 ## 2. Class weapon, controls and keybinds
 
@@ -1189,7 +1365,8 @@ The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
 ## Tests that back this document
 
 The following numbers are asserted in unit tests and must change together with them: the resistance table
-(`DamageResistanceTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
+(`DamageResistanceTest`), the stat formulas of section 1 (`PenetrationTest`, `CriticalHitTest`, `LifeStealTest`,
+`CooldownReductionTest`, `AttackSpeedTest`, `MobilityTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
 `DeepWoundsStacksTest`, `ScythePulseTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `SweepBandTest`, `ParticleFilesTest`, `SoundFilesTest`, `ScytheAnimationsTest`, `ScytheSwingTest`, `ScytheArmsTest`, `ScytheSwingStoreTest`, `ScytheModelFilesTest` `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
