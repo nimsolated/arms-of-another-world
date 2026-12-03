@@ -51,7 +51,8 @@ holding the scythe, runs the check of the work in progress in `ScreenshotDirecto
 started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 
 Today's check is the inspect key: with the scythe held at full mastery the run holds the key, waits for the overlay,
-points at the Attack Speed cell and then at Blood Siphon's slot, checks each tooltip's text and saves
+points at the Attack Speed cell and then at Blood Siphon's slot (with Longer Siphon picked, whose line and the
+level 10 line follow the description), checks each tooltip's text and saves
 `01_stat_tooltip.png` and `02_ability_tooltip.png`, then lets the key go and checks that the overlay closes and that it
 never opens while the GUI is hidden. It then moves the stats panel to the top right corner, with a Speed effect on, and to
 the bottom left one, checks that it is drawn there below the effect's icon and that the inspect key still finds its cells,

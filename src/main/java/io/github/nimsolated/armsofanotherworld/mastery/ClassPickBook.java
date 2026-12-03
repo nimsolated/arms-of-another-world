@@ -67,4 +67,9 @@ public record ClassPickBook(ResourceLocation classId, List<Integer> pickLevels, 
     public String capstoneKey() {
         return base() + "." + capstoneLevel + ".capstone";
     }
+
+    /** What the capstone level does for one part of the class, such as one ability, named by its id's path. */
+    public String capstoneKey(String part) {
+        return capstoneKey() + "." + part;
+    }
 }

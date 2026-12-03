@@ -1432,7 +1432,10 @@ where this HUD is, which is not handled yet.
   - **A stat cell:** its name in its color, its value as the panel writes it, one line on what it means, and for a resistance the
     share of that damage that gets through (`100 / (100 + R)`, section 1).
   - **An ability slot:** its name, its key (or "Passive"), the mastery level it unlocks at while it is locked, its cooldown after the
-    player's Cooldown Reduction, and its description with the numbers of the server config (P: the picks do not change the text).
+    player's Cooldown Reduction, and its description with the numbers of the server config. The picks do not change the
+    description's numbers; below it come the player's pick for that ability, its name in the mastery menu's green and its
+    text, and from level 10 that ability's part of the capstone, "Level 10" in gold and its text (#143, P). The attack
+    button's pick (level 8) has no slot, so it shows in no tooltip.
 - In every description, stat names and the three damage type names are colored (whole words only, the longest name first, so
   "Health Regeneration" is one keyword and "Healthy" none). The colors (P): Weapon Power, Weapon Resistance, Weapon Penetration, Life
   Steal and Weapon Damage orange; their Otherworldly counterparts and Otherworldly Damage teal; Health and Health Regeneration red;
@@ -1442,12 +1445,16 @@ where this HUD is, which is not handled yet.
 **As built:** `InspectClient` reads the key from the keyboard or mouse itself each tick (a key mapping hears nothing while a screen is
 open) and opens `InspectScreen`; `StatPanelLayer.statAt` and `ClassHudLayer.slotAt` find what is under the cursor from where they were
 drawn that frame; `KeywordSpans` (framework) finds the keywords and `Keywords` holds the colors; `ReaperAbilityTexts` gives each
-description its numbers and `ReaperAbilities.baseCooldownTicks` the cooldown before the reduction the stats panel shows.
+description its numbers and its pick and capstone lines (`pickLines`, keys `pick.armsofanotherworld.crimson_reaper.<level>.<a|b>.*`
+and `...10.capstone.<ability>`), and `ReaperAbilities.baseCooldownTicks` the cooldown before the reduction the stats panel shows.
 
 **Acceptance criteria**
 - Holding the key opens the overlay, the pointer over the Attack Speed cell shows its name, the panel's value and its meaning, over
-  Blood Siphon's slot its name, key, cooldown and a filled description, and letting the key go closes it; held with F1 on it never
-  opens (the client run, `ScreenshotDirector`, pictures `01_stat_tooltip.png` and `02_ability_tooltip.png`).
+  Blood Siphon's slot its name, key, cooldown, a filled description and, with Longer Siphon picked at level 10, the pick's
+  line and then the capstone's, and letting the key go closes it; held with F1 on it never opens (the client run,
+  `ScreenshotDirector`, pictures `01_stat_tooltip.png` and `02_ability_tooltip.png`).
+- An ability gets no line before its pick, its own pick's line and not another ability's, and the capstone's after it; every line's
+  name and text is in the language file (`AbilityTextGameTests`).
 - Every ability description gets exactly as many numbers as it has placeholders (`AbilityTextGameTests`); every stat and ability has
   its texts (`StatTest`, `ReaperAbilityLangTest`); keywords are found as whole words, longest first (`KeywordSpansTest`).
 - Every tooltip reads naturally: texts are translated the way the game translates its own, so a lone "%" stays a percent
