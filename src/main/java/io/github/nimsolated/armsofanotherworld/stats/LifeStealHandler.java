@@ -32,13 +32,20 @@ public final class LifeStealHandler {
             return;
         }
         double bonus = source instanceof HitSource hit ? hit.bonusHealPercent() : 0.0;
-        double healed = LifeSteal.heal(dealt, attacker.getAttributeValue(share) + bonus);
+        double fromTheStat = attacker.getAttributeValue(share);
+        double healed = LifeSteal.heal(dealt, fromTheStat + bonus);
         if (healed <= 0) {
             return;
         }
+        boolean wasHurt = attacker.getHealth() < attacker.getMaxHealth();
         attacker.heal((float) healed);
         if (source instanceof HitSource hit) {
             hit.recordHealed(healed);
+        }
+        // Only a heal that heals shows, and only the stat's part of it: an ability's own drain (Blood Siphon's) has effects of its own.
+        if (wasHurt) {
+            HealEffects.healed(attacker, share == ModAttributes.LIFE_STEAL ? HealEffects.Kind.LIFE_STEAL : HealEffects.Kind.OTHERWORLDLY_VAMP,
+                    LifeSteal.heal(dealt, fromTheStat));
         }
     }
 

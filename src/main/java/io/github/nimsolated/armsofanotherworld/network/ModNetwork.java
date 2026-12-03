@@ -21,10 +21,18 @@ import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-/** Every message of the mod. All of them go from the client to the server and are handled on the server's main thread. */
+/**
+ * Every message of the mod. The client's inputs go to the server and are handled on its main thread; the server's state, numbers and
+ * effects go to the clients and are handled on theirs.
+ */
 public final class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "1";
+    /**
+     * Raise it with every change to a message: one added, removed, or with its fields or their order changed. A client and a server of
+     * different versions are then turned away at login with NeoForge's mismatch screen, instead of failing to read each other's messages.
+     * 2: the stat sheet (#131) and the critical hit flag of damage numbers (#133).
+     */
+    private static final String PROTOCOL_VERSION = "2";
     private static final double SIDEWAYS_SPREAD_BLOCKS = 0.5;
 
     private ModNetwork() {

@@ -20,7 +20,7 @@ class ReaperAbilityLangTest {
     private static final List<String> ABILITIES = List.of("deep_wounds", "blood_siphon", "crimson_pact", "crimson_flower", "verdict_of_the_blood_god");
     private static final List<String> OTHER_KEYS = List.of("damage_kind." + MOD + ".weapon", "damage_kind." + MOD + ".otherworldly",
             "damage_kind." + MOD + ".pure", "tooltip." + MOD + ".passive", "tooltip." + MOD + ".key", "tooltip." + MOD + ".cooldown",
-            "tooltip." + MOD + ".unlocks_at", "tooltip." + MOD + ".damage_taken", "key." + MOD + ".inspect");
+            "tooltip." + MOD + ".unlocks_at", "tooltip." + MOD + ".damage_taken", "tooltip." + MOD + ".capstone", "key." + MOD + ".inspect");
 
     @Test
     void everyAbilityHasANameAndADescriptionAndEveryTooltipTextIsThere() throws IOException {
@@ -33,6 +33,8 @@ class ReaperAbilityLangTest {
             String key = "ability." + MOD + "." + ability;
             assertTrue(lang.contains("\"" + key + "\""), "missing " + key);
             assertTrue(lang.contains("\"" + key + ".description\""), "missing " + key + ".description");
+            String capstone = "pick." + MOD + ".crimson_reaper.10.capstone." + ability;
+            assertTrue(lang.contains("\"" + capstone + "\""), "missing " + capstone + ", the capstone's line in its tooltip");
         }
         for (String key : OTHER_KEYS) {
             assertTrue(lang.contains("\"" + key + "\""), "missing " + key);

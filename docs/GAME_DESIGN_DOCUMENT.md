@@ -230,10 +230,15 @@ targets bursts on both and plays the sound once), `DamageNumberGameTests` and `D
   remaining health.
 - An ability's own heal (Blood Siphon heals 100% of its drains) adds to the stat's percent in the same heal.
 - Pure Damage and self-damage heal nothing.
+- A heal shows a burst of dust around the healed player's body, seen by everyone near (#141, P): Weapon Damage orange for
+  Life Steal and Otherworldly teal for Vamp, 2 particles per health healed by the stat's own share (at least 2, at most
+  12), once a tick for each kind (a sweep healing from five targets shows one). Nothing shows at full health, and an
+  ability's own heal does not count toward it (Blood Siphon has its own drain effects).
 
 | Quantity | Formula |
 |---|---|
 | Health healed | `dealt * (s + a) / 100` |
+| Burst particles | `clamp(ceil(2 * dealt * s / 100), 2, 12)` |
 
 | Variable | Symbol | Default | Range | Unit | Status |
 |---|---|---|---|---|---|
@@ -250,7 +255,9 @@ took. An ability's own share travels in its hit (`HitSource`), so Blood Siphon h
 `LifeStealGameTests`.
 
 **Acceptance criteria:** 20% Life Steal heals 4 from the example; a bleed tick heals; Otherworldly Vamp heals from
-Otherworldly Damage and not from Weapon Damage; Pure Damage heals nothing.
+Otherworldly Damage and not from Weapon Damage; Pure Damage heals nothing; a heal of 1.5 shows 3 orange particles, a
+second in the same tick none, a Vamp heal of 10 is capped at 12, and a heal at full health or Blood Siphon's own drain
+without Vamp shows none (`HealEffectsGameTests`).
 
 ### Cooldown Reduction
 
@@ -321,14 +328,15 @@ Reaper.
 ### Health Regeneration
 
 **Rules (D)**
-- Heals its amount in HP once every second, on top of vanilla's food regeneration. Players only. Nothing at full health
-  or when dead.
+- Heals its amount in HP once every second, on top of vanilla's food regeneration, for players and mobs alike (#142).
+  Nothing at full health or when dead.
 
 | Variable | Default | Range | Unit | Status |
 |---|---|---|---|---|
 | Health Regeneration | 0 | 0 to 1,000 | HP per second | D |
 
-**Acceptance criteria:** 2 Health Regeneration heals 2 HP each second and stops at full health.
+**Acceptance criteria:** 2 Health Regeneration heals 2 HP each second and stops at full health; a mob given it heals
+too, and one without it does not.
 
 ### Health, Movement Speed and Jump Height
 
@@ -1360,6 +1368,7 @@ where this HUD is, which is not handled yet.
 | HUD scale | 1.0 | 0.5 to 2.0 | multiplier | P |
 | Damage numbers | on | on or off | | P |
 | Stats panel | on | on or off | | P |
+| Stats panel corner (`hud.statsPanelCorner`, #140) | top left | top left, top right, bottom left | | P |
 
 **Acceptance criteria**
 - The HUD appears with the scythe and disappears without it.
@@ -1369,14 +1378,18 @@ where this HUD is, which is not handled yet.
 ### Stats panel
 
 **Rules**
-- A compact panel in the top left corner (D: compact, two stats per row, 9 by 9 icons) shows every stat of section 1 while a class
-  weapon is held. It hides without one, while the debug screen (F3) or a hidden interface (F1) is up, and when the client setting
-  `hud.statsPanel` is off (P: the corner, the F3 rule and the setting).
+- A compact panel in a corner of the screen (D: compact, two stats per row, 9 by 9 icons) shows every stat of section 1 while a
+  class weapon is held. It hides without one, while the debug screen (F3) or a hidden interface (F1) is up, and when the client
+  setting `hud.statsPanel` is off (P: the F3 rule and the setting).
+- The corner is the client setting `hud.statsPanelCorner` (#140, P): top left (the default), top right or bottom left. The bottom
+  right one is the class HUD's. At the top right the panel starts below vanilla's potion effect icons (25 pixels with a good
+  effect, 51 with a bad one); at the bottom left it shares the corner with the chat.
 - The server works out the values with the same functions gameplay uses (`StatSheets`: `PowerSources` for the powers, the class's
   own combo interval, the cooldown factor, the vanilla attributes and the Jump Boost effect) and sends them to their player only, at
   most every 5 ticks and only when one changed. So the panel cannot show a value the game does not use.
 - Icons are generic (not in a class's colors) so every class can share them; drawn in the Pixelwright (project "Stat Icons").
-- It is drawn at the HUD scale, made smaller if it would reach the boss bar's half of the screen.
+- It is drawn at the HUD scale, made smaller if it would reach the middle 182 pixels of the screen: the boss bar's at the top,
+  the hotbar's and the off-hand slot's at the bottom.
 
 | Row | Left | Right | Written as |
 |---|---|---|---|
@@ -1404,6 +1417,9 @@ where this HUD is, which is not handled yet.
 - The panel shows with a class weapon held and hides without it, under F3, under F1 and with the setting off.
 - Nothing is sent while the values are unchanged.
 - A Critical Chance set on the server shows on the panel (checked by the client run, `ScreenshotDirector`).
+- Moved to the top right with a Speed effect on, the panel is drawn below the effect's icon; moved to the bottom left it is
+  drawn there; in both the inspect key finds its cells (the client run, `03_panel_top_right.png`, `04_panel_bottom_left.png`;
+  the corner math in `HudCornerTest`).
 
 ### Inspect tooltips
 
@@ -1416,7 +1432,10 @@ where this HUD is, which is not handled yet.
   - **A stat cell:** its name in its color, its value as the panel writes it, one line on what it means, and for a resistance the
     share of that damage that gets through (`100 / (100 + R)`, section 1).
   - **An ability slot:** its name, its key (or "Passive"), the mastery level it unlocks at while it is locked, its cooldown after the
-    player's Cooldown Reduction, and its description with the numbers of the server config (P: the picks do not change the text).
+    player's Cooldown Reduction, and its description with the numbers of the server config. The picks do not change the
+    description's numbers; below it come the player's pick for that ability, its name in the mastery menu's green and its
+    text, and from level 10 that ability's part of the capstone, "Level 10" in gold and its text (#143, P). The attack
+    button's pick (level 8) has no slot, so it shows in no tooltip.
 - In every description, stat names, the three damage type names and ability names (#144) are colored (whole words only, the
   longest name first, so "Health Regeneration" is one keyword and "Healthy" none). The colors (P): Weapon Power, Weapon Resistance, Weapon Penetration, Life
   Steal and Weapon Damage orange; their Otherworldly counterparts and Otherworldly Damage teal; Health and Health Regeneration red;
@@ -1426,15 +1445,21 @@ where this HUD is, which is not handled yet.
 **As built:** `InspectClient` reads the key from the keyboard or mouse itself each tick (a key mapping hears nothing while a screen is
 open) and opens `InspectScreen`; `StatPanelLayer.statAt` and `ClassHudLayer.slotAt` find what is under the cursor from where they were
 drawn that frame; `KeywordSpans` (framework) finds the keywords and `Keywords` holds the colors; `ReaperAbilityTexts` gives each
-description its numbers and `ReaperAbilities.baseCooldownTicks` the cooldown before the reduction the stats panel shows.
+description its numbers and its pick and capstone lines (`pickLines`, keys `pick.armsofanotherworld.crimson_reaper.<level>.<a|b>.*`
+and `...10.capstone.<ability>`), and `ReaperAbilities.baseCooldownTicks` the cooldown before the reduction the stats panel shows.
 
 **Acceptance criteria**
 - Holding the key opens the overlay, the pointer over the Attack Speed cell shows its name, the panel's value and its meaning, over
-  Blood Siphon's slot its name, key, cooldown and a filled description, and letting the key go closes it; held with F1 on it never
-  opens (the client run, `ScreenshotDirector`, pictures `01_stat_tooltip.png` and `02_ability_tooltip.png`).
+  Blood Siphon's slot its name, key, cooldown, a filled description and, with Longer Siphon picked at level 10, the pick's
+  line and then the capstone's, and letting the key go closes it; held with F1 on it never opens (the client run,
+  `ScreenshotDirector`, pictures `01_stat_tooltip.png` and `02_ability_tooltip.png`).
+- An ability gets no line before its pick, its own pick's line and not another ability's, and the capstone's after it; every line's
+  name and text is in the language file (`AbilityTextGameTests`).
 - Every ability description gets exactly as many numbers as it has placeholders (`AbilityTextGameTests`); every stat and ability has
   its texts (`StatTest`, `ReaperAbilityLangTest`); keywords are found as whole words, longest first (`KeywordSpansTest`); a text naming Blood Siphon, Deep Wounds and Verdict
   of the Blood God gets all three in gold and nothing else (the client run).
+- Every tooltip reads naturally: texts are translated the way the game translates its own, so a lone "%" stays a percent
+  sign, and the client run fails on a "Format error", a "%%" or a raw language key in any stat or ability tooltip.
 
 ## 12. Config
 

@@ -1,5 +1,6 @@
 package io.github.nimsolated.armsofanotherworld.config;
 
+import io.github.nimsolated.armsofanotherworld.framework.hud.HudCorner;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Settings that only one player's own game needs, because the server never sees what they are about. */
@@ -13,6 +14,7 @@ public final class ClientConfig {
     private static final ModConfigSpec.DoubleValue HUD_SCALE;
     private static final ModConfigSpec.BooleanValue DAMAGE_NUMBERS;
     private static final ModConfigSpec.BooleanValue STATS_PANEL;
+    private static final ModConfigSpec.EnumValue<HudCorner> STATS_PANEL_CORNER;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -28,8 +30,11 @@ public final class ClientConfig {
                 .defineInRange("scale", 1.0, 0.5, 2.0);
         DAMAGE_NUMBERS = builder.comment("Whether floating damage numbers show for the damage you deal.")
                 .define("damageNumbers", true);
-        STATS_PANEL = builder.comment("Whether the stats panel shows in the top left corner while a class weapon is held.")
+        STATS_PANEL = builder.comment("Whether the stats panel shows while a class weapon is held.")
                 .define("statsPanel", true);
+        STATS_PANEL_CORNER = builder.comment("Which corner the stats panel is drawn in. The bottom right one is the class HUD's.",
+                        "At the top right it moves down below the potion effect icons; at the bottom left it shares the chat's corner.")
+                .defineEnum("statsPanelCorner", HudCorner.TOP_LEFT);
         builder.pop();
 
         SPEC = builder.build();
@@ -44,6 +49,15 @@ public final class ClientConfig {
 
     public static boolean statsPanelEnabled() {
         return STATS_PANEL.get();
+    }
+
+    public static HudCorner statsPanelCorner() {
+        return STATS_PANEL_CORNER.get();
+    }
+
+    /** For the client test run, which moves the panel to each corner and puts it back in the top left one when it is done. */
+    public static void setStatsPanelCornerForTest(HudCorner corner) {
+        STATS_PANEL_CORNER.set(corner);
     }
 
     public static float hudScale() {
