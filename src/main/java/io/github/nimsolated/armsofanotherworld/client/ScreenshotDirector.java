@@ -6,6 +6,8 @@ import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
 import io.github.nimsolated.armsofanotherworld.client.hud.ClassHudLayer;
 import io.github.nimsolated.armsofanotherworld.client.hud.StatPanelLayer;
+import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
+import io.github.nimsolated.armsofanotherworld.framework.hud.HudCorner;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import io.github.nimsolated.armsofanotherworld.hud.StatSheetStore;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperPicks;
@@ -15,6 +17,7 @@ import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.stats.Stat;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.NarratorStatus;
@@ -29,6 +32,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -65,6 +70,10 @@ import org.slf4j.Logger;
  * check, the attack and Deep Wounds pick check, the level 10 check, the ability icon check, the scythe's mastery look check, the audit's
  * client fixes (a login after a server switch, the mastery menu right after one, the inventory key, and ability 2 with toggled sneak), the
  * stats panel check, the critical hit check and the check of damage numbers inside a head (#134).
+ *
+ * <p>After the inspect check it moves the stats panel to the top right corner, with a potion effect on so that the panel must make room
+ * for its icon, and then to the bottom left one (#140). In each it waits for the panel to be drawn there, checks that the inspect key
+ * still finds its Weapon Power cell, takes {@code 03_panel_top_right.png} and {@code 04_panel_bottom_left.png}, and puts it back.
  */
 @EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
 public final class ScreenshotDirector {
@@ -94,10 +103,14 @@ public final class ScreenshotDirector {
     private static final int TICKS_TO_FINISH_WRITING = 40;
     /** The second slot from the left: Blood Siphon. */
     private static final int SIPHON_SLOT = 1;
+    /** The corners the stats panel is moved to after the inspect check, in order. */
+    private static final List<HudCorner> OTHER_CORNERS = List.of(HudCorner.TOP_RIGHT, HudCorner.BOTTOM_LEFT);
+    /** Where vanilla's row of good potion effect icons ends, which a panel in the top right corner must start below. */
+    private static final int GOOD_EFFECTS_BOTTOM = 25;
 
     private enum Phase {
         WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, HOLDING_THE_KEY, OVER_A_STAT, OVER_AN_ABILITY, LETTING_GO,
-        HOLDING_WITH_THE_GUI_HIDDEN, FINISHING, DONE
+        HOLDING_WITH_THE_GUI_HIDDEN, IN_ANOTHER_CORNER, FINISHING, DONE
     }
 
     private static Phase phase = Phase.WAITING_FOR_THE_GAME;
@@ -105,6 +118,9 @@ public final class ScreenshotDirector {
     private static int ticksInPhase;
     private static int ticksHovered;
     private static String pendingShot;
+    private static int cornerIndex;
+    /** Where the check of one corner is: 0 waits for the panel there, 1 for its tooltip, 2 for the picture, 3 for the overlay to close. */
+    private static int cornerStep;
 
     private ScreenshotDirector() {
     }
@@ -198,9 +214,11 @@ public final class ScreenshotDirector {
                     LOGGER.info("[screenshots] The inspect overlay stayed shut while the GUI was hidden");
                     InspectClient.holdForTest(false);
                     minecraft.options.hideGui = false;
-                    enter(Phase.FINISHING);
+                    onTheServer(minecraft, player -> player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 60)));
+                    enter(Phase.IN_ANOTHER_CORNER);
                 }
             }
+            case IN_ANOTHER_CORNER -> inAnotherCorner(minecraft);
             case FINISHING -> {
                 if (ticksInPhase >= TICKS_TO_FINISH_WRITING) {
                     close(minecraft);
@@ -238,6 +256,87 @@ public final class ScreenshotDirector {
             }
             enter(next);
         }
+    }
+
+    /**
+     * Moves the stats panel to the next of {@link #OTHER_CORNERS}, holds the inspect key, waits for the panel to be drawn in that corner,
+     * points at its Weapon Power cell until that is the one hovered, has a picture taken, and lets go. After the last corner the panel goes
+     * back to the top left and the potion effect is taken off.
+     */
+    private static void inAnotherCorner(Minecraft minecraft) {
+        HudCorner corner = OTHER_CORNERS.get(cornerIndex);
+        if (ticksInPhase == 1) {
+            ClientConfig.setStatsPanelCornerForTest(corner);
+            InspectClient.holdForTest(true);
+            cornerStep = 0;
+            ticksHovered = 0;
+            return;
+        }
+        if (ticksInPhase > TICKS_TO_WAIT * 2) {
+            throw failed("The stats panel's check in the %s corner stopped at step %d; its Weapon Power cell is at %s, the overlay %s"
+                    .formatted(corner, cornerStep, describe(StatPanelLayer.cellCenter(Stat.WEAPON_POWER)),
+                            minecraft.screen instanceof InspectScreen ? "open" : "shut"));
+        }
+        switch (cornerStep) {
+            case 0 -> {
+                Vec2 cell = StatPanelLayer.cellCenter(Stat.WEAPON_POWER);
+                if (minecraft.screen instanceof InspectScreen && cell != null && isIn(minecraft, corner, cell)) {
+                    LOGGER.info("[screenshots] The stats panel is drawn in the {} corner, its Weapon Power cell at {}", corner, describe(cell));
+                    InspectClient.parkPointerForTest(cell);
+                    cornerStep = 1;
+                }
+            }
+            case 1 -> {
+                ticksHovered = "stat:weapon_power".equals(InspectScreen.hovered()) ? ticksHovered + 1 : 0;
+                if (ticksHovered == TICKS_BEFORE_A_SHOT) {
+                    pendingShot = corner == HudCorner.TOP_RIGHT ? "03_panel_top_right.png" : "04_panel_bottom_left.png";
+                    cornerStep = 2;
+                }
+            }
+            case 2 -> {
+                if (pendingShot == null) {
+                    InspectClient.parkPointerForTest(null);
+                    InspectClient.holdForTest(false);
+                    cornerStep = 3;
+                }
+            }
+            default -> {
+                if (minecraft.screen == null) {
+                    cornerIndex++;
+                    if (cornerIndex < OTHER_CORNERS.size()) {
+                        enter(Phase.IN_ANOTHER_CORNER);
+                    } else {
+                        ClientConfig.setStatsPanelCornerForTest(HudCorner.TOP_LEFT);
+                        onTheServer(minecraft, ServerPlayer::removeAllEffects);
+                        enter(Phase.FINISHING);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether a point is in the half of the screen the corner is in. At the top right it must also be below the potion effect icon the
+     * player has, so a panel drawn over the icon does not count.
+     */
+    private static boolean isIn(Minecraft minecraft, HudCorner corner, Vec2 point) {
+        double width = minecraft.getWindow().getGuiScaledWidth();
+        double height = minecraft.getWindow().getGuiScaledHeight();
+        return switch (corner) {
+            case TOP_LEFT -> point.x < width / 2 && point.y < height / 2;
+            case TOP_RIGHT -> point.x > width / 2 && point.y > GOOD_EFFECTS_BOTTOM && point.y < height / 2;
+            case BOTTOM_LEFT -> point.x < width / 2 && point.y > height / 2;
+        };
+    }
+
+    private static String describe(Vec2 point) {
+        return point == null ? "nowhere" : "(%.1f, %.1f)".formatted(point.x, point.y);
+    }
+
+    /** Runs something on the server's own thread with its one player. */
+    private static void onTheServer(Minecraft minecraft, Consumer<ServerPlayer> action) {
+        IntegratedServer server = minecraft.getSingleplayerServer();
+        server.execute(() -> action.accept(server.getPlayerList().getPlayers().getFirst()));
     }
 
     /**
