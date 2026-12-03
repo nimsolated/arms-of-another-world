@@ -27,6 +27,8 @@ public final class Keywords {
     private static final int OTHER = 0x8FD3FF;
     /** The gold an ability's name is written in, in its tooltip's title and wherever another text names it. */
     public static final int ABILITY_NAME = 0xFFD54A;
+    /** The light gray a tooltip's text is written in, around its colored keywords. */
+    public static final int DESCRIPTION = 0xAAAAAA;
 
     // The names are in the player's language, so the table is made again when the language changes.
     @Nullable
@@ -51,7 +53,15 @@ public final class Keywords {
         return "damage_kind." + ModIdentity.MOD_ID + "." + kind.name().toLowerCase(Locale.ROOT);
     }
 
-    /** The text in {@code baseColor}, with every stat name and damage type name in it in its own color. */
+    /**
+     * A text in the player's language, read the way the game reads its own: a lone "%" ("it never reaches 100%") stays a percent
+     * sign, where I18n.get's String.format would show "Format error" instead of the text.
+     */
+    public static String text(String key, Object... args) {
+        return Component.translatable(key, args).getString();
+    }
+
+    /** The text in {@code baseColor}, with every stat name, damage type name and ability name in it in its own color. */
     public static MutableComponent highlight(String text, int baseColor) {
         Map<String, Integer> colors = table();
         MutableComponent line = Component.empty();

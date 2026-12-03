@@ -39,7 +39,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.phys.Vec2;
 import net.neoforged.neoforge.client.settings.KeyModifier;
 
 /**
@@ -124,17 +123,6 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
             }
         }
         return null;
-    }
-
-    /** The middle of the slot at this place from the left as it was drawn last, in GUI pixels, or null while none is drawn there. */
-    @Nullable
-    public static Vec2 slotCenter(int index) {
-        List<ClassHudSlots.Slot> slots = drawnSlots;
-        if (slots == null || index < 0 || index >= slots.size()) {
-            return null;
-        }
-        Rect slot = LAYOUT.slots().get(index);
-        return new Vec2(drawnOriginX + (slot.x() + slot.width() / 2f) * drawnScale, drawnOriginY + (slot.y() + slot.height() / 2f) * drawnScale);
     }
 
     @Override

@@ -35,14 +35,8 @@ import net.minecraft.world.phys.Vec2;
 public final class InspectScreen extends Screen {
 
     private static final int MAX_LINE_WIDTH = 200;
-    private static final int DESCRIPTION = 0xAAAAAA;
     private static final double PERCENT = 100.0;
     private static final double TICKS_PER_SECOND = 20.0;
-
-    /** What the pointer was over the last frame, for the client test run: "stat:attack_speed", "ability:blood_siphon", or "" for nothing. */
-    private static String hovered = "";
-    /** The plain text of the tooltip drawn the last frame, a line for each line it was built from, for the client test run. */
-    private static List<String> tooltipText = List.of();
 
     /** What the tooltip was built for, so it is built again only when that or what it shows changes. */
     private record Shown(Object target, @Nullable Object state, @Nullable StatSheet sheet) {
@@ -81,8 +75,6 @@ public final class InspectScreen extends Screen {
         if (now == null) {
             shown = null;
             lines = List.of();
-            hovered = "";
-            tooltipText = List.of();
             return;
         }
         if (!now.equals(shown)) {
@@ -92,33 +84,17 @@ public final class InspectScreen extends Screen {
                 split.addAll(font.split(component, MAX_LINE_WIDTH));
             }
             lines = List.copyOf(split);
-            tooltipText = components.stream().map(Component::getString).toList();
-            hovered = stat != null ? "stat:" + stat.id() : "ability:" + slot.id().getPath();
             shown = now;
         }
         graphics.renderTooltip(font, lines, (int) x, (int) y);
     }
 
-    @Override
-    public void removed() {
-        hovered = "";
-        tooltipText = List.of();
-    }
-
-    /**
-     * A text in the player's language, read the way the game reads its own: a lone "%" ("it never reaches 100%") stays a percent
-     * sign, where I18n.get's String.format would show "Format error" instead of the text.
-     */
-    private static String text(String key, Object... args) {
-        return Component.translatable(key, args).getString();
-    }
-
     /** Its name in its color, its value, what it means, and for a resistance how much of its damage gets through. */
-    static List<Component> statTooltip(Stat stat, StatSheet sheet) {
+    private static List<Component> statTooltip(Stat stat, StatSheet sheet) {
         List<Component> tooltip = new ArrayList<>();
         tooltip.add(Component.translatable(stat.translationKey()).withColor(Keywords.colorOf(stat)));
         tooltip.add(Component.literal(stat.text(sheet)).withStyle(ChatFormatting.WHITE));
-        tooltip.add(Keywords.highlight(text(stat.translationKey() + ".description"), DESCRIPTION));
+        tooltip.add(Keywords.highlight(Keywords.text(stat.translationKey() + ".description"), Keywords.DESCRIPTION));
         if (stat == Stat.WEAPON_RESISTANCE) {
             tooltip.add(damageTaken(sheet.weaponResistance(), DamageNumberKind.WEAPON));
         } else if (stat == Stat.OTHERWORLDLY_RESISTANCE) {
@@ -129,7 +105,7 @@ public final class InspectScreen extends Screen {
 
     private static Component damageTaken(double resistance, DamageNumberKind kind) {
         String share = StatText.percent(DamageResistance.damageMultiplier(resistance) * PERCENT);
-        return Keywords.highlight(text("tooltip." + ModIdentity.MOD_ID + ".damage_taken", share, text(Keywords.damageKindKey(kind))), DESCRIPTION);
+        return Keywords.highlight(Keywords.text("tooltip." + ModIdentity.MOD_ID + ".damage_taken", share, Keywords.text(Keywords.damageKindKey(kind))), Keywords.DESCRIPTION);
     }
 
     /**
@@ -138,7 +114,7 @@ public final class InspectScreen extends Screen {
      */
     // shortcut: the Reaper's cooldowns and texts are asked for by name; give ClassHudSlots a way to reach each class's when the second
     // class (#127) gets a HUD.
-    static List<Component> abilityTooltip(ClassHudSlots.Slot slot, HudState state, @Nullable StatSheet sheet) {
+    private static List<Component> abilityTooltip(ClassHudSlots.Slot slot, HudState state, @Nullable StatSheet sheet) {
         String key = slot.nameKey();
         List<Component> tooltip = new ArrayList<>();
         tooltip.add(Component.translatable(key).withColor(Keywords.ABILITY_NAME));
@@ -158,22 +134,14 @@ public final class InspectScreen extends Screen {
                     .withStyle(ChatFormatting.GRAY));
         }
         Object[] args = ReaperAbilityTexts.args(slot.id(), state.masteryLevel());
-        tooltip.add(Keywords.highlight(text(key + ".description", args), DESCRIPTION));
+        tooltip.add(Keywords.highlight(Keywords.text(key + ".description", args), Keywords.DESCRIPTION));
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
             for (ReaperAbilityTexts.PickLine pick : ReaperAbilityTexts.pickLines(slot.id(), player)) {
                 tooltip.add(pick.name().copy().append(Component.literal(": ").withStyle(ChatFormatting.GRAY))
-                        .append(Keywords.highlight(text(pick.textKey()), DESCRIPTION)));
+                        .append(Keywords.highlight(Keywords.text(pick.textKey()), Keywords.DESCRIPTION)));
             }
         }
         return tooltip;
-    }
-
-    public static String hovered() {
-        return hovered;
-    }
-
-    public static List<String> tooltipText() {
-        return tooltipText;
     }
 }

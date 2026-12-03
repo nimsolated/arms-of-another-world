@@ -54,7 +54,7 @@ public final class ClassHudSlots {
 
     /** The slots of a class from left to right, or null for a class with no HUD yet. */
     @Nullable
-    static List<Slot> of(ResourceLocation classId) {
+    public static List<Slot> of(ResourceLocation classId) {
         return ModClasses.CRIMSON_REAPER.equals(classId) ? CRIMSON_REAPER : null;
     }
 }
