@@ -1434,6 +1434,8 @@ description its numbers and `ReaperAbilities.baseCooldownTicks` the cooldown bef
   opens (the client run, `ScreenshotDirector`, pictures `01_stat_tooltip.png` and `02_ability_tooltip.png`).
 - Every ability description gets exactly as many numbers as it has placeholders (`AbilityTextGameTests`); every stat and ability has
   its texts (`StatTest`, `ReaperAbilityLangTest`); keywords are found as whole words, longest first (`KeywordSpansTest`).
+- Every tooltip reads naturally: texts are translated the way the game translates its own, so a lone "%" stays a percent
+  sign, and the client run fails on a "Format error", a "%%" or a raw language key in any stat or ability tooltip.
 
 ## 12. Config
 
