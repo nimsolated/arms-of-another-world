@@ -46,8 +46,11 @@ and blocks.
   class has a short delay so swapping is a decision, not a trick.
 - **The kit.** A custom attack string, a passive, three abilities and an ultimate. The ultimate unlocks through
   mastery rather than a per-match level.
-- **Stat and damage model.** One power stat that makes abilities stronger, separate damage types for weapon hits and
-  abilities, a third type that ignores resistance, and separate resistances. Vanilla armor does not apply to the
+- **Stat and damage model.** Two power stats, one for weapon hits and one for abilities, with a damage type and a
+  resistance each, and a third damage type that ignores resistance. Around them sit the stats a MOBA player expects:
+  Attack Speed, Cooldown Reduction, Health and Health Regeneration, Movement Speed and Jump Height, Life Steal and
+  Otherworldly Vamp, Weapon and Otherworldly Penetration (each flat and percent), and Critical Chance and Critical
+  Damage. All of them are shown in a stats panel while a class weapon is held. Vanilla armor does not apply to the
   mod's damage, so the mod's own gear and effects decide how tough someone is against it.
 - **Mastery.** Stored on the player for each class, from level 0 to 10, and the same ladder for every class: level 0 the first
   ability; level 1 pick A or B to enhance it; levels 2, 3 and 4 unlock the second ability, the third ability and the ultimate;
@@ -233,6 +236,11 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 | Damage model | Weapon, ability and resistance-ignoring damage, with their resistances | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
 | Vanilla defences | Armor, enchantments, the Resistance effect, shields and the hurt cooldown do not apply to the mod's damage. Absorption applies to all of it except the resistance-ignoring type | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
 | Knockback | Weapon Damage always knocks back unless the class kit says otherwise, Otherworldly Damage never does unless the ability says so | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
+| Player stats | Attack Speed, Cooldown Reduction, Health Regeneration, Life Steal, Otherworldly Vamp, flat and percent Penetration of both kinds, Critical Chance and Critical Damage, beside the powers and resistances; Health, Movement Speed and Jump Height are vanilla's (the owner's list, 2026-12-02) | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
+| Penetration | Percent is taken first, then flat; it never pushes a resistance below 0 or touches a negative one | [1](GAME_DESIGN_DOCUMENT.md#penetration) |
+| Critical hits | Only basic attacks crit, each target rolls on its own; 100% chance is the ceiling and Critical Damage starts at 200% | [1](GAME_DESIGN_DOCUMENT.md#critical-hits) |
+| Life Steal and Otherworldly Vamp | Heal a share of every instance of their damage type after resistance, damage over time included | [1](GAME_DESIGN_DOCUMENT.md#life-steal-and-otherworldly-vamp) |
+| Cooldown Reduction | Sources multiply, so 100% is never reached; it shortens every class cooldown, a passive's too, but not the charged attack or the respec | [1](GAME_DESIGN_DOCUMENT.md#cooldown-reduction) |
 | Basic attack and charged attack | Custom combo on attack, charged on hold, weapons never mine | [4](GAME_DESIGN_DOCUMENT.md#4-lmb-combo-and-charged-attack) |
 | Class change rule | Delay and lock together, cooldowns keep running | [3](GAME_DESIGN_DOCUMENT.md#3-class-switching) |
 | Reaper mastery picks | Every A/B pick at levels 1, 5, 6, 7, 8 and 9 and the level 10 enhancements are designed, with a menu (key M) to see and make them and a reset of all picks with a 5 minute cooldown (decided) | [10](GAME_DESIGN_DOCUMENT.md#picks) |

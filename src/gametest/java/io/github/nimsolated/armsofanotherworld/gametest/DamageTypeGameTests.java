@@ -4,6 +4,7 @@ import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.stats.DamageNumberKind;
 import io.github.nimsolated.armsofanotherworld.network.DamageNumberPayload;
 import io.github.nimsolated.armsofanotherworld.stats.DamageNumberSync;
+import io.github.nimsolated.armsofanotherworld.stats.HealthRegeneration;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
 import java.util.List;
@@ -33,6 +34,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Each test hurts a pig and reads how much health it lost. A pig because it neither burns in daylight nor needs a
@@ -107,22 +109,131 @@ public final class DamageTypeGameTests {
     public static void everyLivingEntityHasTheStatsWithTheirDefaultsAndLimits(GameTestHelper helper) {
         Pig pig = spawnPig(helper);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        // Each stat with its default, its lowest and its highest value, as GDD section 1 lists them.
+        List<StatLimits> stats = List.of(
+                new StatLimits(ModAttributes.OTHERWORLDLY_POWER, 0, 0, 10_000),
+                new StatLimits(ModAttributes.WEAPON_POWER, 0, 0, 10_000),
+                new StatLimits(ModAttributes.WEAPON_RESISTANCE, 0, -1_000, 10_000),
+                new StatLimits(ModAttributes.OTHERWORLDLY_RESISTANCE, 0, -1_000, 10_000),
+                new StatLimits(ModAttributes.ATTACK_SPEED, 0, -90, 1_000),
+                new StatLimits(ModAttributes.COOLDOWN_FACTOR, 1, 0.01, 1),
+                new StatLimits(ModAttributes.HEALTH_REGENERATION, 0, 0, 1_000),
+                new StatLimits(ModAttributes.LIFE_STEAL, 0, 0, 1_000),
+                new StatLimits(ModAttributes.OTHERWORLDLY_VAMP, 0, 0, 1_000),
+                new StatLimits(ModAttributes.WEAPON_PENETRATION_FLAT, 0, 0, 10_000),
+                new StatLimits(ModAttributes.WEAPON_PENETRATION_PERCENT, 0, 0, 100),
+                new StatLimits(ModAttributes.OTHERWORLDLY_PENETRATION_FLAT, 0, 0, 10_000),
+                new StatLimits(ModAttributes.OTHERWORLDLY_PENETRATION_PERCENT, 0, 0, 100),
+                new StatLimits(ModAttributes.CRITICAL_CHANCE, 0, 0, 100),
+                new StatLimits(ModAttributes.CRITICAL_DAMAGE, 200, 100, 1_000));
         for (LivingEntity entity : List.of(pig, player)) {
-            for (Holder<Attribute> stat : List.of(ModAttributes.OTHERWORLDLY_POWER, ModAttributes.WEAPON_POWER, ModAttributes.WEAPON_RESISTANCE,
-                    ModAttributes.OTHERWORLDLY_RESISTANCE)) {
-                helper.assertTrue(entity.getAttribute(stat) != null, entity.getType() + " has no " + stat.getRegisteredName());
-                helper.assertTrue(entity.getAttributeValue(stat) == 0.0, entity.getType() + " does not start at 0");
+            for (StatLimits stat : stats) {
+                String name = stat.attribute().getRegisteredName();
+                helper.assertTrue(entity.getAttribute(stat.attribute()) != null, entity.getType() + " has no " + name);
+                helper.assertTrue(entity.getAttributeValue(stat.attribute()) == stat.defaultValue(),
+                        entity.getType() + " does not start " + name + " at " + stat.defaultValue());
             }
         }
 
-        setStat(pig, ModAttributes.OTHERWORLDLY_POWER, 20_000);
-        setStat(pig, ModAttributes.WEAPON_POWER, 20_000);
-        setStat(pig, ModAttributes.WEAPON_RESISTANCE, -2_000);
-        setStat(pig, ModAttributes.OTHERWORLDLY_RESISTANCE, 20_000);
-        helper.assertValueEqual(pig.getAttributeValue(ModAttributes.OTHERWORLDLY_POWER), 10_000.0, "power limit");
-        helper.assertValueEqual(pig.getAttributeValue(ModAttributes.WEAPON_POWER), 10_000.0, "weapon power limit");
-        helper.assertValueEqual(pig.getAttributeValue(ModAttributes.WEAPON_RESISTANCE), -1_000.0, "lowest resistance");
-        helper.assertValueEqual(pig.getAttributeValue(ModAttributes.OTHERWORLDLY_RESISTANCE), 10_000.0, "highest resistance");
+        for (StatLimits stat : stats) {
+            String name = stat.attribute().getRegisteredName();
+            setStat(pig, stat.attribute(), stat.highest() * 2 + 1_000);
+            helper.assertTrue(pig.getAttributeValue(stat.attribute()) == stat.highest(), name + " must stop at " + stat.highest());
+            setStat(pig, stat.attribute(), -20_000);
+            helper.assertTrue(pig.getAttributeValue(stat.attribute()) == stat.lowest(), name + " must stop at " + stat.lowest());
+        }
+        helper.succeed();
+    }
+
+    private record StatLimits(Holder<Attribute> attribute, double defaultValue, double lowest, double highest) {
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void penetrationLowersAPositiveResistancePercentFirstThenFlat(GameTestHelper helper) {
+        Pig attacker = spawnPig(helper);
+        setStat(attacker, ModAttributes.WEAPON_PENETRATION_PERCENT, 30);
+        setStat(attacker, ModAttributes.WEAPON_PENETRATION_FLAT, 20);
+        setStat(attacker, ModAttributes.OTHERWORLDLY_PENETRATION_PERCENT, 50);
+
+        // 100 Weapon Resistance becomes 100 * 0.7 - 20 = 50, so a hit of 10 deals 10 * 100 / 150.
+        Pig weaponTarget = spawnPig(helper);
+        setStat(weaponTarget, ModAttributes.WEAPON_RESISTANCE, 100);
+        weaponTarget.hurt(ModDamageTypes.source(helper.getLevel(), ModDamageTypes.WEAPON_DAMAGE, attacker), HIT);
+        expectLost(helper, weaponTarget, 10.0 * 100.0 / 150.0, "weapon damage through 30% and 20 penetration");
+
+        // The same 50 left of 100 Otherworldly Resistance, from the other pair of stats only.
+        Pig otherworldlyTarget = spawnPig(helper);
+        setStat(otherworldlyTarget, ModAttributes.OTHERWORLDLY_RESISTANCE, 100);
+        otherworldlyTarget.hurt(ModDamageTypes.source(helper.getLevel(), ModDamageTypes.OTHERWORLDLY_DAMAGE, attacker), HIT);
+        expectLost(helper, otherworldlyTarget, 10.0 * 100.0 / 150.0, "otherworldly damage through 50% penetration");
+
+        // A bleed is Weapon Damage too, so Weapon Penetration counts for it.
+        Pig bleedTarget = spawnPig(helper);
+        setStat(bleedTarget, ModAttributes.WEAPON_RESISTANCE, 100);
+        bleedTarget.hurt(ModDamageTypes.source(helper.getLevel(), ModDamageTypes.BLEED_DAMAGE, attacker), HIT);
+        expectLost(helper, bleedTarget, 10.0 * 100.0 / 150.0, "a bleed through weapon penetration");
+
+        // More penetration than resistance stops at 0 resistance, never below it.
+        setStat(attacker, ModAttributes.WEAPON_PENETRATION_FLAT, 500);
+        Pig overpenetrated = spawnPig(helper);
+        setStat(overpenetrated, ModAttributes.WEAPON_RESISTANCE, 100);
+        overpenetrated.hurt(ModDamageTypes.source(helper.getLevel(), ModDamageTypes.WEAPON_DAMAGE, attacker), HIT);
+        expectLost(helper, overpenetrated, HIT, "resistance can be ignored down to 0 but not below");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void penetrationNeverTouchesANegativeResistanceOrAHitWithNoAttacker(GameTestHelper helper) {
+        Pig attacker = spawnPig(helper);
+        setStat(attacker, ModAttributes.WEAPON_PENETRATION_PERCENT, 100);
+        setStat(attacker, ModAttributes.WEAPON_PENETRATION_FLAT, 50);
+
+        // -50 resistance takes 40/3 from a hit of 10 with or without penetration.
+        Pig weak = spawnPig(helper);
+        setStat(weak, ModAttributes.WEAPON_RESISTANCE, -50);
+        weak.hurt(ModDamageTypes.source(helper.getLevel(), ModDamageTypes.WEAPON_DAMAGE, attacker), HIT);
+        expectLost(helper, weak, 40.0 / 3.0, "penetration against negative resistance");
+
+        // No attacker means no penetration: 100 resistance halves the hit.
+        Pig unattributed = spawnPig(helper);
+        setStat(unattributed, ModAttributes.WEAPON_RESISTANCE, 100);
+        unattributed.hurt(modSource(helper, ModDamageTypes.WEAPON_DAMAGE), HIT);
+        expectLost(helper, unattributed, HIT / 2.0, "a hit with no attacker");
+
+        // Otherworldly Penetration does nothing for Weapon Damage: the attacker has none of it.
+        Pig wrongKind = spawnPig(helper);
+        setStat(wrongKind, ModAttributes.OTHERWORLDLY_RESISTANCE, 100);
+        wrongKind.hurt(ModDamageTypes.source(helper.getLevel(), ModDamageTypes.OTHERWORLDLY_DAMAGE, attacker), HIT);
+        expectLost(helper, wrongKind, HIT / 2.0, "weapon penetration against otherworldly damage");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void healthRegenerationHealsItsAmountEachSecondAndStopsAtFullHealth(GameTestHelper helper) {
+        ServerPlayer player = GameTestSupport.hurtablePlayer(helper);
+        float max = player.getMaxHealth();
+        player.setHealth(10f);
+
+        // At the default of 0 nothing heals.
+        HealthRegeneration.regenerate(player);
+        helper.assertTrue(player.getHealth() == 10f, "0 regeneration healed " + (player.getHealth() - 10f));
+
+        setStat(player, ModAttributes.HEALTH_REGENERATION, 2);
+        HealthRegeneration.regenerate(player);
+        helper.assertTrue(player.getHealth() == 12f, "2 regeneration should heal 2 per second, health is " + player.getHealth());
+
+        // The tick only heals on whole seconds of the player's life.
+        player.tickCount = 1;
+        HealthRegeneration.onPlayerTick(new PlayerTickEvent.Post(player));
+        helper.assertTrue(player.getHealth() == 12f, "healed between seconds");
+        player.tickCount = 20;
+        HealthRegeneration.onPlayerTick(new PlayerTickEvent.Post(player));
+        helper.assertTrue(player.getHealth() == 14f, "did not heal on the second, health is " + player.getHealth());
+
+        for (int second = 0; second < 10; second++) {
+            HealthRegeneration.regenerate(player);
+        }
+        helper.assertTrue(player.getHealth() == max, "regeneration must stop at full health, health is " + player.getHealth());
         helper.succeed();
     }
 
