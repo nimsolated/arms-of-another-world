@@ -1417,11 +1417,11 @@ where this HUD is, which is not handled yet.
     share of that damage that gets through (`100 / (100 + R)`, section 1).
   - **An ability slot:** its name, its key (or "Passive"), the mastery level it unlocks at while it is locked, its cooldown after the
     player's Cooldown Reduction, and its description with the numbers of the server config (P: the picks do not change the text).
-- In every description, stat names and the three damage type names are colored (whole words only, the longest name first, so
-  "Health Regeneration" is one keyword and "Healthy" none). The colors (P): Weapon Power, Weapon Resistance, Weapon Penetration, Life
+- In every description, stat names, the three damage type names and ability names (#144) are colored (whole words only, the
+  longest name first, so "Health Regeneration" is one keyword and "Healthy" none). The colors (P): Weapon Power, Weapon Resistance, Weapon Penetration, Life
   Steal and Weapon Damage orange; their Otherworldly counterparts and Otherworldly Damage teal; Health and Health Regeneration red;
   Critical Chance and Critical Damage gold; Attack Speed, Cooldown Reduction, Movement Speed and Jump Height light blue; Pure Damage
-  light gold; ability names gold.
+  light gold; ability names gold, the gold of a tooltip's title.
 
 **As built:** `InspectClient` reads the key from the keyboard or mouse itself each tick (a key mapping hears nothing while a screen is
 open) and opens `InspectScreen`; `StatPanelLayer.statAt` and `ClassHudLayer.slotAt` find what is under the cursor from where they were
@@ -1433,7 +1433,8 @@ description its numbers and `ReaperAbilities.baseCooldownTicks` the cooldown bef
   Blood Siphon's slot its name, key, cooldown and a filled description, and letting the key go closes it; held with F1 on it never
   opens (the client run, `ScreenshotDirector`, pictures `01_stat_tooltip.png` and `02_ability_tooltip.png`).
 - Every ability description gets exactly as many numbers as it has placeholders (`AbilityTextGameTests`); every stat and ability has
-  its texts (`StatTest`, `ReaperAbilityLangTest`); keywords are found as whole words, longest first (`KeywordSpansTest`).
+  its texts (`StatTest`, `ReaperAbilityLangTest`); keywords are found as whole words, longest first (`KeywordSpansTest`); a text naming Blood Siphon, Deep Wounds and Verdict
+  of the Blood God gets all three in gold and nothing else (the client run).
 
 ## 12. Config
 

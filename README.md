@@ -53,6 +53,7 @@ started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 Today's check is the inspect key: with the scythe held at full mastery the run holds the key, waits for the overlay,
 points at the Attack Speed cell and then at Blood Siphon's slot, checks each tooltip's text and saves
 `01_stat_tooltip.png` and `02_ability_tooltip.png`, then lets the key go and checks that the overlay closes and that it
-never opens while the GUI is hidden. The checks of finished work stay in the history of `ScreenshotDirector`.
+never opens while the GUI is hidden. It also checks that a text naming abilities gets their names in gold. The checks
+of finished work stay in the history of `ScreenshotDirector`.
 CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
 are kept as the `screenshots` artifact of the run.

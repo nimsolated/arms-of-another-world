@@ -14,8 +14,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 /**
- * The colors of the words a tooltip highlights: each stat's name, and the three damage types' names. The Weapon stats are written in the
- * Weapon Damage orange and the Otherworldly ones in the Otherworldly teal, as the damage numbers and the HUD already do.
+ * The colors of the words a tooltip highlights: each stat's name, the three damage types' names and every ability's name. The Weapon
+ * stats are written in the Weapon Damage orange and the Otherworldly ones in the Otherworldly teal, as the damage numbers and the HUD
+ * already do, and the abilities in the gold of a tooltip's title.
  */
 public final class Keywords {
 
@@ -24,6 +25,8 @@ public final class Keywords {
     private static final int HEALTH = 0xFF5555;
     private static final int CRITICAL = 0xFFD54A;
     private static final int OTHER = 0x8FD3FF;
+    /** The gold an ability's name is written in, in its tooltip's title and wherever another text names it. */
+    public static final int ABILITY_NAME = 0xFFD54A;
 
     // The names are in the player's language, so the table is made again when the language changes.
     @Nullable
@@ -77,6 +80,9 @@ public final class Keywords {
             }
             for (DamageNumberKind kind : DamageNumberKind.values()) {
                 colors.put(I18n.get(damageKindKey(kind)), kind.rgb());
+            }
+            for (ClassHudSlots.Slot slot : ClassHudSlots.ofEveryClass()) {
+                colors.put(I18n.get(slot.nameKey()), ABILITY_NAME);
             }
             table = Map.copyOf(colors);
             tableLanguage = language;

@@ -5,12 +5,16 @@ import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
 import io.github.nimsolated.armsofanotherworld.client.hud.ClassHudLayer;
+import io.github.nimsolated.armsofanotherworld.client.hud.Keywords;
 import io.github.nimsolated.armsofanotherworld.client.hud.StatPanelLayer;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import io.github.nimsolated.armsofanotherworld.hud.StatSheetStore;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.stats.Stat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.NarratorStatus;
@@ -18,6 +22,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.network.chat.Style;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,8 +57,8 @@ import org.slf4j.Logger;
  * at full mastery it holds the key through {@link InspectClient}'s test seam and waits for the overlay, parks the pointer over the Attack
  * Speed cell and then over Blood Siphon's slot, waits for each to be the one hovered, checks its tooltip and takes
  * {@code 01_stat_tooltip.png} and {@code 02_ability_tooltip.png}, lets the key go and waits for the overlay to close, and checks that it
- * never opens while the GUI is hidden. The checks of finished work are in the git history of this file: the swing and ability pictures,
- * the charge and dash check, the mastery menu check, the Blood Siphon and Crimson Pact pick check, the Crimson Flower and Verdict pick
+ * never opens while the GUI is hidden, and that ability names in a text are colored gold. The checks of finished work are in the git
+ * history of this file: the swing and ability pictures, the charge and dash check, the mastery menu check, the Blood Siphon and Crimson Pact pick check, the Crimson Flower and Verdict pick
  * check, the attack and Deep Wounds pick check, the level 10 check, the ability icon check, the scythe's mastery look check, the audit's
  * client fixes (a login after a server switch, the mastery menu right after one, the inventory key, and ability 2 with toggled sneak), the
  * stats panel check, the critical hit check and the check of damage numbers inside a head (#134).
@@ -163,6 +168,7 @@ public final class ScreenshotDirector {
             case HOLDING_THE_KEY -> {
                 if (minecraft.screen instanceof InspectScreen) {
                     LOGGER.info("[screenshots] Holding the inspect key opened the overlay");
+                    checkTheAbilityNameColors();
                     InspectClient.parkPointerForTest(StatPanelLayer.cellCenter(Stat.ATTACK_SPEED));
                     enter(Phase.OVER_A_STAT);
                 } else if (ticksInPhase > TICKS_TO_WAIT) {
@@ -228,6 +234,22 @@ public final class ScreenshotDirector {
                 InspectClient.holdForTest(false);
             }
             enter(next);
+        }
+    }
+
+    /** A text that names abilities gets them in gold, the longest name whole ("Verdict of the Blood God"), and the rest stays plain (#144). */
+    private static void checkTheAbilityNameColors() {
+        int plain = 0xAAAAAA;
+        Map<String, Integer> colors = new LinkedHashMap<>();
+        Keywords.highlight("Blood Siphon stacks Deep Wounds before Verdict of the Blood God lands.", plain).visit((style, text) -> {
+            colors.put(text, style.getColor() == null ? -1 : style.getColor().getValue());
+            return Optional.empty();
+        }, Style.EMPTY);
+        LOGGER.info("[screenshots] The ability names are colored {}", colors);
+        int gold = Keywords.ABILITY_NAME;
+        if (colors.getOrDefault("Blood Siphon", -1) != gold || colors.getOrDefault("Deep Wounds", -1) != gold
+                || colors.getOrDefault("Verdict of the Blood God", -1) != gold || colors.getOrDefault(" stacks ", -1) != plain) {
+            throw failed("The ability names in a text are not colored gold: " + colors);
         }
     }
 
