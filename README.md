@@ -50,8 +50,9 @@ holding the scythe, runs the check of the work in progress in `ScreenshotDirecto
 `runs/shots/screenshots/` and closes the game. It opens a game window for a short while (silent: the narrator screen, the music and the tutorial hints are turned off), and nothing in it happens unless the game is
 started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 
-Today's check is that a damage number is drawn over whatever is in front of it: a magenta number is held at the middle
-of a still snow golem's pumpkin head, the run saves `01_number_inside_a_head.png` and counts the magenta pixels in it,
-and fails when the head hides the number. The checks of finished work stay in the history of `ScreenshotDirector`.
+Today's check is the inspect key: with the scythe held at full mastery the run holds the key, waits for the overlay,
+points at the Attack Speed cell and then at Blood Siphon's slot, checks each tooltip's text and saves
+`01_stat_tooltip.png` and `02_ability_tooltip.png`, then lets the key go and checks that the overlay closes and that it
+never opens while the GUI is hidden. The checks of finished work stay in the history of `ScreenshotDirector`.
 CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
 are kept as the `screenshots` artifact of the run.

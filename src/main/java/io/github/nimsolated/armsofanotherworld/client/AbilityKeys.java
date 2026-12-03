@@ -27,6 +27,12 @@ public final class AbilityKeys {
     /** Opens the menu where the mastery picks are seen and made. */
     public static final KeyMapping MASTERY_MENU = keyboardKey("mastery_menu", GLFW.GLFW_KEY_M);
 
+    /**
+     * Held to inspect the HUD: the cursor is free and a tooltip shows what is under it. It is read from the physical key or button
+     * each tick ({@link InspectClient}), because a key mapping is not told about presses while a screen is open.
+     */
+    public static final KeyMapping INSPECT = keyboardKey("inspect", GLFW.GLFW_KEY_LEFT_ALT);
+
     /** In slot order, so a key's index plus one is the slot the server is told about. */
     public static final KeyMapping[] BY_SLOT = {ABILITY_1, ABILITY_2, ABILITY_3, ABILITY_4};
 
@@ -40,6 +46,7 @@ public final class AbilityKeys {
         }
         event.register(OPEN_INVENTORY);
         event.register(MASTERY_MENU);
+        event.register(INSPECT);
     }
 
     private static KeyMapping keyboardKey(String name, int glfwKey) {

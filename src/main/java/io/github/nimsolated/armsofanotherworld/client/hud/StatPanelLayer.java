@@ -15,6 +15,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.phys.Vec2;
 
 /** The stats panel in the top left corner, shown while a class weapon is held. */
 public final class StatPanelLayer implements LayeredDraw.Layer {
@@ -35,6 +36,8 @@ public final class StatPanelLayer implements LayeredDraw.Layer {
 
     /** The texts the panel draws right now, in reading order, for the client test run; empty while it draws nothing. */
     private static List<String> drawnTexts = List.of();
+    /** The scale it was drawn at last, so the inspect screen can find the cell under the cursor. */
+    private static float drawnScale = 1.0f;
 
     @Override
     public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
@@ -66,6 +69,29 @@ public final class StatPanelLayer implements LayeredDraw.Layer {
         }
         graphics.pose().popPose();
         drawnTexts = List.of(texts);
+        drawnScale = scale;
+    }
+
+    /** The stat whose cell is drawn under a point of the screen, in GUI pixels, or null for none. */
+    @Nullable
+    public static Stat statAt(double guiX, double guiY) {
+        StatPanelLayout.Layout panel = layout;
+        if (panel == null || drawnTexts.isEmpty()) {
+            return null;
+        }
+        int index = panel.cellAt((guiX - MARGIN) / drawnScale, (guiY - MARGIN) / drawnScale);
+        return index < 0 ? null : STATS.get(index);
+    }
+
+    /** The middle of a stat's cell as it was drawn last, in GUI pixels, or null while the panel draws nothing. */
+    @Nullable
+    public static Vec2 cellCenter(Stat stat) {
+        StatPanelLayout.Layout panel = layout;
+        if (panel == null || drawnTexts.isEmpty()) {
+            return null;
+        }
+        StatPanelLayout.Cell cell = panel.cells().get(stat.ordinal());
+        return new Vec2(MARGIN + (cell.x() + cell.width() / 2f) * drawnScale, MARGIN + (cell.y() + cell.height() / 2f) * drawnScale);
     }
 
     private static void rebuild(StatSheet sheet, Font font) {
