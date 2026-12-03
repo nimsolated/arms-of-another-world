@@ -1,9 +1,15 @@
 package io.github.nimsolated.armsofanotherworld.client;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
-import io.github.nimsolated.armsofanotherworld.hud.DamageNumberStore;
+import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
+import io.github.nimsolated.armsofanotherworld.classes.ModItems;
+import io.github.nimsolated.armsofanotherworld.client.hud.ClassHudLayer;
+import io.github.nimsolated.armsofanotherworld.client.hud.StatPanelLayer;
+import io.github.nimsolated.armsofanotherworld.hud.HudStore;
+import io.github.nimsolated.armsofanotherworld.hud.StatSheetStore;
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
+import io.github.nimsolated.armsofanotherworld.stats.Stat;
 import java.util.List;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -14,14 +20,13 @@ import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.SnowGolem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -43,13 +48,15 @@ import org.slf4j.Logger;
  * {@code runClientShots} Gradle task). It opens a flat test world by itself, puts the player in a set scene, runs the checks of the work
  * in progress and closes the game, so a change can be checked by what the real client does and by its pictures, instead of by hand.
  *
- * <p>It holds only the checks of the work in progress, so a run stays short. The check now in it is that a damage number is drawn over
- * whatever is in front of it (#134): a magenta number is held at the middle of a still snow golem's pumpkin head, the picture
- * {@code 01_number_inside_a_head.png} is taken, and the run fails unless enough magenta pixels are on the screen. The checks of finished
- * work are in the git history of this file: the swing and ability pictures, the charge and dash check, the mastery menu check, the
- * Blood Siphon and Crimson Pact pick check, the Crimson Flower and Verdict pick check, the attack and Deep Wounds pick check, the level
- * 10 check, the ability icon check, the scythe's mastery look check, the audit's client fixes (a login after a server switch, the
- * mastery menu right after one, the inventory key, and ability 2 with toggled sneak), the stats panel check and the critical hit check.
+ * <p>It holds only the checks of the work in progress, so a run stays short. The check now in it is the inspect key: with the scythe held
+ * at full mastery it holds the key through {@link InspectClient}'s test seam and waits for the overlay, parks the pointer over the Attack
+ * Speed cell and then over Blood Siphon's slot, waits for each to be the one hovered, checks its tooltip and takes
+ * {@code 01_stat_tooltip.png} and {@code 02_ability_tooltip.png}, lets the key go and waits for the overlay to close, and checks that it
+ * never opens while the GUI is hidden. The checks of finished work are in the git history of this file: the swing and ability pictures,
+ * the charge and dash check, the mastery menu check, the Blood Siphon and Crimson Pact pick check, the Crimson Flower and Verdict pick
+ * check, the attack and Deep Wounds pick check, the level 10 check, the ability icon check, the scythe's mastery look check, the audit's
+ * client fixes (a login after a server switch, the mastery menu right after one, the inventory key, and ability 2 with toggled sneak), the
+ * stats panel check, the critical hit check and the check of damage numbers inside a head (#134).
  */
 @EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
 public final class ScreenshotDirector {
@@ -65,34 +72,31 @@ public final class ScreenshotDirector {
     private static final int TICKS_TO_SETTLE_IN_THE_WORLD = 100;
     private static final List<String> SETUP_COMMANDS = List.of("gamerule doDaylightCycle false", "gamerule doWeatherCycle false",
             "gamerule doMobSpawning false", "time set noon", "weather clear");
+    private static final double FULL_MASTERY_XP = 30_000;
 
-    /** The player looks straight along +z (south) at the snow golem's head. */
     private static final float LOOK_YAW = 0f;
-    private static final float LOOK_PITCH = 0f;
-    private static final double TARGET_AHEAD = 3.0;
-    /** The middle of a snow golem's pumpkin, below the top of its 1.9 block box by half the pumpkin's 0.625 blocks. */
-    private static final double HEAD_MIDDLE_BELOW_TOP = 0.3125;
-    /** Small enough to sit wholly inside the pumpkin, and a color nothing else in the scene has. */
-    private static final String PROBE_TEXT = "88";
-    private static final int PROBE_RGB = 0xFF00FF;
-    /** A drawn "88" covers about a thousand pixels from three blocks away; a hidden one none. */
-    private static final int MIN_PROBE_PIXELS = 100;
-    private static final int TICKS_BEFORE_THE_SHOT = 20;
+    private static final float LOOK_PITCH = 10f;
+    /** How long each step may wait for what it expects before the run fails. */
+    private static final int TICKS_TO_WAIT = 100;
+    /** Once the right tooltip is up, a few more ticks so the picture is taken of a frame that drew it. */
+    private static final int TICKS_BEFORE_A_SHOT = 3;
+    /** How long a held key with the GUI hidden is given to (wrongly) open the overlay. */
+    private static final int TICKS_WITH_THE_GUI_HIDDEN = 20;
     /** Pictures are written on another thread, so the game stays open a moment after the last one. */
     private static final int TICKS_TO_FINISH_WRITING = 40;
+    /** The second slot from the left: Blood Siphon. */
+    private static final int SIPHON_SLOT = 1;
 
     private enum Phase {
-        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, TAKING_THE_SHOT, FINISHING, DONE
+        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, HOLDING_THE_KEY, OVER_A_STAT, OVER_AN_ABILITY, LETTING_GO,
+        HOLDING_WITH_THE_GUI_HIDDEN, FINISHING, DONE
     }
 
     private static Phase phase = Phase.WAITING_FOR_THE_GAME;
     private static long startedAt;
     private static int ticksInPhase;
-    private static boolean shotRequested;
-    /** Set on the server thread when the scene is made, read on the render thread. */
-    private static volatile double headX;
-    private static volatile double headY;
-    private static volatile double headZ;
+    private static int ticksHovered;
+    private static String pendingShot;
 
     private ScreenshotDirector() {
     }
@@ -146,11 +150,48 @@ public final class ScreenshotDirector {
             case SETTLING_IN_THE_WORLD -> {
                 if (ticksInPhase == 1) {
                     setUpTheScene(minecraft);
-                } else if (ticksInPhase >= TICKS_TO_SETTLE_IN_THE_WORLD) {
-                    enter(Phase.TAKING_THE_SHOT);
+                } else if (ticksInPhase >= TICKS_TO_SETTLE_IN_THE_WORLD && HudStore.get() != null && StatSheetStore.get() != null
+                        && StatPanelLayer.cellCenter(Stat.ATTACK_SPEED) != null && ClassHudLayer.slotCenter(SIPHON_SLOT) != null) {
+                    // Picking a mastery level announces it in the chat, which is no part of the check.
+                    minecraft.gui.getChat().clearMessages(false);
+                    InspectClient.holdForTest(true);
+                    enter(Phase.HOLDING_THE_KEY);
+                } else if (ticksInPhase > TICKS_TO_SETTLE_IN_THE_WORLD + TICKS_TO_WAIT) {
+                    throw failed("The stats panel and the class HUD were never drawn");
                 }
             }
-            case TAKING_THE_SHOT -> shotRequested = ticksInPhase >= TICKS_BEFORE_THE_SHOT;
+            case HOLDING_THE_KEY -> {
+                if (minecraft.screen instanceof InspectScreen) {
+                    LOGGER.info("[screenshots] Holding the inspect key opened the overlay");
+                    InspectClient.parkPointerForTest(StatPanelLayer.cellCenter(Stat.ATTACK_SPEED));
+                    enter(Phase.OVER_A_STAT);
+                } else if (ticksInPhase > TICKS_TO_WAIT) {
+                    throw failed("Holding the inspect key never opened the overlay; the screen is " + minecraft.screen);
+                }
+            }
+            case OVER_A_STAT -> waitForTheTooltip("stat:attack_speed", "01_stat_tooltip.png", Phase.OVER_AN_ABILITY);
+            case OVER_AN_ABILITY -> waitForTheTooltip("ability:blood_siphon", "02_ability_tooltip.png", Phase.LETTING_GO);
+            case LETTING_GO -> {
+                if (minecraft.screen == null) {
+                    LOGGER.info("[screenshots] Letting the inspect key go closed the overlay");
+                    minecraft.options.hideGui = true;
+                    InspectClient.holdForTest(true);
+                    enter(Phase.HOLDING_WITH_THE_GUI_HIDDEN);
+                } else if (ticksInPhase > TICKS_TO_WAIT) {
+                    throw failed("Letting the inspect key go never closed the overlay; the screen is " + minecraft.screen);
+                }
+            }
+            case HOLDING_WITH_THE_GUI_HIDDEN -> {
+                if (minecraft.screen instanceof InspectScreen) {
+                    throw failed("The inspect overlay opened while the GUI was hidden");
+                }
+                if (ticksInPhase >= TICKS_WITH_THE_GUI_HIDDEN) {
+                    LOGGER.info("[screenshots] The inspect overlay stayed shut while the GUI was hidden");
+                    InspectClient.holdForTest(false);
+                    minecraft.options.hideGui = false;
+                    enter(Phase.FINISHING);
+                }
+            }
             case FINISHING -> {
                 if (ticksInPhase >= TICKS_TO_FINISH_WRITING) {
                     close(minecraft);
@@ -161,55 +202,73 @@ public final class ScreenshotDirector {
         }
     }
 
-    /** Before each frame: the view stays fixed, and only the probe number is shown, a moment old so it has not risen. */
+    /**
+     * Waits until the overlay says the parked pointer is over {@code expected}, checks the tooltip it built, has a picture taken of it,
+     * and goes on: over Blood Siphon's slot after the stat, or letting the key go after the ability.
+     */
+    private static void waitForTheTooltip(String expected, String picture, Phase next) {
+        if (!expected.equals(InspectScreen.hovered())) {
+            ticksHovered = 0;
+            if (ticksInPhase > TICKS_TO_WAIT) {
+                throw failed("The pointer never got the tooltip of %s; it is over \"%s\"".formatted(expected, InspectScreen.hovered()));
+            }
+            return;
+        }
+        ticksHovered++;
+        if (ticksHovered == TICKS_BEFORE_A_SHOT) {
+            checkTheTooltip(expected, InspectScreen.tooltipText());
+            pendingShot = picture;
+        } else if (ticksHovered > TICKS_BEFORE_A_SHOT && pendingShot == null) {
+            // The picture has been taken.
+            ticksHovered = 0;
+            if (next == Phase.OVER_AN_ABILITY) {
+                InspectClient.parkPointerForTest(ClassHudLayer.slotCenter(SIPHON_SLOT));
+            } else {
+                InspectClient.parkPointerForTest(null);
+                InspectClient.holdForTest(false);
+            }
+            enter(next);
+        }
+    }
+
+    /** The lines the tooltip must have, so a picture of the wrong or an empty tooltip fails the run. */
+    private static void checkTheTooltip(String hovered, List<String> lines) {
+        LOGGER.info("[screenshots] The tooltip of {} reads {}", hovered, lines);
+        boolean right;
+        if (hovered.startsWith("stat:")) {
+            String shownValue = StatPanelLayer.drawnTexts().get(Stat.ATTACK_SPEED.ordinal());
+            right = lines.size() == 3 && lines.get(0).equals("Attack Speed") && lines.get(1).equals(shownValue)
+                    && lines.get(2).startsWith("How many basic attacks");
+        } else {
+            right = lines.size() == 4 && lines.get(0).equals("Blood Siphon") && lines.get(1).startsWith("Key: ")
+                    && lines.get(2).startsWith("Cooldown: ") && lines.get(2).endsWith(" s") && lines.get(3).contains("Otherworldly Damage")
+                    && !lines.get(3).contains("%");
+        }
+        if (!right) {
+            throw failed("The tooltip of %s is wrong: %s".formatted(hovered, lines));
+        }
+    }
+
+    /** Before each frame the view stays fixed, in first person with the GUI shown (unless a step hides it). */
     @SubscribeEvent
     public static void onRenderFramePre(RenderFrameEvent.Pre event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!ENABLED || minecraft.player == null || minecraft.level == null || phase != Phase.TAKING_THE_SHOT) {
+        if (!ENABLED || minecraft.player == null || phase.ordinal() < Phase.HOLDING_THE_KEY.ordinal() || phase == Phase.DONE) {
             return;
         }
         minecraft.options.setCameraType(CameraType.FIRST_PERSON);
-        minecraft.options.hideGui = false;
         look(minecraft, LOOK_PITCH, LOOK_YAW);
-        DamageNumberStore.clear();
-        DamageNumberStore.add(new DamageNumberStore.Number(headX, headY, headZ, PROBE_TEXT, PROBE_RGB, minecraft.level.getGameTime(), 0, 0, false));
     }
 
     @SubscribeEvent
     public static void onRenderFrame(RenderFrameEvent.Post event) {
-        if (!ENABLED || phase != Phase.TAKING_THE_SHOT || !shotRequested) {
+        if (!ENABLED || pendingShot == null) {
             return;
         }
-        shotRequested = false;
         Minecraft minecraft = Minecraft.getInstance();
-        int drawn;
-        try (NativeImage picture = Screenshot.takeScreenshot(minecraft.getMainRenderTarget())) {
-            drawn = probePixels(picture);
-        }
-        Screenshot.grab(minecraft.gameDirectory, "01_number_inside_a_head.png", minecraft.getMainRenderTarget(),
+        Screenshot.grab(minecraft.gameDirectory, pendingShot, minecraft.getMainRenderTarget(),
                 message -> LOGGER.info("[screenshots] {}", message.getString()));
-        LOGGER.info("[screenshots] The number inside the snow golem's head covers {} pixels", drawn);
-        if (drawn < MIN_PROBE_PIXELS) {
-            throw failed("The number inside the snow golem's head was hidden by it: only %d of its pixels were drawn".formatted(drawn));
-        }
-        enter(Phase.FINISHING);
-    }
-
-    /** Magenta has the same red and blue, so the count does not depend on the order the picture keeps its channels in. */
-    private static int probePixels(NativeImage picture) {
-        int count = 0;
-        for (int y = 0; y < picture.getHeight(); y++) {
-            for (int x = 0; x < picture.getWidth(); x++) {
-                int pixel = picture.getPixelRGBA(x, y);
-                int low = pixel & 0xFF;
-                int green = (pixel >> 8) & 0xFF;
-                int high = (pixel >> 16) & 0xFF;
-                if (low > 200 && high > 200 && green < 80) {
-                    count++;
-                }
-            }
-        }
-        return count;
+        pendingShot = null;
     }
 
     /** The player's own client decides where they look, so a facing set on the server would be overwritten at once. */
@@ -252,35 +311,24 @@ public final class ScreenshotDirector {
                 new TitleScreen());
     }
 
-    /** Fixed weather and time, a player on the ground at the spawn, and a still snow golem ahead of them, all on the server's own thread. */
+    /** Fixed weather and time, and a player on the ground at the spawn holding the scythe at the full mastery level, all on the server's own thread. */
     private static void setUpTheScene(Minecraft minecraft) {
         IntegratedServer server = minecraft.getSingleplayerServer();
         if (server == null) {
             throw failed("There is no integrated server to set the scene on");
         }
+        minecraft.options.hideGui = false;
         server.execute(() -> {
             CommandSourceStack source = server.createCommandSourceStack().withSuppressedOutput();
             for (String command : SETUP_COMMANDS) {
                 server.getCommands().performPrefixedCommand(source, command);
             }
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-            ServerLevel level = player.serverLevel();
             // The test world is saved, so a mob of an earlier run may still be in it. The world is peaceful, so every mob is one.
-            level.getEntities(EntityTypeTest.forClass(Mob.class), mob -> true).forEach(Entity::discard);
-            double ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
-            player.teleportTo(0.5, ground, 0.5);
-            SnowGolem target = EntityType.SNOW_GOLEM.create(level);
-            if (target == null) {
-                throw failed("A snow golem could not be made");
-            }
-            target.moveTo(0.5, ground, 0.5 + TARGET_AHEAD, 180f, 0f);
-            target.setYHeadRot(180f);
-            target.setNoAi(true);
-            target.setPersistenceRequired();
-            level.addFreshEntity(target);
-            headX = target.getX();
-            headY = target.getY() + target.getBbHeight() - HEAD_MIDDLE_BELOW_TOP;
-            headZ = target.getZ();
+            player.serverLevel().getEntities(EntityTypeTest.forClass(Mob.class), mob -> true).forEach(Entity::discard);
+            player.teleportTo(0.5, player.level().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0), 0.5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
+            MasteryService.setXp(player, ModClasses.CRIMSON_REAPER, FULL_MASTERY_XP);
         });
     }
 }

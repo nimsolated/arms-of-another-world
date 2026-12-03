@@ -23,6 +23,7 @@ import io.github.nimsolated.armsofanotherworld.hud.HudState;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import java.util.List;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import java.util.stream.Collectors;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
@@ -38,6 +39,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec2;
 import net.neoforged.neoforge.client.settings.KeyModifier;
 
 /**
@@ -93,10 +95,46 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
     private static boolean ultimateWasReady;
     private static boolean ultimateSeen;
 
+    // Where the slots were drawn last, so the inspect screen drawn over them can find the one under the cursor. Null while nothing is drawn.
+    @Nullable
+    private static List<ClassHudSlots.Slot> drawnSlots;
+    private static float drawnOriginX;
+    private static float drawnOriginY;
+    private static float drawnScale = 1.0f;
+
     /** Forgets what was seen, for a new world. */
     public static void reset() {
         ultimateSeen = false;
         ultimateWasReady = false;
+        drawnSlots = null;
+    }
+
+    /** The slot drawn under a point of the screen, in GUI pixels, or null for none. */
+    @Nullable
+    public static ClassHudSlots.Slot slotAt(double guiX, double guiY) {
+        List<ClassHudSlots.Slot> slots = drawnSlots;
+        if (slots == null) {
+            return null;
+        }
+        double x = (guiX - drawnOriginX) / drawnScale;
+        double y = (guiY - drawnOriginY) / drawnScale;
+        for (int index = 0; index < slots.size(); index++) {
+            if (LAYOUT.slots().get(index).contains(x, y)) {
+                return slots.get(index);
+            }
+        }
+        return null;
+    }
+
+    /** The middle of the slot at this place from the left as it was drawn last, in GUI pixels, or null while none is drawn there. */
+    @Nullable
+    public static Vec2 slotCenter(int index) {
+        List<ClassHudSlots.Slot> slots = drawnSlots;
+        if (slots == null || index < 0 || index >= slots.size()) {
+            return null;
+        }
+        Rect slot = LAYOUT.slots().get(index);
+        return new Vec2(drawnOriginX + (slot.x() + slot.width() / 2f) * drawnScale, drawnOriginY + (slot.y() + slot.height() / 2f) * drawnScale);
     }
 
     @Override
@@ -104,6 +142,7 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         HudState state = HudStore.get();
+        drawnSlots = null;
         if (player == null || minecraft.level == null || state == null || minecraft.options.hideGui
                 || !(player.getMainHandItem().getItem() instanceof ClassWeaponItem weapon)) {
             return;
@@ -120,9 +159,15 @@ public final class ClassHudLayer implements LayeredDraw.Layer {
         // The player's scale, made smaller if the HUD would not fit in the room to the right of the hotbar.
         float scale = (float) HudFit.scale(ClientConfig.hudScale(), graphics.guiWidth() - originX - RIGHT_MARGIN, LAYOUT.totalWidth());
 
+        int originY = graphics.guiHeight() - BOTTOM_MARGIN - LAYOUT.footer().bottom();
+        drawnSlots = slots;
+        drawnOriginX = originX;
+        drawnOriginY = originY;
+        drawnScale = scale;
+
         graphics.pose().pushPose();
         // The layout is measured from the bottom left corner of the first slot, so scaling grows the HUD up and to the right.
-        graphics.pose().translate(originX, graphics.guiHeight() - BOTTOM_MARGIN - LAYOUT.footer().bottom(), 0);
+        graphics.pose().translate(originX, originY, 0);
         graphics.pose().scale(scale, scale, 1.0f);
 
         Optional<StackDisplay.Entry> stacks = chooseStacks(minecraft, now);

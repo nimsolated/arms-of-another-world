@@ -37,6 +37,7 @@ class StatTest {
         for (String id : IDS) {
             String key = "stat." + ModIdentity.MOD_ID + "." + id;
             assertTrue(lang.contains("\"" + key + "\""), "missing " + key);
+            assertTrue(lang.contains("\"" + key + ".description\""), "missing " + key + ".description, which its tooltip shows");
             String path = "/assets/" + ModIdentity.MOD_ID + "/textures/gui/stat/" + id + ".png";
             try (InputStream stream = StatTest.class.getResourceAsStream(path)) {
                 assertNotNull(stream, path + " is missing from the resources");

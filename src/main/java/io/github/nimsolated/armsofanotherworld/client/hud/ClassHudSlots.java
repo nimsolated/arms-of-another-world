@@ -8,9 +8,9 @@ import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
 /** What each class's HUD slots show, left to right. One place per class, so a new class only adds a list here. */
-final class ClassHudSlots {
+public final class ClassHudSlots {
 
-    enum Kind {
+    public enum Kind {
         /** Has no key and no cooldown. Its slot shows a count. */
         PASSIVE,
         ABILITY,
@@ -23,7 +23,7 @@ final class ClassHudSlots {
      * @param icon the texture it is drawn with, at its own size
      * @param keyIndex which of the four ability keys casts it, or -1 for the passive
      */
-    record Slot(ResourceLocation id, ResourceLocation icon, Kind kind, int keyIndex) {
+    public record Slot(ResourceLocation id, ResourceLocation icon, Kind kind, int keyIndex) {
 
         /** The icon is named after the ability, in the mod's ability icon folder. */
         static Slot of(ResourceLocation id, Kind kind, int keyIndex) {

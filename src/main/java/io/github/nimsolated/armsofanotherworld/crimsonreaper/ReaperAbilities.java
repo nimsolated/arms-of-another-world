@@ -36,19 +36,28 @@ public final class ReaperAbilities {
      * base after the player's Cooldown Reduction (the attribute and the cooldown picks).
      */
     public static long cooldownTicks(Player player, ResourceLocation ability) {
-        long baseTicks;
-        if (BLOOD_SIPHON.equals(ability)) {
-            baseTicks = ServerConfig.bloodSiphonCooldownTicks();
-        } else if (CRIMSON_PACT.equals(ability)) {
-            baseTicks = ServerConfig.crimsonPactCooldownTicks();
-        } else if (CRIMSON_FLOWER.equals(ability)) {
-            baseTicks = ServerConfig.crimsonFlowerCooldownTicks();
-        } else if (VERDICT_OF_THE_BLOOD_GOD.equals(ability)) {
-            baseTicks = ServerConfig.verdictCooldownTicks();
-        } else {
+        long baseTicks = baseCooldownTicks(ability);
+        if (baseTicks == 0) {
             return 0;
         }
         return CooldownReduction.ticks(baseTicks, ClassStats.cooldownFactor(player, ModClasses.CRIMSON_REAPER));
+    }
+
+    /** An ability's cooldown from the config before any Cooldown Reduction, in ticks, or 0 for an id that is not one of the Reaper's abilities. */
+    public static long baseCooldownTicks(ResourceLocation ability) {
+        if (BLOOD_SIPHON.equals(ability)) {
+            return ServerConfig.bloodSiphonCooldownTicks();
+        }
+        if (CRIMSON_PACT.equals(ability)) {
+            return ServerConfig.crimsonPactCooldownTicks();
+        }
+        if (CRIMSON_FLOWER.equals(ability)) {
+            return ServerConfig.crimsonFlowerCooldownTicks();
+        }
+        if (VERDICT_OF_THE_BLOOD_GOD.equals(ability)) {
+            return ServerConfig.verdictCooldownTicks();
+        }
+        return 0;
     }
 
     /** The ability that a key slot (1 to 4) casts, or null for a slot that has none. */

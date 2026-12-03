@@ -33,6 +33,11 @@ public record HudLayout(List<Rect> slots, List<Rect> labels, Rect status, Rect f
             return y + height;
         }
 
+        /** Whether the point is inside: the left and top edges are, the right and bottom ones are not. */
+        public boolean contains(double pointX, double pointY) {
+            return pointX >= x && pointX < right() && pointY >= y && pointY < bottom();
+        }
+
         /** Whether the insides of the two rectangles share any area. Rectangles that only touch do not overlap. */
         public boolean overlaps(Rect other) {
             return x < other.right() && other.x < right() && y < other.bottom() && other.y < bottom();
