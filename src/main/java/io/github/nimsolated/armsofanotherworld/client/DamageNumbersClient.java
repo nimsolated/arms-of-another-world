@@ -1,5 +1,6 @@
 package io.github.nimsolated.armsofanotherworld.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
@@ -59,6 +60,8 @@ public final class DamageNumbersClient {
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         double now = minecraft.level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        // Anything else still waiting is drawn now with its own depth state, so only the numbers are drawn with the test off below.
+        buffers.endBatch();
 
         for (DamageNumberStore.Number number : DamageNumberStore.numbers()) {
             double age = now - number.spawnedAt();
@@ -93,6 +96,10 @@ public final class DamageNumbersClient {
             }
             pose.popPose();
         }
+        // The see-through text type only skips turning the depth test on, and the particles drawn just before leave it on, so
+        // without this a number is hidden by any face in front of it, like the pumpkin of the snow golem it hit.
+        RenderSystem.disableDepthTest();
         buffers.endBatch();
+        RenderSystem.enableDepthTest();
     }
 }
