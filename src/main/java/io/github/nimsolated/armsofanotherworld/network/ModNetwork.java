@@ -11,6 +11,7 @@ import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.ReapDashStore;
 import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
+import io.github.nimsolated.armsofanotherworld.hud.StatSheetStore;
 import io.github.nimsolated.armsofanotherworld.hud.VisualStores;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
@@ -79,6 +80,7 @@ public final class ModNetwork {
                 })
                 .playToClient(ScytheSwingPayload.TYPE, ScytheSwingPayload.CODEC, (payload, context) -> showScytheSwing(payload, context.player().level().getGameTime()))
                 .playToClient(HudStatePayload.TYPE, HudStatePayload.CODEC, (payload, context) -> HudStore.set(payload.state()))
+                .playToClient(StatSheetPayload.TYPE, StatSheetPayload.CODEC, (payload, context) -> StatSheetStore.set(payload.sheet()))
                 .playToClient(DamageNumberPayload.TYPE, DamageNumberPayload.CODEC, (payload, context) -> showDamageNumber(payload, context.player().level().getGameTime()))
                 .playToClient(ComboStatePayload.TYPE, ComboStatePayload.CODEC, (payload, context) -> ComboHudStore.set(payload.hitNumber(), payload.endsAt()))
                 .playToClient(ReapDashPayload.TYPE, ReapDashPayload.CODEC, (payload, context) -> ReapDashStore.start(payload.ticks(), payload.blocks(), payload.yawDegrees()))

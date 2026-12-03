@@ -1325,11 +1325,51 @@ where this HUD is, which is not handled yet.
 |---|---|---|---|---|
 | HUD scale | 1.0 | 0.5 to 2.0 | multiplier | P |
 | Damage numbers | on | on or off | | P |
+| Stats panel | on | on or off | | P |
 
 **Acceptance criteria**
 - The HUD appears with the scythe and disappears without it.
 - Rebinding a key updates its label.
 - Each damage type shows in its color.
+
+### Stats panel
+
+**Rules**
+- A compact panel in the top left corner (D: compact, two stats per row, 9 by 9 icons) shows every stat of section 1 while a class
+  weapon is held. It hides without one, while the debug screen (F3) or a hidden interface (F1) is up, and when the client setting
+  `hud.statsPanel` is off (P: the corner, the F3 rule and the setting).
+- The server works out the values with the same functions gameplay uses (`StatSheets`: `PowerSources` for the powers, the class's
+  own combo interval, the cooldown factor, the vanilla attributes and the Jump Boost effect) and sends them to their player only, at
+  most every 5 ticks and only when one changed. So the panel cannot show a value the game does not use.
+- Icons are generic (not in a class's colors) so every class can share them; drawn in the Pixelwright (project "Stat Icons").
+- It is drawn at the HUD scale, made smaller if it would reach the boss bar's half of the screen.
+
+| Row | Left | Right | Written as |
+|---|---|---|---|
+| 1 | Weapon Power | Otherworldly Power | `10.0` |
+| 2 | Attack Speed | Cooldown Reduction | `1.25/s` (attacks per second, two decimals), `27.1%` |
+| 3 | Weapon Resistance | Otherworldly Resistance | `0` (at most one decimal) |
+| 4 | Health | Health Regeneration | `20.0` (maximum health), `0.0/s` |
+| 5 | Movement Speed | Jump Height | `4.3/s` (blocks per second), `1.25` (blocks) |
+| 6 | Life Steal | Otherworldly Vamp | `0%` |
+| 7 | Weapon Penetration | Otherworldly Penetration | `20 \| 30%` (flat, then percent) |
+| 8 | Critical Chance | Critical Damage | `25%`, `200%` |
+
+| Variable | Default | Range | Unit | Status |
+|---|---|---|---|---|
+| Check interval | 5 | fixed | ticks | P |
+| Icon size | 9 | fixed | pixels | D |
+| Padding, gap between icon and text, gap between columns, row height | 3, 2, 6, 11 | fixed | pixels | P |
+
+**Worked example:** a fresh Crimson Reaper at any mastery level shows `10.0 10.0 / 1.25/s 0% / 0 0 / 20.0 0.0/s / 4.3/s 1.25 /
+0% 0% / 0 | 0% 0 | 0% / 0% 200%`. With Agile Reaper the second row starts `2.50/s`.
+
+**Edge cases:** a value that is not a number shows as 0; a stat changed by a command shows within a quarter second.
+
+**Acceptance criteria**
+- The panel shows with a class weapon held and hides without it, under F3, under F1 and with the setting off.
+- Nothing is sent while the values are unchanged.
+- A Critical Chance set on the server shows on the panel (checked by the client run, `ScreenshotDirector`).
 
 ## 12. Config
 
@@ -1348,12 +1388,13 @@ rows are in the game now; the others are planned.
 | Client | `controls.shiftTapThresholdSeconds` | 0.25 | 0.1 to 1.0 | P |
 | Client | `hud.scale` | 1.0 | 0.5 to 2.0 | P |
 | Client | `hud.damageNumbers` | true | true or false | P |
+| Client | `hud.statsPanel` | true | true or false | P |
 
 The `crimsonReaper` rows (hit damage, hit interval, combo window, arc, reach, tap threshold, charge time, charged
 damage shares of Weapon Power, charged radius, charged cooldown, charged dash distance and time, the charged sweep's longest wait for the client, Blood Siphon's cast range, break distance and cooldown, Crimson Pact's
 health share (of maximum health), power per health sacrificed, duration and cooldown, Crimson Flower's cast range, fuse, burst radius, damage
 share and cooldown, Verdict's unlock level, cast range, delay, power share, missing health share and cooldown, ability unlock levels, base power and base Weapon Power) are in the game
-now, with the defaults and ranges of sections 1, 4, 6, 7 and 9, and so are the three client rows below (`controls.shiftTapThresholdSeconds`, `hud.scale` and `hud.damageNumbers`).
+now, with the defaults and ranges of sections 1, 4, 6, 7 and 9, and so are the four client rows (`controls.shiftTapThresholdSeconds`, `hud.scale`, `hud.damageNumbers` and `hud.statsPanel`).
 
 The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
 
@@ -1366,7 +1407,8 @@ The Reaper has no terrain toggle, because nothing in its kit destroys terrain.
 
 The following numbers are asserted in unit tests and must change together with them: the resistance table
 (`DamageResistanceTest`), the stat formulas of section 1 (`PenetrationTest`, `CriticalHitTest`, `LifeStealTest`,
-`CooldownReductionTest`, `AttackSpeedTest`, `MobilityTest`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
+`CooldownReductionTest`, `AttackSpeedTest`, `MobilityTest`), the stats panel's texts, layout and files (`StatTextTest`,
+`StatPanelLayoutTest`, `StatTest`, with the sheet itself in `StatSheetGameTests`), the XP curve (`MasteryCurveTest`), Blood Siphon's per-level values (`BloodSiphonTest`) and the
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
 `DeepWoundsStacksTest`, `ScythePulseTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `SweepBandTest`, `ParticleFilesTest`, `SoundFilesTest`, `ScytheAnimationsTest`, `ScytheSwingTest`, `ScytheArmsTest`, `ScytheSwingStoreTest`, `ScytheModelFilesTest` `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
