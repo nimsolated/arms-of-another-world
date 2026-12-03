@@ -18,8 +18,9 @@ public final class VerdictMath {
     private static final double[] FALL_DEGREES = {130.0, 112.0, 60.0, 15.0, 0.0};
     private static final double TICKS_PER_SECOND = 20.0;
 
-    /** Both level 7 picks make the cooldown 30 seconds shorter. */
-    public static final long PICK_COOLDOWN_REDUCTION_TICKS = 30 * 20;
+    /** Each level 7 pick gives this much Cooldown Reduction on every ability: Reaching Verdict (option A) and Objective Verdict (option B). */
+    public static final double REACHING_COOLDOWN_REDUCTION_PERCENT = 10.0;
+    public static final double OBJECTIVE_COOLDOWN_REDUCTION_PERCENT = 10.0;
     /** The Reaching Verdict pick (option A): twice the cast range, and 200% of the Otherworldly Power. */
     public static final double REACHING_RANGE_FACTOR = 2.0;
     public static final double REACHING_POWER_SHARE = 2.0;
@@ -39,11 +40,6 @@ public final class VerdictMath {
     public static double missingShare(double baseShare, int kills) {
         requireFiniteNotNegative(baseShare, "baseShare");
         return baseShare * Math.pow(KILL_GROWTH, Math.min(Math.max(kills, 0), MAX_COUNTED_KILLS));
-    }
-
-    /** The cooldown in ticks, shortened by either level 7 pick but never below nothing. */
-    public static long cooldownTicks(long baseTicks, boolean picked) {
-        return picked ? Math.max(0L, baseTicks - PICK_COOLDOWN_REDUCTION_TICKS) : baseTicks;
     }
 
     /** How far away the target can be picked, twice as far with the Reaching Verdict pick. */

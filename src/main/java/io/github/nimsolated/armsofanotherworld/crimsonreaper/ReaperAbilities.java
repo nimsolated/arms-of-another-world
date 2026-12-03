@@ -3,8 +3,9 @@ package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
-import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
+import io.github.nimsolated.armsofanotherworld.framework.stats.CooldownReduction;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
+import io.github.nimsolated.armsofanotherworld.stats.ClassStats;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -31,27 +32,23 @@ public final class ReaperAbilities {
     }
 
     /**
-     * How long an ability's cooldown is in all for this player, in ticks, or 0 for an id that is not one of the Reaper's abilities. It
-     * depends on the player because some picks shorten a cooldown.
+     * How long an ability's cooldown is in all for this player, in ticks, or 0 for an id that is not one of the Reaper's abilities: its
+     * base after the player's Cooldown Reduction (the attribute and the cooldown picks).
      */
     public static long cooldownTicks(Player player, ResourceLocation ability) {
+        long baseTicks;
         if (BLOOD_SIPHON.equals(ability)) {
-            return ServerConfig.bloodSiphonCooldownTicks();
+            baseTicks = ServerConfig.bloodSiphonCooldownTicks();
+        } else if (CRIMSON_PACT.equals(ability)) {
+            baseTicks = ServerConfig.crimsonPactCooldownTicks();
+        } else if (CRIMSON_FLOWER.equals(ability)) {
+            baseTicks = ServerConfig.crimsonFlowerCooldownTicks();
+        } else if (VERDICT_OF_THE_BLOOD_GOD.equals(ability)) {
+            baseTicks = ServerConfig.verdictCooldownTicks();
+        } else {
+            return 0;
         }
-        if (CRIMSON_PACT.equals(ability)) {
-            return CrimsonPactMath.cooldownTicks(ServerConfig.crimsonPactCooldownTicks(),
-                    ReaperPicks.isPicked(player, ReaperPicks.PACT_LEVEL, PickOption.A));
-        }
-        if (CRIMSON_FLOWER.equals(ability)) {
-            return CrimsonFlowerMath.cooldownTicks(ServerConfig.crimsonFlowerCooldownTicks(),
-                    ReaperPicks.isPicked(player, ReaperPicks.FLOWER_LEVEL, PickOption.A));
-        }
-        if (VERDICT_OF_THE_BLOOD_GOD.equals(ability)) {
-            // Both of the level 7 picks shorten it.
-            return VerdictMath.cooldownTicks(ServerConfig.verdictCooldownTicks(), ReaperPicks.isPicked(player, ReaperPicks.VERDICT_LEVEL, PickOption.A)
-                    || ReaperPicks.isPicked(player, ReaperPicks.VERDICT_LEVEL, PickOption.B));
-        }
-        return 0;
+        return CooldownReduction.ticks(baseTicks, ClassStats.cooldownFactor(player, ModClasses.CRIMSON_REAPER));
     }
 
     /** The ability that a key slot (1 to 4) casts, or null for a slot that has none. */

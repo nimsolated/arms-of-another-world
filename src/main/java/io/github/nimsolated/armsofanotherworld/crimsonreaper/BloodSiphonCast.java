@@ -52,7 +52,7 @@ public final class BloodSiphonCast {
         }
         // Pruning here keeps finished entries from piling up in what is saved.
         reaper.setData(ReaperAttachments.ABILITY_COOLDOWNS,
-                cooldowns.pruned(now).started(ReaperAbilities.BLOOD_SIPHON, now, ServerConfig.bloodSiphonCooldownTicks()));
+                cooldowns.pruned(now).started(ReaperAbilities.BLOOD_SIPHON, now, ReaperAbilities.cooldownTicks(reaper, ReaperAbilities.BLOOD_SIPHON)));
         // The picks are read now and kept in the link, so a reset while it runs does not change it.
         int instances = BloodSiphon.instances(ReaperPicks.isPicked(reaper, ReaperPicks.SIPHON_LEVEL, PickOption.A));
         boolean stacksDeepWounds = ReaperPicks.isPicked(reaper, ReaperPicks.SIPHON_LEVEL, PickOption.B);

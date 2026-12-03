@@ -23,8 +23,8 @@ public final class StatSheets {
         if (source == null) {
             return null;
         }
-        long interval = source.attackIntervalTicks(player);
-        double cooldownFactor = player.getAttributeValue(ModAttributes.COOLDOWN_FACTOR) * source.cooldownFactor(player);
+        long interval = ClassStats.attackIntervalTicks(player, classId);
+        double cooldownFactor = ClassStats.cooldownFactor(player, classId);
         MobEffectInstance jumpBoost = player.getEffect(MobEffects.JUMP);
         int jumpBoostLevel = jumpBoost == null ? 0 : jumpBoost.getAmplifier() + 1;
         return new StatSheet(
