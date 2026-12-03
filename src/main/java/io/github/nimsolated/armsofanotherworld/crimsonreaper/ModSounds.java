@@ -48,6 +48,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VERDICT_FALL = register("verdict_fall");
     /** The landing: a deep boom, a crunch and the ring of the blade. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VERDICT_IMPACT = register("verdict_impact");
+    /** A critical hit landing: a sharp crack, a heavy low thump and a short metallic ring. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CRITICAL_HIT = register("critical_hit");
 
     private ModSounds() {
     }

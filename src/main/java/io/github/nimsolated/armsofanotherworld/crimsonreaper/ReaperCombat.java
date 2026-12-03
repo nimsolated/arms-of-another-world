@@ -123,12 +123,17 @@ public final class ReaperCombat {
         // The Infused Blade pick adds a separate Otherworldly Damage hit of half the Weapon Damage to every target the Weapon Damage hit landed on.
         boolean infused = ReaperPicks.isPicked(attacker, ReaperPicks.ATTACKS_LEVEL, PickOption.A);
         DamageSource bonusSource = infused ? ModDamageTypes.source(level, ModDamageTypes.OTHERWORLDLY_DAMAGE, attacker) : null;
+        boolean critLanded = false;
 
         for (LivingEntity target : targets(attacker, clicked, reach, arcDegrees)) {
             // Rolled per target, so one swing can crit some of what it hits and not the rest.
             boolean critical = CriticalHit.isCritical(attacker.getRandom().nextDouble(), critChance);
             double dealt = critical ? CriticalHit.damage(damage, critDamage) : damage;
             boolean landed = target.hurt(ModDamageTypes.hit(level, ModDamageTypes.WEAPON_DAMAGE, attacker, critical, 0.0), (float) dealt);
+            if (landed && critical) {
+                CriticalHitSync.landed(attacker, target, !critLanded);
+                critLanded = true;
+            }
             if (landed && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
                 DeepWounds.apply(attacker, target, stacks, now, weaponPower, otherworldlyPower);
             }

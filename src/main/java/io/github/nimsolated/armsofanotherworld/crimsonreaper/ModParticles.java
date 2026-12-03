@@ -68,6 +68,10 @@ public final class ModParticles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DARK_MIST =
             REGISTER.register("dark_mist", () -> new SimpleParticleType(false));
 
+    /** The star that flashes on a target a critical hit lands on. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> CRITICAL_BURST =
+            REGISTER.register("critical_burst", () -> new SimpleParticleType(false));
+
     private ModParticles() {
     }
 }

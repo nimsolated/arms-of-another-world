@@ -57,7 +57,10 @@ import org.slf4j.Logger;
  * <p>It holds only the checks of the work in progress, so a run stays short. The check now in it is the critical hit's damage number: two
  * snow golems stand out of the scythe's reach, so a combo hit lands only on the one it is aimed at. The server hits the left one at 0%
  * Critical Chance and the right one at 100%, the check waits until the client has a plain number and a critical one, holds both at the
- * same age and takes one picture ({@code 01_critical_number.png}), where the right number must be drawn 1.5 times bigger. The checks of
+ * same age and takes two pictures: {@code 01_critical_pop.png} a few ticks after the critical hit, with both numbers held one tick old, where
+ * the right number pops in bold, bigger still and flashing white-gold, over the star burst and the sparks on its snow golem; and
+ * {@code 02_critical_number.png} once the burst is gone, with both numbers held ten ticks old, where the right number has settled to 1.5
+ * times the size of the left one and to its damage type's colour. The checks of
  * finished work are in the git history of this file: the swing and ability pictures, the charge and dash check, the mastery menu
  * check, the Blood Siphon and Crimson Pact pick check, the Crimson Flower and Verdict pick check, the attack and Deep Wounds pick check,
  * the level 10 check, the ability icon check, the scythe's mastery look check, the audit's client fixes (a login after a server
@@ -93,6 +96,13 @@ public final class ScreenshotDirector {
     private static final int TICKS_TO_WAIT_FOR_A_NUMBER = 600;
     /** Both numbers are held this many ticks after their arrival: risen a little and still fully visible. */
     private static final long HELD_NUMBER_AGE_TICKS = 10;
+    /** The pop picture is held one tick old: still big and mostly white-gold. */
+    private static final long POP_NUMBER_AGE_TICKS = 1;
+    /**
+     * A particle sent with the number is only drawn after the client's next particle tick, and the burst is at its brightest two ticks
+     * later, so the pop picture waits this long after the critical number arrives.
+     */
+    private static final int TICKS_BEFORE_THE_POP_SHOT = 3;
     /** The pose and the numbers hold still this long before the picture. */
     private static final int TICKS_BEFORE_THE_SHOT = 40;
     /** Pictures are written on another thread, so the game stays open a moment after the last one. */
@@ -100,7 +110,7 @@ public final class ScreenshotDirector {
 
     private enum Phase {
         WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, WAITING_FOR_THE_PLAIN_NUMBER, WAITING_FOR_THE_CRITICAL_NUMBER,
-        TAKING_THE_SHOT, FINISHING, DONE
+        TAKING_THE_POP_SHOT, TAKING_THE_SHOT, FINISHING, DONE
     }
 
     private static Phase phase = Phase.WAITING_FOR_THE_GAME;
@@ -183,13 +193,11 @@ public final class ScreenshotDirector {
             }
             case WAITING_FOR_THE_CRITICAL_NUMBER -> {
                 captureTheNumbers();
-                if (heldCritical != null) {
-                    LOGGER.info("[screenshots] The hit at 100% Critical Chance gave a critical number: {}", heldCritical.text());
-                    enter(Phase.TAKING_THE_SHOT);
-                } else if (ticksInPhase > TICKS_TO_WAIT_FOR_A_NUMBER) {
+                if (heldCritical == null && ticksInPhase > TICKS_TO_WAIT_FOR_A_NUMBER) {
                     throw failed("The hit at 100% Critical Chance never showed a critical number; the client has " + numbers());
                 }
             }
+            case TAKING_THE_POP_SHOT -> shotRequested = ticksInPhase >= TICKS_BEFORE_THE_POP_SHOT;
             case TAKING_THE_SHOT -> shotRequested = ticksInPhase >= TICKS_BEFORE_THE_SHOT;
             case FINISHING -> {
                 if (ticksInPhase >= TICKS_TO_FINISH_WRITING) {
@@ -215,20 +223,24 @@ public final class ScreenshotDirector {
         minecraft.options.setCameraType(CameraType.FIRST_PERSON);
         // The game does not draw the hands while the interface is hidden.
         minecraft.options.hideGui = false;
+        // Setting the mastery level announces every pick in the chat, which would cover the targets.
+        minecraft.gui.getChat().clearMessages(false);
         look(minecraft, LOOK_PITCH, LOOK_YAW);
-        holdTheNumbers(minecraft.level.getGameTime() - HELD_NUMBER_AGE_TICKS);
+        captureTheNumbers();
+        holdTheNumbers(minecraft.level.getGameTime() - (phase == Phase.TAKING_THE_POP_SHOT ? POP_NUMBER_AGE_TICKS : HELD_NUMBER_AGE_TICKS));
     }
 
     @SubscribeEvent
     public static void onRenderFrame(RenderFrameEvent.Post event) {
-        if (!ENABLED || phase != Phase.TAKING_THE_SHOT || !shotRequested) {
+        if (!ENABLED || !shotRequested || (phase != Phase.TAKING_THE_POP_SHOT && phase != Phase.TAKING_THE_SHOT)) {
             return;
         }
         shotRequested = false;
         Minecraft minecraft = Minecraft.getInstance();
-        Screenshot.grab(minecraft.gameDirectory, "01_critical_number.png", minecraft.getMainRenderTarget(),
+        boolean pop = phase == Phase.TAKING_THE_POP_SHOT;
+        Screenshot.grab(minecraft.gameDirectory, pop ? "01_critical_pop.png" : "02_critical_number.png", minecraft.getMainRenderTarget(),
                 message -> LOGGER.info("[screenshots] {}", message.getString()));
-        enter(Phase.FINISHING);
+        enter(pop ? Phase.TAKING_THE_SHOT : Phase.FINISHING);
     }
 
     /**
@@ -241,6 +253,10 @@ public final class ScreenshotDirector {
         }
         if (phase == Phase.WAITING_FOR_THE_CRITICAL_NUMBER && heldCritical == null) {
             heldCritical = firstNumber(DamageNumberStore.Number::critical);
+            if (heldCritical != null) {
+                LOGGER.info("[screenshots] The hit at 100% Critical Chance gave a critical number: {}", heldCritical.text());
+                enter(Phase.TAKING_THE_POP_SHOT);
+            }
         }
     }
 
@@ -265,7 +281,6 @@ public final class ScreenshotDirector {
      * hits can also bring Infused Blade and bleed numbers, which would crowd the picture.
      */
     private static void holdTheNumbers(long spawnedAt) {
-        captureTheNumbers();
         if (heldPlain == null) {
             return;
         }

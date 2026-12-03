@@ -4,6 +4,7 @@ import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.ModTags;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.BloodSiphonCast;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.CriticalHitSync;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWounds;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWoundsStacks;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
@@ -15,8 +16,10 @@ import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import io.github.nimsolated.armsofanotherworld.stats.PowerSources;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -412,6 +415,34 @@ public final class ReaperCombatGameTests {
 
         ReaperCombat.comboHit(attacker, target, 0);
         expectLost(helper, target, 12 + 6, "a 12 crit and half of it as Otherworldly Damage, not crit again");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void aSwingThatCritsTwoTargetsBurstsOnEachButPlaysTheSoundOnceAndOneWithNoCritShowsNothing(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        attacker.getAttribute(ModAttributes.CRITICAL_CHANCE).setBaseValue(100);
+        Mob ahead = spawnAt(helper, EntityType.CREEPER, 0, 2);
+        Mob diagonal = spawnAt(helper, EntityType.CREEPER, 1.5, 1.5);
+        Set<LivingEntity> burstOn = new HashSet<>();
+        int[] sounds = {0};
+        CriticalHitSync.observe((who, target, withSound) -> {
+            burstOn.add(target);
+            sounds[0] += withSound ? 1 : 0;
+        });
+        try {
+            ReaperCombat.comboHit(attacker, ahead, 0);
+            helper.assertValueEqual(burstOn, Set.of(ahead, diagonal), "a burst on each target the crit landed on");
+            helper.assertValueEqual(sounds[0], 1, "one sound for the swing");
+
+            attacker.getAttribute(ModAttributes.CRITICAL_CHANCE).setBaseValue(0);
+            burstOn.clear();
+            ReaperCombat.comboHit(attacker, ahead, 16);
+            helper.assertValueEqual(burstOn, Set.of(), "no burst without a crit");
+            helper.assertValueEqual(sounds[0], 1, "and no sound");
+        } finally {
+            CriticalHitSync.stopObserving();
+        }
         helper.succeed();
     }
 

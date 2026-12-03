@@ -54,6 +54,7 @@
   "subtitles.armsofanotherworld.verdict_cast": "Verdict is passed",
   "subtitles.armsofanotherworld.verdict_fall": "Scythe falls",
   "subtitles.armsofanotherworld.verdict_impact": "Scythe lands",
+  "subtitles.armsofanotherworld.critical_hit": "Critical hit",
   "item.armsofanotherworld.crimson_reaper_scythe": "Crimson Reaper's Scythe",
   "itemGroup.armsofanotherworld": "Arms of Another World",
   "message.armsofanotherworld.class_attuning": "%1$s: attuning (%2$s s)",

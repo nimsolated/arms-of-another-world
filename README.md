@@ -52,7 +52,8 @@ started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 
 Today's check is the critical hit's damage number: the server makes a combo hit on one snow golem at 0% Critical Chance
 and one on another at 100%, the run waits until the client has a plain number and a critical one, and saves
-`01_critical_number.png`, where the critical number is drawn 1.5 times bigger. A number that never arrives, or a critical
+`01_critical_pop.png` right after the crit (the critical number popping in bold and white-gold over its star burst and
+sparks) and `02_critical_number.png` once it has settled to 1.5 times the plain one's size. A number that never arrives, or a critical
 one that is not marked, fails the run. The checks of finished work stay in the history of `ScreenshotDirector`.
 CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
 are kept as the `screenshots` artifact of the run.

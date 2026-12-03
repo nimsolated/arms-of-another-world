@@ -190,7 +190,10 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 - Each target of a swing rolls on its own. A crit multiplies the hit by Critical Damage.
 - Critical Chance stops at 100% (every hit crits). Critical Damage starts at 200% (a crit doubles the hit).
 - The Infused Blade bonus (level 8 A) is half of the hit it rides on, crit included, with no roll of its own.
-- A crit's damage number is drawn 1.5 times bigger.
+- A crit's damage number is drawn 1.5 times bigger and in bold. It pops in bigger still and settles to that size, and it
+  flashes white-gold (`#FFF2B0`) before it turns into its damage type's color (owner, 2026-12-02).
+- Every target a crit lands on shows a star burst and crit sparks, and a swing that crits plays one hard hit sound (a sharp
+  crack, a heavy low thump and a short metallic ring) at the first target it crit, however many it crit (owner, 2026-12-02).
 
 | Quantity | Formula |
 |---|---|
@@ -201,6 +204,10 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 |---|---|---|---|---|---|
 | Critical Chance | `c` | 0 | 0 to 100 | % | D |
 | Critical Damage | `d` | 200 | 100 to 1,000 | % | D |
+| Crit number size | | 1.5 | 1 to 3 | times a plain number | D |
+| Crit number pop start | | 2 | 1 to 4 | times its size | P |
+| Crit number pop time | | 4 | 0 to 10 | ticks | P |
+| Crit number flash time | | 8 | 0 to 24 | ticks | P |
 
 **Worked example:** a 6 damage combo hit at 25% Critical Chance crits one hit in four, for 12 damage at 200%.
 
@@ -210,7 +217,9 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 ability or bleed ever crits.
 
 **As built:** the roll is made per target in the Reaper's hit (`ReaperCombat`), and the hit carries whether it crit
-(`HitSource`) so the damage number can be drawn bigger. Checked by `ReaperCombatGameTests` and `DamageNumberGameTests`.
+(`HitSource`) so the damage number can be drawn bigger. The burst, sparks and sound are sent by `CriticalHitSync`; the
+pop and flash curves are in `DamageNumberMotion`. Checked by `ReaperCombatGameTests` (also: a swing that crits two
+targets bursts on both and plays the sound once), `DamageNumberGameTests` and `DamageNumberMotionTest`.
 
 ### Life Steal and Otherworldly Vamp
 
@@ -1302,8 +1311,8 @@ whose owner is away), for a hit that dealt nothing, or for a player hurting them
 number from 10 up and with one decimal below 10, left off when it would be zero (26, 18, 4.5, 1.2, 6). It starts just
 above the top of the target with a small random sideways offset, rises about 0.8 blocks fast and then slowly, stays fully
 visible for the first half of its 1.2 s and fades out. It is drawn in the world facing the camera, over walls like a name
-tag, and larger the farther away it is, up to four times. A critical hit's number is drawn 1.5 times bigger (the message
-carries whether the hit crit). At most 48 are shown at once. The `hud.damageNumbers` client
+tag, and larger the farther away it is, up to four times. A critical hit's number is drawn 1.5 times bigger and in bold,
+popping in and flashing white-gold first ([Critical hits](#critical-hits); the message carries whether the hit crit). At most 48 are shown at once. The `hud.damageNumbers` client
 setting (on by default) turns them off. The kit has no Pure Damage with a causing entity yet, so the light gold is not
 seen in the game until an ability deals it.
 
