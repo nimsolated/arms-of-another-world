@@ -8,6 +8,9 @@ import io.github.nimsolated.armsofanotherworld.client.hud.ClassHudLayer;
 import io.github.nimsolated.armsofanotherworld.client.hud.StatPanelLayer;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import io.github.nimsolated.armsofanotherworld.hud.StatSheetStore;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperPicks;
+import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.stats.Stat;
 import java.util.List;
@@ -51,7 +54,8 @@ import org.slf4j.Logger;
  * <p>It holds only the checks of the work in progress, so a run stays short. The check now in it is the inspect key: with the scythe held
  * at full mastery it holds the key through {@link InspectClient}'s test seam and waits for the overlay, parks the pointer over the Attack
  * Speed cell and then over Blood Siphon's slot, waits for each to be the one hovered, checks its tooltip and takes
- * {@code 01_stat_tooltip.png} and {@code 02_ability_tooltip.png}, lets the key go and waits for the overlay to close, and checks that it
+ * {@code 01_stat_tooltip.png} and {@code 02_ability_tooltip.png} (Longer Siphon is picked, so its line and the capstone's follow the
+ * description), lets the key go and waits for the overlay to close, and checks that it
  * never opens while the GUI is hidden. The checks of finished work are in the git history of this file: the swing and ability pictures,
  * the charge and dash check, the mastery menu check, the Blood Siphon and Crimson Pact pick check, the Crimson Flower and Verdict pick
  * check, the attack and Deep Wounds pick check, the level 10 check, the ability icon check, the scythe's mastery look check, the audit's
@@ -240,9 +244,10 @@ public final class ScreenshotDirector {
             right = lines.size() == 3 && lines.get(0).equals("Attack Speed") && lines.get(1).equals(shownValue)
                     && lines.get(2).startsWith("How many basic attacks");
         } else {
-            right = lines.size() == 4 && lines.get(0).equals("Blood Siphon") && lines.get(1).startsWith("Key: ")
+            right = lines.size() == 6 && lines.get(0).equals("Blood Siphon") && lines.get(1).startsWith("Key: ")
                     && lines.get(2).startsWith("Cooldown: ") && lines.get(2).endsWith(" s") && lines.get(3).contains("Otherworldly Damage")
-                    && !lines.get(3).contains("%");
+                    && !lines.get(3).contains("%") && lines.get(4).equals("Longer Siphon: Increases the duration by 50% of the original.")
+                    && lines.get(5).startsWith("Level 10: Lasts until its target dies");
         }
         if (!right) {
             throw failed("The tooltip of %s is wrong: %s".formatted(hovered, lines));
@@ -329,6 +334,8 @@ public final class ScreenshotDirector {
             player.teleportTo(0.5, player.level().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0), 0.5);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
             MasteryService.setXp(player, ModClasses.CRIMSON_REAPER, FULL_MASTERY_XP);
+            // Blood Siphon's tooltip then shows the pick's line and the capstone's (#143). The world is saved, so a later run finds it picked.
+            MasteryPickService.pick(player, ModClasses.CRIMSON_REAPER, ReaperPicks.SIPHON_LEVEL, PickOption.A);
         });
     }
 }

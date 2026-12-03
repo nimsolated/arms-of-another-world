@@ -104,6 +104,7 @@
   "tooltip.armsofanotherworld.cooldown": "Cooldown: %s s",
   "tooltip.armsofanotherworld.unlocks_at": "Unlocks at mastery level %s",
   "tooltip.armsofanotherworld.damage_taken": "You take %s of %s.",
+  "tooltip.armsofanotherworld.capstone": "Level %s",
   "entity.armsofanotherworld.verdict_scythe": "Scythe of the Blood God",
   "message.armsofanotherworld.ability_locked": "%1$s needs mastery level %2$s",
   "entity.armsofanotherworld.crimson_flower": "Crimson Flower",
@@ -175,5 +176,10 @@
   "pick.armsofanotherworld.crimson_reaper.9.b.name": "Deeper Wounds",
   "pick.armsofanotherworld.crimson_reaper.9.b.description": "Deep Wounds can stack up to 12 times.",
   "pick.armsofanotherworld.crimson_reaper.10.capstone": "Every ability is enhanced again. Deep Wounds lasts twice as long, and while any target has the maximum stacks your Weapon Power and Otherworldly Power are 30% higher. Blood Siphon lasts until its target dies or it breaks, and breaks 6 blocks farther away. Crimson Pact no longer costs health but still gives its bonus. Being hit by your own Crimson Flower's burst gives you 30 Weapon Resistance and 30 Otherworldly Resistance for 12 seconds. Each kill by Verdict of the Blood God permanently raises its missing health damage by 1.3%. The scythe is visually upgraded.",
+  "pick.armsofanotherworld.crimson_reaper.10.capstone.deep_wounds": "Lasts twice as long, and while any target has the maximum stacks your Weapon Power and Otherworldly Power are 30% higher.",
+  "pick.armsofanotherworld.crimson_reaper.10.capstone.blood_siphon": "Lasts until its target dies or it breaks, and breaks 6 blocks farther away.",
+  "pick.armsofanotherworld.crimson_reaper.10.capstone.crimson_pact": "No longer costs health but still gives its bonus.",
+  "pick.armsofanotherworld.crimson_reaper.10.capstone.crimson_flower": "Being hit by your own flower's burst gives you 30 Weapon Resistance and 30 Otherworldly Resistance for 12 seconds.",
+  "pick.armsofanotherworld.crimson_reaper.10.capstone.verdict_of_the_blood_god": "Each kill permanently raises its missing health damage by 1.3%.",
   "pick.armsofanotherworld.crimson_reaper.counter.verdict_kills": "Verdict of the Blood God kills: %s"
 }

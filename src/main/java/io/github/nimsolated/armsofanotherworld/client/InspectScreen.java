@@ -20,8 +20,10 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -126,7 +128,7 @@ public final class InspectScreen extends Screen {
 
     /**
      * Its name, its key (or that it is the passive), the mastery level it unlocks at while it is locked, its cooldown after the player's
-     * Cooldown Reduction, and its description with the numbers of the config.
+     * Cooldown Reduction, its description with the numbers of the config, and a line for the pick and the capstone level that change it.
      */
     // shortcut: the Reaper's cooldowns and texts are asked for by name; give ClassHudSlots a way to reach each class's when the second
     // class (#127) gets a HUD.
@@ -151,6 +153,14 @@ public final class InspectScreen extends Screen {
         }
         Object[] args = ReaperAbilityTexts.args(slot.id(), state.masteryLevel());
         tooltip.add(Keywords.highlight(I18n.get(key + ".description", args), DESCRIPTION));
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            for (ReaperAbilityTexts.PickLine pick : ReaperAbilityTexts.pickLines(slot.id(), player)) {
+                // Translated as the mastery menu does, which leaves a lone "%" ("50% of the original") alone; I18n.get would not.
+                tooltip.add(pick.name().copy().append(Component.literal(": ").withStyle(ChatFormatting.GRAY))
+                        .append(Keywords.highlight(Component.translatable(pick.textKey()).getString(), DESCRIPTION)));
+            }
+        }
         return tooltip;
     }
 
