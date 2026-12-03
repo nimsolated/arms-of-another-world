@@ -230,10 +230,15 @@ targets bursts on both and plays the sound once), `DamageNumberGameTests` and `D
   remaining health.
 - An ability's own heal (Blood Siphon heals 100% of its drains) adds to the stat's percent in the same heal.
 - Pure Damage and self-damage heal nothing.
+- A heal shows a burst of dust around the healed player's body, seen by everyone near (#141, P): Weapon Damage orange for
+  Life Steal and Otherworldly teal for Vamp, 2 particles per health healed by the stat's own share (at least 2, at most
+  12), once a tick for each kind (a sweep healing from five targets shows one). Nothing shows at full health, and an
+  ability's own heal does not count toward it (Blood Siphon has its own drain effects).
 
 | Quantity | Formula |
 |---|---|
 | Health healed | `dealt * (s + a) / 100` |
+| Burst particles | `clamp(ceil(2 * dealt * s / 100), 2, 12)` |
 
 | Variable | Symbol | Default | Range | Unit | Status |
 |---|---|---|---|---|---|
@@ -250,7 +255,9 @@ took. An ability's own share travels in its hit (`HitSource`), so Blood Siphon h
 `LifeStealGameTests`.
 
 **Acceptance criteria:** 20% Life Steal heals 4 from the example; a bleed tick heals; Otherworldly Vamp heals from
-Otherworldly Damage and not from Weapon Damage; Pure Damage heals nothing.
+Otherworldly Damage and not from Weapon Damage; Pure Damage heals nothing; a heal of 1.5 shows 3 orange particles, a
+second in the same tick none, a Vamp heal of 10 is capped at 12, and a heal at full health or Blood Siphon's own drain
+without Vamp shows none (`HealEffectsGameTests`).
 
 ### Cooldown Reduction
 
