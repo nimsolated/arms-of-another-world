@@ -10,17 +10,14 @@ class FlowerVerdictPickMathTest {
     private static final double TOLERANCE = 1e-9;
 
     @Test
-    void theQuickerBloomIsSixSecondsShorterToCoolDownAndHalfTheFuse() {
-        assertEquals(660, CrimsonFlowerMath.cooldownTicks(660, false), "33 s as it is");
-        assertEquals(540, CrimsonFlowerMath.cooldownTicks(660, true), "27 s");
+    void theQuickerBloomGivesTenPercentCooldownReductionAndHalfTheFuse() {
+        assertEquals(10.0, CrimsonFlowerMath.QUICKER_COOLDOWN_REDUCTION_PERCENT, TOLERANCE);
         assertEquals(60, CrimsonFlowerMath.fuseTicks(60, false), "3 s as it is");
         assertEquals(30, CrimsonFlowerMath.fuseTicks(60, true), "1.5 s");
     }
 
     @Test
-    void theQuickerBloomNeverGoesBelowNothingOrOneTick() {
-        assertEquals(0, CrimsonFlowerMath.cooldownTicks(100, true));
-        assertEquals(0, CrimsonFlowerMath.cooldownTicks(0, true));
+    void theQuickerFuseNeverGoesBelowOneTick() {
         assertEquals(1, CrimsonFlowerMath.fuseTicks(1, true), "half of one tick is still a tick");
         assertEquals(1, CrimsonFlowerMath.fuseTicks(2, true));
         assertEquals(2, CrimsonFlowerMath.fuseTicks(3, true), "1.5 rounds to 2");
@@ -51,10 +48,9 @@ class FlowerVerdictPickMathTest {
     }
 
     @Test
-    void bothVerdictPicksTakeThirtySecondsOffTheCooldownAndNeverMoreThanThereIs() {
-        assertEquals(2600, VerdictMath.cooldownTicks(2600, false), "130 s as it is");
-        assertEquals(2000, VerdictMath.cooldownTicks(2600, true), "100 s");
-        assertEquals(0, VerdictMath.cooldownTicks(500, true));
+    void eachVerdictPickGivesTenPercentCooldownReduction() {
+        assertEquals(10.0, VerdictMath.REACHING_COOLDOWN_REDUCTION_PERCENT, TOLERANCE);
+        assertEquals(10.0, VerdictMath.OBJECTIVE_COOLDOWN_REDUCTION_PERCENT, TOLERANCE);
     }
 
     @Test

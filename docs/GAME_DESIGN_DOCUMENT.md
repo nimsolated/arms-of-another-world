@@ -279,6 +279,11 @@ Otherworldly Damage and not from Weapon Damage; Pure Damage heals nothing.
 
 **Edge cases:** a cooldown never drops below 1 tick; the factor never drops below 0.01.
 
+**As built:** every class cooldown is `CooldownReduction.ticks(base, ClassStats.cooldownFactor(player, class))`, the
+attribute's factor times the class's picks (`ClassStatSource.cooldownFactor`). The Reaper's four abilities take theirs
+from `ReaperAbilities.cooldownTicks`, so the cast, the HUD's sweep and the stats panel agree. A passive with a cooldown
+uses the same call. Checked by `CooldownReductionTest` and `AttackSpeedCooldownGameTests`.
+
 **Acceptance criteria:** two 20% sources show 36%; a 16 s cooldown at 27.1% is 233 ticks; a passive cooldown is reduced
 by the same factor as an ability.
 
@@ -306,7 +311,12 @@ swings at 133%. At +100% it is 8 ticks and 2.5 per second.
 
 **Edge cases:** an interval never drops below 1 tick; a bonus below -90% counts as -90%.
 
-**Acceptance criteria:** +100% turns 16 ticks into 8 and plays swings at 200%.
+**As built:** `ClassStats.attackIntervalTicks(player, class)` adds the attribute and the class's own bonus (Agile
+Reaper's +100%) and applies the formula to the class's base interval; the combo hits on it and the panel shows it.
+Checked by `AttackSpeedTest` and `AttackSpeedCooldownGameTests`.
+
+**Acceptance criteria:** +100% turns 16 ticks into 8 and plays swings at 200%, from the attribute alone as from Agile
+Reaper.
 
 ### Health Regeneration
 
@@ -516,7 +526,7 @@ the sweep is decided by the server (accepted).
 - **Infused Blade (A):** every hit of the combo and the charged attack, on each target its Weapon Damage landed on, also deals **50% of that Weapon Damage** (before resistance, after a crit, with no crit roll of its own)
   as a separate **Otherworldly Damage** hit, reduced by Otherworldly Resistance and shown as its own teal number (`AttackPickMath.bonusDamage`). The Deep Wounds stacks come from
   the Weapon hit only. At WP 10: hit 1 deals 6 + 3, hit 3 deals 9 + 4.5, the charged attack 12 + 6.
-- **Agile Reaper (B):** the time between the combo's attacks is **50% shorter** (the interval 0.8 s becomes 0.4 s, the window after it stays 0.8 s), the swings play **twice as
+- **Agile Reaper (B):** **+100% Attack Speed** (section 1, added to the attribute's): the interval 0.8 s becomes 0.4 s (the window after it stays 0.8 s), the swings play **twice as
   fast** so they fit (the payload of a swing carries the speed, 200%), and the charged attack's dash is **twice as long** (3 blocks becomes 6, over the same 0.33 s; the sweep is
   still centered where the dash ends, section above).
 - Acceptance: a press 8 ticks after a hit counts with Agile Reaper and 7 does not, and 16 without it; the string ends one window later; the combo swings are announced at 200% and
@@ -722,7 +732,7 @@ shulker, vex and wither, in the tag `armsofanotherworld:bloodless`, which data p
   full amount.
 - The link **breaks** if the target is farther than double the cast range (18 blocks) from the Reaper, or if the
   Reaper or the target dies. Line of sight does not matter (D).
-- Cooldown **16 s**, started on cast (D).
+- Cooldown **16 s**, started on cast and shortened by Cooldown Reduction (section 1) (D).
 
 | Variable | Symbol | Default | Range | Unit | Status |
 |---|---|---|---|---|---|
@@ -818,7 +828,7 @@ picks of level 1 still apply (Deeper Siphon stacks on every drain). A cast while
 - **It cannot kill the user (D):** the Reaper always keeps **1 HP** (half a heart). A Reaper with less than the full cost pays what leaves them
   1 HP, and gains power on what they actually paid. A Reaper at 1 HP or less pays nothing and gains nothing, and the cast still starts
   its cooldown (the pose, sound and aura still play, with a power of 0).
-- Cooldown **26 s** (D). The OP bonus is an effect that counts toward the OP snapshots taken while it is active.
+- Cooldown **26 s**, shortened by Cooldown Reduction (section 1) (D). The OP bonus is an effect that counts toward the OP snapshots taken while it is active.
 
 | Variable | Symbol | Default | Range | Unit | Status |
 |---|---|---|---|---|---|
@@ -849,7 +859,7 @@ older `crimsonPactHealthShare` and `crimsonPactPowerPerHealthLost` of a config f
 never kills. Dying removes the effect. The buff is not extended by a recast, since the cooldown is longer than it.
 
 **Picks (mastery level 5, D, the owner's design, built).** They are read at the cast and kept in the Pact, so a reset while it runs changes nothing.
-- **Stabilized Pact (A):** the cooldown is 6 s shorter (26 s becomes 20 s, never below 0) and the duration 3 s longer (9 s becomes 12 s). The HUD shows the
+- **Stabilized Pact (A):** **10% Cooldown Reduction** on every ability (section 1; alone, 26 s becomes 23.4 s) and the duration 3 s longer (9 s becomes 12 s). The HUD shows the
   real cooldown and duration (`ReaperAbilities.cooldownTicks(player, ability)`, `PactBuff.totalTicks`).
 - **Pact of the Blade (B):** the bonus (150% of the health sacrificed) is **Weapon Power** instead of Otherworldly Power: its modifier is on the Weapon Power
   attribute. While it lasts the attack button and the Deep Wounds stacks made are stronger (at WP 16 the first combo hit deals 9.6 and a stack stores 16),
@@ -883,7 +893,7 @@ gives 6; at level 10 it pays nothing and gives 6.
 - A Pact whose end message was never received stops being drawn after its end tick.
 - The `runClientShots` pictures show the aura and the teal scythe glow in first person (right and left handed), third person and
   from above.
-- Stabilized Pact: ready 400 ticks after the cast, ends 240 ticks after it, and the HUD says so; without it 520 and 180. Pact of the Blade: +6 on Weapon
+- Stabilized Pact: ready 468 ticks after the cast, ends 240 ticks after it, and the HUD says so; without it 520 and 180. Pact of the Blade: +6 on Weapon
   Power, OP unchanged, the HUD says "+6 WP", a hit and a new stack use the higher WP, and it ends on time on the right attribute also when the picks were
   reset meanwhile (`SiphonPactPickGameTests`, `ReaperPickMathTest`).
 
@@ -895,7 +905,7 @@ gives 6; at level 10 it pays nothing and gives 6.
 - After **3 s** the flower bursts, dealing **260% of OP** as Otherworldly Damage to every living target within
   **6 blocks** of it (D). It does not hurt the user or allies, and there is no falloff (P).
 - The OP is stored when the flower is planted (D).
-- Cooldown **33 s** (D).
+- Cooldown **33 s**, shortened by Cooldown Reduction (section 1) (D).
 
 | Variable | Symbol | Default | Range | Unit | Status |
 |---|---|---|---|---|---|
@@ -925,7 +935,7 @@ they are not. Cast range, fuse, radius, damage share and cooldown are in the ser
 
 **Picks (mastery level 6, D, the owner's design, built).** They are read when the flower is planted and kept in it (saved with it), so a reset while it waits changes
 nothing.
-- **Quicker Bloom (A):** the cooldown is 6 s shorter (33 s becomes 27 s, never below 0) and the fuse half as long (3 s becomes 1.5 s, 30 ticks).
+- **Quicker Bloom (A):** **10% Cooldown Reduction** on every ability (section 1; alone, 33 s becomes 29.7 s) and the fuse half as long (3 s becomes 1.5 s, 30 ticks).
 - **Sharpened Petals (B):** the burst reaches 50% farther (6 blocks becomes 9), and everyone it hurts gets Deep Wounds stacks by how close they are to the flower:
   **6** within 3 blocks, **4** within 50% of the radius (4.5), **2** farther, out to the edge (`CrimsonFlowerMath.stacksAt`). The distance is to the nearest point of the
   target's hitbox, the measure the burst already uses to decide who is hit (D, the owner's choice). The stacks store the Weapon Power of planting (like the Otherworldly
@@ -971,7 +981,7 @@ destroy blocks. Only one can be planted per cooldown.
   same (`CrimsonFlowerVisualGameTests`, `FlowerPhaseTest`).
 - The model has the four animations and the animations only move bones the model has (`FlowerModelFilesTest`).
 - The `runClientShots` pictures show the sprout, the waiting flower, the ring from above, the arming flower and the burst.
-- Quicker Bloom: ready 540 ticks after the planting, bursts 30 ticks after it, and the HUD says so; without it 660 and 60. Sharpened Petals: the radius the clients are told is 9,
+- Quicker Bloom: ready 594 ticks after the planting, bursts 30 ticks after it, and the HUD says so; without it 660 and 60. Sharpened Petals: the radius the clients are told is 9,
   stacks of 6, 4 and 2 by distance, none past 9 blocks, none on a bloodless target or with the owner away, and a reset or a lower level after planting changes nothing; a flower
   saved before the picks existed loads with the usual radius (`FlowerVerdictPickMathTest`, `FlowerVerdictPickGameTests`, and the `runClientShots` check of the work in progress
   when it was built, which saw the radius, the fuse and the 6, 4 and 2 stacks on a real client).
@@ -984,7 +994,7 @@ destroy blocks. Only one can be planted per cooldown.
   and **tracks them** during the delay (D).
 - It deals Otherworldly Damage of `100% of OP + 30% of the target's missing health` (D). The OP is stored at the
   cast. The missing health is read when the scythe lands (P).
-- Cooldown **130 s** (D), **refunded** when the scythe vanishes because its target died or left (D, decided by the owner).
+- Cooldown **130 s**, shortened by Cooldown Reduction (section 1) (D), **refunded** when the scythe vanishes because its target died or left (D, decided by the owner).
 
 | Variable | Symbol | Default | Range | Unit | Status |
 |---|---|---|---|---|---|
@@ -1008,8 +1018,8 @@ unlock level the cast does nothing and shows "Verdict of the Blood God needs mas
 the HUD shows the lock. A cast with no target within the cast range, or on cooldown, costs no cooldown. Every number
 except the delay's meaning is in the server config (section 12).
 
-**Picks (mastery level 7, D, the owner's design, built).** They are read at the cast and kept in the scythe (saved with it), so a reset while it hovers changes nothing. Both
-shorten the cooldown by 30 s (130 s becomes 100 s, never below 0).
+**Picks (mastery level 7, D, the owner's design, built).** They are read at the cast and kept in the scythe (saved with it), so a reset while it hovers changes nothing. Each
+gives **10% Cooldown Reduction** on every ability (section 1; alone, 130 s becomes 117 s), and the two multiply with the other picks' and the attribute's.
 - **Reaching Verdict (A):** the cast range is doubled (6 blocks becomes 12) and the landing deals **200% of the Otherworldly Power** plus 30% of the target's missing health as
   Otherworldly Damage (`VerdictMath.REACHING_POWER_SHARE`).
 - **Objective Verdict (B):** the landing is **Weapon Damage that scales with Weapon Power**: 100% of the Weapon Power at the cast (the usual share) plus 30% of the missing
@@ -1073,8 +1083,8 @@ normally.
   the model's animation (`VerdictVisualGameTests`, `VerdictPhaseTest`, `VerdictSwingTest`).
 - The model has the four animations and the animations only move bones the model has (`VerdictModelFilesTest`).
 - The `runClientShots` pictures show the scythe appearing, hovering raised behind the target, mid-slash and landing, seen from the side, and the sigil from above.
-- Reaching Verdict: a target 7.5 blocks away is picked only with it, the cooldown is 2000 ticks, and the landing is `2 * OP + 0.3 * missing` reduced by Otherworldly Resistance.
-  Objective Verdict: the cooldown is 2000 ticks, the range stays 6, the landing is the Weapon Power of the cast (also when a Pact of the Blade that gave it has ended) plus 30%
+- Reaching Verdict: a target 7.5 blocks away is picked only with it, the cooldown is 2340 ticks, and the landing is `2 * OP + 0.3 * missing` reduced by Otherworldly Resistance.
+  Objective Verdict: the cooldown is 2340 ticks, the range stays 6, the landing is the Weapon Power of the cast (also when a Pact of the Blade that gave it has ended) plus 30%
   of the missing health, reduced by Weapon Resistance, pushes nobody, and fills the target with stacks only if it survived, is not bloodless and the owner is online; a reset
   during the delay changes nothing. The `verdict_damage` type is Weapon Damage with no knockback that skips vanilla defences (`FlowerVerdictPickGameTests`,
   `FlowerVerdictPickMathTest`, and the `runClientShots` check of the work in progress when it was built, which saw a Weapon colored number and 6 stacks on a real client).
@@ -1168,10 +1178,10 @@ Status: every pick (levels 1, 5, 6, 7, 8 and 9), the level 10 enhancements and t
 | Level | Enhances | Option A | Option B |
 |---|---|---|---|
 | 1 | Blood Siphon | Duration +50% of the original | Each drain instance also applies 1 Deep Wounds stack to the target |
-| 5 | Crimson Pact | Cooldown -6 s and duration +3 s | Grants 150% of the sacrificed health as Weapon Power instead of Otherworldly Power |
-| 6 | Crimson Flower | Cooldown -6 s and burst delay -50% | Burst radius +50%, and everyone hit gets 2, 4 or 6 Deep Wounds stacks: 2 at the outer edge, 4 within 50% of the radius, 6 within 3 blocks of the flower |
-| 7 | Verdict of the Blood God | Cooldown -30 s, cast range x2, deals 200% of OP plus 30% of the target's missing health as Otherworldly Damage | Cooldown -30 s, the damage becomes Weapon Damage that scales with WP, and it applies the maximum Deep Wounds stacks after the delay |
-| 8 | Combo and charged attack | Each hit also deals 50% of its Weapon Damage as bonus Otherworldly Damage | Time between the combo's attacks -50% and the charged attack's dash distance x2 |
+| 5 | Crimson Pact | 10% Cooldown Reduction on every ability and duration +3 s | Grants 150% of the sacrificed health as Weapon Power instead of Otherworldly Power |
+| 6 | Crimson Flower | 10% Cooldown Reduction on every ability and burst delay -50% | Burst radius +50%, and everyone hit gets 2, 4 or 6 Deep Wounds stacks: 2 at the outer edge, 4 within 50% of the radius, 6 within 3 blocks of the flower |
+| 7 | Verdict of the Blood God | 10% Cooldown Reduction on every ability, cast range x2, deals 200% of OP plus 30% of the target's missing health as Otherworldly Damage | 10% Cooldown Reduction on every ability, the damage becomes Weapon Damage that scales with WP, and it applies the maximum Deep Wounds stacks after the delay |
+| 8 | Combo and charged attack | Each hit also deals 50% of its Weapon Damage as bonus Otherworldly Damage | +100% Attack Speed and the charged attack's dash distance x2 |
 | 9 | Deep Wounds | The bleed becomes Otherworldly Damage and scales with OP | Stacks up to 12 times |
 | 10 | Everything (no pick) | Deep Wounds: duration x2, and while any target has the maximum stacks the wielder's WP and OP are +30%. Blood Siphon: lasts until the target dies or it breaks, break distance +6 blocks. Crimson Pact: no health is lost, the bonus is always 150% of 20% of the maximum health. Crimson Flower: being hit by its burst gives the wielder +30 WR and +30 OR for 12 s (and no damage). Verdict: each kill by its own landing permanently raises its missing health share by 1.3%, compounding (a target that dies before the scythe lands counts nothing). The scythe's look changes at levels 8 and 10 (Scythe looks below). | |
 

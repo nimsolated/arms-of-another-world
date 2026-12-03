@@ -7,8 +7,10 @@ import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.combat.Arc;
 import io.github.nimsolated.armsofanotherworld.framework.combat.ComboTracker;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
+import io.github.nimsolated.armsofanotherworld.framework.stats.AttackSpeed;
 import io.github.nimsolated.armsofanotherworld.framework.stats.CriticalHit;
 import io.github.nimsolated.armsofanotherworld.hud.ComboHudSync;
+import io.github.nimsolated.armsofanotherworld.stats.ClassStats;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
 import io.github.nimsolated.armsofanotherworld.stats.PowerSources;
@@ -71,9 +73,10 @@ public final class ReaperCombat {
      * is the entity under the crosshair and may be null for a swing at empty air.
      */
     public static void comboHit(ServerPlayer attacker, @Nullable Entity clicked, long now) {
-        // The Agile Reaper pick halves the time between the attacks, and the swings play faster so they fit.
-        boolean agile = ReaperPicks.isPicked(attacker, ReaperPicks.ATTACKS_LEVEL, PickOption.B);
-        ComboTracker.Timings timings = AttackPickMath.comboTimings(ServerConfig.reaperComboTimings(), agile);
+        // Attack Speed (Agile Reaper's included) shortens only the time between the attacks, and the swings play faster so they fit.
+        ComboTracker.Timings usual = ServerConfig.reaperComboTimings();
+        long interval = ClassStats.attackIntervalTicks(attacker, ModClasses.CRIMSON_REAPER);
+        ComboTracker.Timings timings = new ComboTracker.Timings(interval, usual.windowTicks());
         int hit = attacker.getData(ReaperAttachments.COMBO).registerHit(now, timings);
         if (hit < 0) {
             return;
@@ -81,7 +84,7 @@ public final class ReaperCombat {
         ComboHudSync.send(attacker, hit + 1, now + timings.intervalTicks() + timings.windowTicks());
         strike(attacker, clicked, ServerConfig.reaperHitShare(hit), STACKS_PER_COMBO_HIT, ServerConfig.reaperReachBlocks(),
                 ServerConfig.reaperArcDegrees(), now);
-        ScytheSwingSync.play(attacker, ScytheAnimations.forComboHit(hit), AttackPickMath.swingSpeedPercent(agile));
+        ScytheSwingSync.play(attacker, ScytheAnimations.forComboHit(hit), AttackSpeed.swingSpeedPercent(usual.intervalTicks(), interval));
         ServerLevel level = attacker.serverLevel();
         level.playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(), ModSounds.REAPER_SWING.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         level.sendParticles(comboSweep(attacker), attacker.getX(), attacker.getY(0.5), attacker.getZ(), 1, 0.0, 0.0, 0.0, 0.0);

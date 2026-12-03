@@ -244,6 +244,7 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 | Cooldown Reduction | Sources multiply, so 100% is never reached; it shortens every class cooldown, a passive's too, but not the charged attack or the respec | [1](GAME_DESIGN_DOCUMENT.md#cooldown-reduction) |
 | Basic attack and charged attack | Custom combo on attack, charged on hold, weapons never mine | [4](GAME_DESIGN_DOCUMENT.md#4-lmb-combo-and-charged-attack) |
 | Class change rule | Delay and lock together, cooldowns keep running | [3](GAME_DESIGN_DOCUMENT.md#3-class-switching) |
+| Reaper speed and cooldown picks | Agile Reaper gives Attack Speed and the four cooldown picks give Cooldown Reduction on every ability, so they work through the stats and stack with other sources | [10](GAME_DESIGN_DOCUMENT.md#picks) |
 | Reaper mastery picks | Every A/B pick at levels 1, 5, 6, 7, 8 and 9 and the level 10 enhancements are designed, with a menu (key M) to see and make them and a reset of all picks with a 5 minute cooldown (decided) | [10](GAME_DESIGN_DOCUMENT.md#picks) |
 | Reaper scythe cosmetics | Level 8: hooked thorns with glowing tips along the blade's back and a glowing edge; level 10 keeps them and adds a third longer, jagged blade and the Verdict's sigil as a turning halo; only the held scythe, seen by every player (the owner's picks, decided 2026-11-28) | [10](GAME_DESIGN_DOCUMENT.md#scythe-looks-levels-8-and-10) |
 | Mastery model | Per player per class: the level ladder (unlocks at levels 0, 2, 3 and 4, an A/B pick at 1, 5, 6, 7, 8 and 9, an enhancement of everything at 10), no power from levels, free respec with a cooldown | [10](GAME_DESIGN_DOCUMENT.md#10-mastery) |
@@ -263,7 +264,7 @@ off, and include one that counters life steal so the Reaper has a natural rival.
 | Which vanilla mobs are bloodless | A list, extendable by data | [5](GAME_DESIGN_DOCUMENT.md#5-deep-wounds) |
 | Class change edge cases: returning to the class just left, death, dropped weapon | Skip or repeat the delay, clear timers or keep | [3](GAME_DESIGN_DOCUMENT.md#3-class-switching) |
 | The Reaper's base power | A number to tune on the training dummy (mastery levels give no power) | [1](GAME_DESIGN_DOCUMENT.md#1-stats-and-damage-types) |
-| Weapon damage per hit and attack speed of the Reaper | Numbers to tune | [4](GAME_DESIGN_DOCUMENT.md#4-lmb-combo-and-charged-attack) |
+| Weapon damage per hit and the Reaper's base attack interval (Attack Speed scales it) | Numbers to tune | [4](GAME_DESIGN_DOCUMENT.md#4-lmb-combo-and-charged-attack) |
 | Mastery experience sources and the curve's pacing | Adjust after play-testing | [10](GAME_DESIGN_DOCUMENT.md#10-mastery) |
 | Cap level scaling in PvP | Cap, or accept the veteran gap | [10](GAME_DESIGN_DOCUMENT.md#10-mastery) |
 | Fragments | How obtainable Fragments (items bought or found) give power, and how they differ from a MOBA shop in Minecraft | Not designed |

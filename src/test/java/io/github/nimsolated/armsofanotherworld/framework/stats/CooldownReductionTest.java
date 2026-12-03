@@ -59,6 +59,16 @@ class CooldownReductionTest {
         assertEquals(expected, CooldownReduction.ticks(base, factor));
     }
 
+    /**
+     * One rule for every class cooldown: an ability's and a passive's (when the passive has one) both go through {@code ticks} with the
+     * class's factor, so a 20 s cooldown of either at 10% and 20% reduction is 14.4 s.
+     */
+    @Test
+    void aTwentySecondCooldownOfAnAbilityOrAPassiveAtTenAndTwentyPercentIsFourteenPointFourSeconds() {
+        double factor = CooldownReduction.withReduction(CooldownReduction.withReduction(1.0, 10), 20);
+        assertEquals(288, CooldownReduction.ticks(400, factor));
+    }
+
     @Test
     void notANumberIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> CooldownReduction.withReduction(Double.NaN, 10));

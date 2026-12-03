@@ -102,15 +102,15 @@ public final class FlowerVerdictPickGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void theQuickerBloomBurstsAfterOneAndAHalfSecondsAndCoolsDownInTwentySevenAndTheHudKnows(GameTestHelper helper) {
+    public static void theQuickerBloomBurstsAfterOneAndAHalfSecondsAndCoolsDownTenPercentFasterAndTheHudKnows(GameTestHelper helper) {
         ServerPlayer reaper = reaperWith(helper, 6, ReaperPicks.FLOWER_LEVEL, PickOption.A);
 
         CrimsonFlowerEntity flower = plantOne(helper, reaper);
 
         helper.assertValueEqual(flower.fuseTicks(), 30, "half of the 60 ticks");
         helper.assertValueEqual(flower.burstAtTick() - helper.getLevel().getGameTime(), 30L, "and the clients are told it bursts then");
-        helper.assertValueEqual(flowerCooldownLeft(reaper, 0), 540L, "27 s, not 33 s");
-        helper.assertValueEqual(HudStateBuilder.of(reaper, 100).cooldowns().get(ReaperAbilities.CRIMSON_FLOWER).totalTicks(), 540L, "and the HUD says so");
+        helper.assertValueEqual(flowerCooldownLeft(reaper, 0), 594L, "29.7 s, not 33 s");
+        helper.assertValueEqual(HudStateBuilder.of(reaper, 100).cooldowns().get(ReaperAbilities.CRIMSON_FLOWER).totalTicks(), 594L, "and the HUD says so");
         near(helper, flower.radiusBlocks(), 6, "the radius is the usual 6");
         helper.assertTrue(!flower.stacksByDistance(), "and it puts no stacks");
         helper.succeed();
@@ -260,7 +260,7 @@ public final class FlowerVerdictPickGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void theReachingVerdictReachesTwelveBlocksCoolsDownInOneHundredSecondsAndDealsTwiceThePower(GameTestHelper helper) {
+    public static void theReachingVerdictReachesTwelveBlocksCoolsDownTenPercentFasterAndDealsTwiceThePower(GameTestHelper helper) {
         ServerPlayer reaper = aBlockBack(reaperWith(helper, 7, ReaperPicks.VERDICT_LEVEL, PickOption.A));
         Mob far = spawnAt(helper, EntityType.CREEPER, 0, 6.5);
         far.setHealth(170f);
@@ -268,8 +268,8 @@ public final class FlowerVerdictPickGameTests {
         ReaperAbilities.cast(reaper, 4, 0);
 
         helper.assertValueEqual(scythes(helper).size(), 1, "a target 7.5 blocks away is picked");
-        helper.assertValueEqual(verdictCooldownLeft(reaper, 0), 2000L, "100 s, not 130 s");
-        helper.assertValueEqual(HudStateBuilder.of(reaper, 100).cooldowns().get(ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD).totalTicks(), 2000L, "and the HUD says so");
+        helper.assertValueEqual(verdictCooldownLeft(reaper, 0), 2340L, "117 s, not 130 s");
+        helper.assertValueEqual(HudStateBuilder.of(reaper, 100).cooldowns().get(ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD).totalTicks(), 2340L, "and the HUD says so");
         runDelay(helper, scythes(helper).get(0), lookupOf(reaper));
         near(helper, far.getHealth(), 170 - (2 * 10 + 0.3 * 30), "200% of the 10 power plus 30% of the 30 missing");
         helper.succeed();
@@ -299,7 +299,7 @@ public final class FlowerVerdictPickGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void theObjectiveVerdictIsWeaponDamageFromTheWeaponPowerWithTheShortCooldownAndTheUsualRange(GameTestHelper helper) {
+    public static void theObjectiveVerdictIsWeaponDamageFromTheWeaponPowerWithATenPercentShorterCooldownAndTheUsualRange(GameTestHelper helper) {
         ServerPlayer reaper = reaperWith(helper, 7, ReaperPicks.VERDICT_LEVEL, PickOption.B);
         reaper.getAttribute(ModAttributes.WEAPON_POWER).setBaseValue(10);
         reaper.getAttribute(ModAttributes.OTHERWORLDLY_POWER).setBaseValue(50);
@@ -308,7 +308,7 @@ public final class FlowerVerdictPickGameTests {
         target.getAttribute(ModAttributes.OTHERWORLDLY_RESISTANCE).setBaseValue(100);
 
         ReaperAbilities.cast(reaper, 4, 0);
-        helper.assertValueEqual(verdictCooldownLeft(reaper, 0), 2000L, "100 s");
+        helper.assertValueEqual(verdictCooldownLeft(reaper, 0), 2340L, "117 s");
         helper.assertValueEqual(scythes(helper).get(0).isObjective(), true, "the scythe carries the pick");
         near(helper, scythes(helper).get(0).powerAtCast(), 20, "the 10 base and 10 extra Weapon Power, not the Otherworldly Power");
         runDelay(helper, scythes(helper).get(0), lookupOf(reaper));

@@ -29,19 +29,10 @@ class ReaperPickMathTest {
     }
 
     @Test
-    void theStabilizedPactIsSixSecondsShorterToCoolDownAndThreeSecondsLonger() {
-        assertEquals(520, CrimsonPactMath.cooldownTicks(520, false), "26 s as it is");
-        assertEquals(400, CrimsonPactMath.cooldownTicks(520, true), "20 s");
+    void theStabilizedPactGivesTenPercentCooldownReductionAndLastsThreeSecondsLonger() {
+        assertEquals(10.0, CrimsonPactMath.STABILIZED_COOLDOWN_REDUCTION_PERCENT, TOLERANCE);
         assertEquals(180, CrimsonPactMath.durationTicks(180, false), "9 s as it is");
         assertEquals(240, CrimsonPactMath.durationTicks(180, true), "12 s");
-    }
-
-    @Test
-    void theStabilizedCooldownNeverGoesBelowNothing() {
-        assertEquals(0, CrimsonPactMath.cooldownTicks(100, true), "a cooldown shorter than the cut is gone");
-        assertEquals(0, CrimsonPactMath.cooldownTicks(120, true));
-        assertEquals(1, CrimsonPactMath.cooldownTicks(121, true));
-        assertEquals(0, CrimsonPactMath.cooldownTicks(0, true));
     }
 
     @Test
