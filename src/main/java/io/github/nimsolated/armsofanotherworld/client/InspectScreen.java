@@ -35,7 +35,6 @@ import net.minecraft.world.phys.Vec2;
 public final class InspectScreen extends Screen {
 
     private static final int MAX_LINE_WIDTH = 200;
-    private static final int ABILITY_NAME = 0xFFD54A;
     private static final int DESCRIPTION = 0xAAAAAA;
     private static final double PERCENT = 100.0;
     private static final double TICKS_PER_SECOND = 20.0;
@@ -140,9 +139,9 @@ public final class InspectScreen extends Screen {
     // shortcut: the Reaper's cooldowns and texts are asked for by name; give ClassHudSlots a way to reach each class's when the second
     // class (#127) gets a HUD.
     static List<Component> abilityTooltip(ClassHudSlots.Slot slot, HudState state, @Nullable StatSheet sheet) {
-        String key = "ability." + ModIdentity.MOD_ID + "." + slot.id().getPath();
+        String key = slot.nameKey();
         List<Component> tooltip = new ArrayList<>();
-        tooltip.add(Component.translatable(key).withColor(ABILITY_NAME));
+        tooltip.add(Component.translatable(key).withColor(Keywords.ABILITY_NAME));
         if (slot.kind() == ClassHudSlots.Kind.PASSIVE) {
             tooltip.add(Component.translatable("tooltip." + ModIdentity.MOD_ID + ".passive").withStyle(ChatFormatting.GRAY));
         } else {

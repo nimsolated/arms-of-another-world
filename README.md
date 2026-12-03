@@ -57,7 +57,8 @@ level 10 line follow the description), checks each tooltip's text and saves
 never opens while the GUI is hidden. It then moves the stats panel to the top right corner, with a Speed effect on, and to
 the bottom left one, checks that it is drawn there below the effect's icon and that the inspect key still finds its cells,
 and saves `03_panel_top_right.png` and `04_panel_bottom_left.png`. It also builds the tooltip of every stat and ability
-and fails on a "Format error", a "%%" or a raw language key. The checks of finished work stay in the history of
+and fails on a "Format error", a "%%" or a raw language key, and checks that a text naming abilities gets their
+names in gold. The checks of finished work stay in the history of
 `ScreenshotDirector`.
 CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
 are kept as the `screenshots` artifact of the run.

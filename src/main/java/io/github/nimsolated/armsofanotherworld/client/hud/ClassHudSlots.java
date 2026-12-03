@@ -30,6 +30,11 @@ public final class ClassHudSlots {
             ResourceLocation icon = ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "textures/gui/ability/" + id.getPath() + ".png");
             return new Slot(id, icon, kind, keyIndex);
         }
+
+        /** The language key of the ability's name, such as "Blood Siphon". */
+        public String nameKey() {
+            return "ability." + ModIdentity.MOD_ID + "." + id.getPath();
+        }
     }
 
     private static final List<Slot> CRIMSON_REAPER = List.of(
@@ -40,6 +45,11 @@ public final class ClassHudSlots {
             Slot.of(ReaperAbilities.VERDICT_OF_THE_BLOOD_GOD, Kind.ULTIMATE, 3));
 
     private ClassHudSlots() {
+    }
+
+    /** The slots of every class, for what they all share, such as the ability names the tooltips color. A new class adds its list. */
+    static List<Slot> ofEveryClass() {
+        return CRIMSON_REAPER;
     }
 
     /** The slots of a class from left to right, or null for a class with no HUD yet. */

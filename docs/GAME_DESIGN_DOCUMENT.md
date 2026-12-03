@@ -1436,11 +1436,11 @@ where this HUD is, which is not handled yet.
     description's numbers; below it come the player's pick for that ability, its name in the mastery menu's green and its
     text, and from level 10 that ability's part of the capstone, "Level 10" in gold and its text (#143, P). The attack
     button's pick (level 8) has no slot, so it shows in no tooltip.
-- In every description, stat names and the three damage type names are colored (whole words only, the longest name first, so
-  "Health Regeneration" is one keyword and "Healthy" none). The colors (P): Weapon Power, Weapon Resistance, Weapon Penetration, Life
+- In every description, stat names, the three damage type names and ability names (#144) are colored (whole words only, the
+  longest name first, so "Health Regeneration" is one keyword and "Healthy" none). The colors (P): Weapon Power, Weapon Resistance, Weapon Penetration, Life
   Steal and Weapon Damage orange; their Otherworldly counterparts and Otherworldly Damage teal; Health and Health Regeneration red;
   Critical Chance and Critical Damage gold; Attack Speed, Cooldown Reduction, Movement Speed and Jump Height light blue; Pure Damage
-  light gold; ability names gold.
+  light gold; ability names gold, the gold of a tooltip's title.
 
 **As built:** `InspectClient` reads the key from the keyboard or mouse itself each tick (a key mapping hears nothing while a screen is
 open) and opens `InspectScreen`; `StatPanelLayer.statAt` and `ClassHudLayer.slotAt` find what is under the cursor from where they were
@@ -1456,7 +1456,8 @@ and `...10.capstone.<ability>`), and `ReaperAbilities.baseCooldownTicks` the coo
 - An ability gets no line before its pick, its own pick's line and not another ability's, and the capstone's after it; every line's
   name and text is in the language file (`AbilityTextGameTests`).
 - Every ability description gets exactly as many numbers as it has placeholders (`AbilityTextGameTests`); every stat and ability has
-  its texts (`StatTest`, `ReaperAbilityLangTest`); keywords are found as whole words, longest first (`KeywordSpansTest`).
+  its texts (`StatTest`, `ReaperAbilityLangTest`); keywords are found as whole words, longest first (`KeywordSpansTest`); a text naming Blood Siphon, Deep Wounds and Verdict
+  of the Blood God gets all three in gold and nothing else (the client run).
 - Every tooltip reads naturally: texts are translated the way the game translates its own, so a lone "%" stays a percent
   sign, and the client run fails on a "Format error", a "%%" or a raw language key in any stat or ability tooltip.
 
