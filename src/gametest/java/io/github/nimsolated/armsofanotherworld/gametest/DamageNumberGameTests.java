@@ -71,8 +71,24 @@ public final class DamageNumberGameTests {
 
         assertOne(helper, sent, attacker, DamageNumberKind.WEAPON, 6, "a combo hit");
         DamageNumberPayload number = sent.get(0).number();
+        helper.assertTrue(!number.critical(), "at the default 0% Critical Chance it is not a crit");
         helper.assertTrue(Math.abs(number.y() - (target.getY() + target.getBbHeight())) < TOLERANCE, "it starts just above the top of the target");
         helper.assertTrue(Math.abs(number.x() - target.getX()) < TOLERANCE && Math.abs(number.z() - target.getZ()) < TOLERANCE, "and over the target");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void aCriticalHitsNumberIsMarkedCriticalAndABleedTickIsNot(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        Mob target = spawnAt(helper, EntityType.CREEPER, 0, 3);
+        attacker.getAttribute(ModAttributes.CRITICAL_CHANCE).setBaseValue(100);
+
+        List<Sent> sent = capture(list -> ReaperCombat.comboHit(attacker, target, 0));
+        assertOne(helper, sent, attacker, DamageNumberKind.WEAPON, 12, "a combo hit that crits for 200%");
+        helper.assertTrue(sent.get(0).number().critical(), "its number is marked critical");
+
+        List<Sent> bleed = capture(list -> target.hurt(ModDamageTypes.source(helper.getLevel(), ModDamageTypes.BLEED_DAMAGE, attacker), 1f));
+        helper.assertTrue(bleed.size() == 1 && !bleed.get(0).number().critical(), "a bleed tick never crits: " + bleed);
         helper.succeed();
     }
 
@@ -146,9 +162,9 @@ public final class DamageNumberGameTests {
     @GameTest(template = TEMPLATE)
     public static void theMessageSurvivesItsCodec(GameTestHelper helper) {
         for (DamageNumberPayload payload : new DamageNumberPayload[] {
-                new DamageNumberPayload(1.5, 64.25, -300.75, 6.0f, 0),
-                new DamageNumberPayload(-1_000_000.5, -60, 12_345_678.125, 1.1875f, 1),
-                new DamageNumberPayload(0, 0, 0, 5000f, 2)}) {
+                new DamageNumberPayload(1.5, 64.25, -300.75, 6.0f, 0, false),
+                new DamageNumberPayload(-1_000_000.5, -60, 12_345_678.125, 1.1875f, 1, true),
+                new DamageNumberPayload(0, 0, 0, 5000f, 2, false)}) {
             FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
             DamageNumberPayload.CODEC.encode(buffer, payload);
             helper.assertValueEqual(DamageNumberPayload.CODEC.decode(buffer), payload, "the decoded message");

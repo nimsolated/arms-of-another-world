@@ -26,6 +26,8 @@ public final class DamageNumbersClient {
     /** Farther away a number is drawn larger, up to this many times, so that it stays readable. */
     private static final float MAX_DISTANCE_SCALE = 4.0f;
     private static final float DISTANCE_FOR_NORMAL_SIZE = 6.0f;
+    /** A critical hit's number is this many times bigger, so a crit stands out in a crowd of numbers. */
+    private static final float CRITICAL_SCALE = 1.5f;
     /** An alpha of 3 or less is treated by the font as fully opaque, so a fading number never goes below this. */
     private static final int MIN_VISIBLE_ALPHA = 4;
 
@@ -63,7 +65,8 @@ public final class DamageNumbersClient {
             double y = number.y() + DamageNumberMotion.rise(age);
             double z = number.z() + number.offsetZ();
             double distance = Math.sqrt((x - eye.x) * (x - eye.x) + (y - eye.y) * (y - eye.y) + (z - eye.z) * (z - eye.z));
-            float scale = BASE_SCALE * (float) Math.clamp(distance / DISTANCE_FOR_NORMAL_SIZE, 1.0, MAX_DISTANCE_SCALE);
+            float scale = BASE_SCALE * (float) Math.clamp(distance / DISTANCE_FOR_NORMAL_SIZE, 1.0, MAX_DISTANCE_SCALE)
+                    * (number.critical() ? CRITICAL_SCALE : 1f);
             int alpha = Math.max(MIN_VISIBLE_ALPHA, (int) Math.round(255 * DamageNumberMotion.alpha(age)));
 
             pose.pushPose();

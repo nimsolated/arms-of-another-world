@@ -7,7 +7,9 @@ import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.combat.Arc;
 import io.github.nimsolated.armsofanotherworld.framework.combat.ComboTracker;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
+import io.github.nimsolated.armsofanotherworld.framework.stats.CriticalHit;
 import io.github.nimsolated.armsofanotherworld.hud.ComboHudSync;
+import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
 import io.github.nimsolated.armsofanotherworld.stats.PowerSources;
 import java.util.LinkedHashSet;
@@ -113,21 +115,26 @@ public final class ReaperCombat {
     private static void strike(ServerPlayer attacker, @Nullable Entity clicked, double weaponPowerShare, int stacks, double reach,
             double arcDegrees, long now) {
         ServerLevel level = attacker.serverLevel();
-        DamageSource source = ModDamageTypes.source(level, ModDamageTypes.WEAPON_DAMAGE, attacker);
         double weaponPower = PowerSources.weaponPower(attacker, ModClasses.CRIMSON_REAPER);
         double otherworldlyPower = PowerSources.of(attacker, ModClasses.CRIMSON_REAPER);
         double damage = weaponPowerShare * weaponPower;
+        double critChance = attacker.getAttributeValue(ModAttributes.CRITICAL_CHANCE);
+        double critDamage = attacker.getAttributeValue(ModAttributes.CRITICAL_DAMAGE);
         // The Infused Blade pick adds a separate Otherworldly Damage hit of half the Weapon Damage to every target the Weapon Damage hit landed on.
         boolean infused = ReaperPicks.isPicked(attacker, ReaperPicks.ATTACKS_LEVEL, PickOption.A);
         DamageSource bonusSource = infused ? ModDamageTypes.source(level, ModDamageTypes.OTHERWORLDLY_DAMAGE, attacker) : null;
 
         for (LivingEntity target : targets(attacker, clicked, reach, arcDegrees)) {
-            boolean landed = target.hurt(source, (float) damage);
+            // Rolled per target, so one swing can crit some of what it hits and not the rest.
+            boolean critical = CriticalHit.isCritical(attacker.getRandom().nextDouble(), critChance);
+            double dealt = critical ? CriticalHit.damage(damage, critDamage) : damage;
+            boolean landed = target.hurt(ModDamageTypes.hit(level, ModDamageTypes.WEAPON_DAMAGE, attacker, critical, 0.0), (float) dealt);
             if (landed && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
                 DeepWounds.apply(attacker, target, stacks, now, weaponPower, otherworldlyPower);
             }
+            // The bonus has no roll of its own: it is half of whatever the Weapon Damage hit was, crit or not.
             if (landed && infused && target.isAlive()) {
-                target.hurt(bonusSource, (float) AttackPickMath.bonusDamage(damage));
+                target.hurt(bonusSource, (float) AttackPickMath.bonusDamage(dealt));
             }
         }
     }

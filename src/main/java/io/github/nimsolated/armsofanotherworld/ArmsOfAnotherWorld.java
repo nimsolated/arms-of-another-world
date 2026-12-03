@@ -35,6 +35,7 @@ import io.github.nimsolated.armsofanotherworld.stats.DamageNumberSync;
 import io.github.nimsolated.armsofanotherworld.stats.DamageStatsHandler;
 import io.github.nimsolated.armsofanotherworld.stats.ClassStatSources;
 import io.github.nimsolated.armsofanotherworld.stats.HealthRegeneration;
+import io.github.nimsolated.armsofanotherworld.stats.LifeStealHandler;
 import io.github.nimsolated.armsofanotherworld.mastery.WeaponLooks;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWoundsPower;
@@ -69,6 +70,7 @@ public final class ArmsOfAnotherWorld {
         modEventBus.addListener(ModNetwork::register);
         NeoForge.EVENT_BUS.addListener(DamageStatsHandler::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(DamageNumberSync::onDamage);
+        NeoForge.EVENT_BUS.addListener(LifeStealHandler::onDamage);
         NeoForge.EVENT_BUS.addListener(MasteryCommand::register);
         NeoForge.EVENT_BUS.addListener(CooldownCommand::register);
         NeoForge.EVENT_BUS.addListener(ClassSwitching::onPlayerTick);

@@ -3,10 +3,15 @@ package io.github.nimsolated.armsofanotherworld.gametest;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.ModTags;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.BloodSiphonCast;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWounds;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWoundsStacks;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAbilities;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperCombat;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperPicks;
+import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
+import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import io.github.nimsolated.armsofanotherworld.stats.PowerSources;
@@ -355,6 +360,75 @@ public final class ReaperCombatGameTests {
         expectLost(helper, target, 24, "120% of the 20 Weapon Power");
         helper.assertValueEqual(target.getData(ReaperAttachments.DEEP_WOUNDS).owners().get(attacker.getUUID()).powerSnapshots().get(0), 20.0,
                 "and the stacks stored the Weapon Power, not the Otherworldly Power");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void atAHundredPercentCriticalChanceEveryComboHitDealsTheCriticalDamage(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        attacker.getAttribute(ModAttributes.CRITICAL_CHANCE).setBaseValue(100);
+        Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
+
+        ReaperCombat.comboHit(attacker, target, 0);
+        expectLost(helper, target, 12, "hit 1 doubled by the default 200% Critical Damage");
+        ReaperCombat.comboHit(attacker, target, 16);
+        expectLost(helper, target, 24, "hit 2 too");
+        attacker.getAttribute(ModAttributes.CRITICAL_DAMAGE).setBaseValue(300);
+        ReaperCombat.comboHit(attacker, target, 32);
+        expectLost(helper, target, 24 + 27, "hit 3 at 300% Critical Damage");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void atAHundredPercentCriticalChanceTheChargedAttackCritsToo(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        attacker.getAttribute(ModAttributes.CRITICAL_CHANCE).setBaseValue(100);
+        Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
+
+        ReaperCombat.reap(attacker, 0);
+        expectLost(helper, target, 24, "120% of the 10 Weapon Power, doubled");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void atZeroCriticalChanceNothingCritsWhateverTheCriticalDamage(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        attacker.getAttribute(ModAttributes.CRITICAL_DAMAGE).setBaseValue(1000);
+        Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
+
+        ReaperCombat.comboHit(attacker, target, 0);
+        ReaperCombat.reap(attacker, 1);
+        expectLost(helper, target, 6 + 12, "a combo hit and a reap at their usual damage");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void theInfusedBonusIsHalfOfTheCriticalHitWithNoRollOfItsOwn(GameTestHelper helper) {
+        ServerPlayer attacker = GameTestSupport.withMastery(attackerFacingSouth(helper), 9);
+        helper.assertValueEqual(MasteryPickService.pick(attacker, REAPER, ReaperPicks.ATTACKS_LEVEL, PickOption.A),
+                MasteryPickService.PickOutcome.PICKED, "the Infused Blade");
+        attacker.getAttribute(ModAttributes.CRITICAL_CHANCE).setBaseValue(100);
+        Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
+
+        ReaperCombat.comboHit(attacker, target, 0);
+        expectLost(helper, target, 12 + 6, "a 12 crit and half of it as Otherworldly Damage, not crit again");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void bleedsAndAbilitiesNeverCrit(GameTestHelper helper) {
+        ServerPlayer attacker = attackerFacingSouth(helper);
+        Mob target = spawnAt(helper, EntityType.CREEPER, 0, 2);
+        Map<UUID, ServerPlayer> online = Map.of(attacker.getUUID(), attacker);
+        ReaperCombat.comboHit(attacker, target, 0);
+        attacker.getAttribute(ModAttributes.CRITICAL_CHANCE).setBaseValue(100);
+
+        DeepWounds.tick(target, 20, online::get);
+        expectLost(helper, target, 6 + 1.5, "the bleed tick of a stack from a hit that did not crit stays 1.5");
+
+        ReaperAbilities.cast(attacker, 1, 100);
+        BloodSiphonCast.tick(attacker, 120);
+        expectLost(helper, target, 6 + 1.5 + 1.1875, "and a Blood Siphon drain lands at its usual size");
         helper.succeed();
     }
 

@@ -4,10 +4,15 @@ import com.mojang.logging.LogUtils;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
-import io.github.nimsolated.armsofanotherworld.client.hud.StatPanelLayer;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperCombat;
+import io.github.nimsolated.armsofanotherworld.hud.DamageNumberStore;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
+import javax.annotation.Nullable;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.NarratorStatus;
 import net.minecraft.client.Screenshot;
@@ -16,12 +21,16 @@ import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.SnowGolem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -45,13 +54,14 @@ import org.slf4j.Logger;
  * the checks of the work in progress and closes the game, so a change can be checked by what the real client does and by its pictures,
  * instead of by hand.
  *
- * <p>It holds only the checks of the work in progress, so a run stays short. The check now in it is the stats panel's: it waits until
- * the panel draws a fresh Reaper's values, sets Critical Chance on the server, waits until the panel shows it, and takes one picture
- * ({@code 01_stat_panel.png}). The checks of finished work are in the git history of this file: the swing and ability pictures, the
- * charge and dash check, the mastery menu
+ * <p>It holds only the checks of the work in progress, so a run stays short. The check now in it is the critical hit's damage number: two
+ * snow golems stand out of the scythe's reach, so a combo hit lands only on the one it is aimed at. The server hits the left one at 0%
+ * Critical Chance and the right one at 100%, the check waits until the client has a plain number and a critical one, holds both at the
+ * same age and takes one picture ({@code 01_critical_number.png}), where the right number must be drawn 1.5 times bigger. The checks of
+ * finished work are in the git history of this file: the swing and ability pictures, the charge and dash check, the mastery menu
  * check, the Blood Siphon and Crimson Pact pick check, the Crimson Flower and Verdict pick check, the attack and Deep Wounds pick check,
- * the level 10 check, the ability icon check, the scythe's mastery look check, and the audit's client fixes (a login after a server
- * switch, the mastery menu right after one, the inventory key, and ability 2 with toggled sneak).
+ * the level 10 check, the ability icon check, the scythe's mastery look check, the audit's client fixes (a login after a server
+ * switch, the mastery menu right after one, the inventory key, and ability 2 with toggled sneak) and the stats panel check.
  */
 @EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
 public final class ScreenshotDirector {
@@ -70,23 +80,39 @@ public final class ScreenshotDirector {
     private static final List<String> SETUP_COMMANDS = List.of("gamerule doDaylightCycle false", "gamerule doWeatherCycle false",
             "gamerule doMobSpawning false", "time set noon", "weather clear");
 
-    /** Long enough for CI's software rendering to send and draw a sheet; a working client takes a few ticks. */
-    private static final int TICKS_TO_WAIT_FOR_THE_PANEL = 600;
-    /** The pose and the panel hold still this long before the picture. */
-    private static final int TICKS_BEFORE_THE_SHOT = 12;
+    /** The player looks along +z (south) and a little down, so both snow golems and the numbers over them are in view. */
+    private static final float LOOK_YAW = 0f;
+    private static final float LOOK_PITCH = 10f;
+    /** Beyond the scythe's 3.5 block reach, so a hit aimed at one snow golem never lands on the other. */
+    private static final double TARGETS_AHEAD = 4.0;
+    private static final double TARGETS_SIDEWAYS = 1.5;
+    private static final float TARGET_HEALTH = 200f;
+    /** Longer than the combo's 16 tick interval, so the second swing is a hit and not a press inside the interval. */
+    private static final int TICKS_BETWEEN_THE_HITS = 24;
+    /** Long enough for CI's software rendering to send and draw a number; a working client takes a few ticks. */
+    private static final int TICKS_TO_WAIT_FOR_A_NUMBER = 600;
+    /** Both numbers are held this many ticks after their arrival: risen a little and still fully visible. */
+    private static final long HELD_NUMBER_AGE_TICKS = 10;
+    /** The pose and the numbers hold still this long before the picture. */
+    private static final int TICKS_BEFORE_THE_SHOT = 40;
     /** Pictures are written on another thread, so the game stays open a moment after the last one. */
     private static final int TICKS_TO_FINISH_WRITING = 40;
-    private static final double CRITICAL_CHANCE_FOR_THE_CHECK = 25;
 
     private enum Phase {
-        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, WAITING_FOR_THE_PANEL, WAITING_FOR_THE_CHANGE, TAKING_THE_SHOT,
-        FINISHING, DONE
+        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, WAITING_FOR_THE_PLAIN_NUMBER, WAITING_FOR_THE_CRITICAL_NUMBER,
+        TAKING_THE_SHOT, FINISHING, DONE
     }
 
     private static Phase phase = Phase.WAITING_FOR_THE_GAME;
     private static long startedAt;
     private static int ticksInPhase;
     private static boolean shotRequested;
+    private static SnowGolem leftTarget;
+    private static SnowGolem rightTarget;
+    @Nullable
+    private static DamageNumberStore.Number heldPlain;
+    @Nullable
+    private static DamageNumberStore.Number heldCritical;
 
     private ScreenshotDirector() {
     }
@@ -141,26 +167,27 @@ public final class ScreenshotDirector {
                 if (ticksInPhase == 1) {
                     setUpTheScene(minecraft);
                 } else if (ticksInPhase >= TICKS_TO_SETTLE_IN_THE_WORLD) {
-                    enter(Phase.WAITING_FOR_THE_PANEL);
+                    hit(minecraft, false);
+                    enter(Phase.WAITING_FOR_THE_PLAIN_NUMBER);
                 }
             }
-            case WAITING_FOR_THE_PANEL -> {
-                // A fresh Reaper at full mastery with nothing picked: base power, the 16 tick combo, a player's walk and jump.
-                if (panelShows(0, "10.0") && panelShows(2, "1.25/s") && panelShows(8, "4.3/s") && panelShows(9, "1.25")
-                        && panelShows(15, "200%")) {
-                    LOGGER.info("[screenshots] The stats panel shows a fresh Reaper's values: {}", StatPanelLayer.drawnTexts());
-                    setCriticalChance(minecraft, CRITICAL_CHANCE_FOR_THE_CHECK);
-                    enter(Phase.WAITING_FOR_THE_CHANGE);
-                } else if (ticksInPhase > TICKS_TO_WAIT_FOR_THE_PANEL) {
-                    throw failed("The stats panel never showed a fresh Reaper's values; it drew " + StatPanelLayer.drawnTexts());
+            case WAITING_FOR_THE_PLAIN_NUMBER -> {
+                captureTheNumbers();
+                if (heldPlain != null && ticksInPhase >= TICKS_BETWEEN_THE_HITS) {
+                    LOGGER.info("[screenshots] The hit at 0% Critical Chance gave a plain number: {}", heldPlain.text());
+                    hit(minecraft, true);
+                    enter(Phase.WAITING_FOR_THE_CRITICAL_NUMBER);
+                } else if (ticksInPhase > TICKS_TO_WAIT_FOR_A_NUMBER) {
+                    throw failed("The hit at 0% Critical Chance never showed a plain number; the client has " + numbers());
                 }
             }
-            case WAITING_FOR_THE_CHANGE -> {
-                if (panelShows(14, "25%")) {
-                    LOGGER.info("[screenshots] The stats panel followed Critical Chance set on the server");
+            case WAITING_FOR_THE_CRITICAL_NUMBER -> {
+                captureTheNumbers();
+                if (heldCritical != null) {
+                    LOGGER.info("[screenshots] The hit at 100% Critical Chance gave a critical number: {}", heldCritical.text());
                     enter(Phase.TAKING_THE_SHOT);
-                } else if (ticksInPhase > TICKS_TO_WAIT_FOR_THE_PANEL) {
-                    throw failed("The stats panel never showed the new Critical Chance; it drew " + StatPanelLayer.drawnTexts());
+                } else if (ticksInPhase > TICKS_TO_WAIT_FOR_A_NUMBER) {
+                    throw failed("The hit at 100% Critical Chance never showed a critical number; the client has " + numbers());
                 }
             }
             case TAKING_THE_SHOT -> shotRequested = ticksInPhase >= TICKS_BEFORE_THE_SHOT;
@@ -174,6 +201,24 @@ public final class ScreenshotDirector {
         }
     }
 
+    /**
+     * Before each frame: the view stays fixed, and every number is held at one age from the first hit on, so the plain number is
+     * still there when the critical one arrives and the picture is repeatable.
+     */
+    @SubscribeEvent
+    public static void onRenderFramePre(RenderFrameEvent.Pre event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!ENABLED || minecraft.player == null || minecraft.level == null || phase.ordinal() < Phase.WAITING_FOR_THE_PLAIN_NUMBER.ordinal()
+                || phase == Phase.DONE) {
+            return;
+        }
+        minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+        // The game does not draw the hands while the interface is hidden.
+        minecraft.options.hideGui = false;
+        look(minecraft, LOOK_PITCH, LOOK_YAW);
+        holdTheNumbers(minecraft.level.getGameTime() - HELD_NUMBER_AGE_TICKS);
+    }
+
     @SubscribeEvent
     public static void onRenderFrame(RenderFrameEvent.Post event) {
         if (!ENABLED || phase != Phase.TAKING_THE_SHOT || !shotRequested) {
@@ -181,22 +226,84 @@ public final class ScreenshotDirector {
         }
         shotRequested = false;
         Minecraft minecraft = Minecraft.getInstance();
-        Screenshot.grab(minecraft.gameDirectory, "01_stat_panel.png", minecraft.getMainRenderTarget(),
+        Screenshot.grab(minecraft.gameDirectory, "01_critical_number.png", minecraft.getMainRenderTarget(),
                 message -> LOGGER.info("[screenshots] {}", message.getString()));
         enter(Phase.FINISHING);
     }
 
-    private static boolean panelShows(int cell, String text) {
-        List<String> drawn = StatPanelLayer.drawnTexts();
-        return cell < drawn.size() && drawn.get(cell).equals(text);
+    /**
+     * Keeps the first plain number, and once the critical hit is made the first critical one. Called before the store is cleared,
+     * since a number can arrive in a frame with no client tick.
+     */
+    private static void captureTheNumbers() {
+        if (heldPlain == null) {
+            heldPlain = firstNumber(number -> !number.critical());
+        }
+        if (phase == Phase.WAITING_FOR_THE_CRITICAL_NUMBER && heldCritical == null) {
+            heldCritical = firstNumber(DamageNumberStore.Number::critical);
+        }
     }
 
-    private static void setCriticalChance(Minecraft minecraft, double value) {
+    @Nullable
+    private static DamageNumberStore.Number firstNumber(Predicate<DamageNumberStore.Number> test) {
+        for (DamageNumberStore.Number number : DamageNumberStore.numbers()) {
+            if (test.test(number)) {
+                return number;
+            }
+        }
+        return null;
+    }
+
+    private static List<String> numbers() {
+        List<String> described = new ArrayList<>();
+        DamageNumberStore.numbers().forEach(number -> described.add(number.text() + (number.critical() ? " (critical)" : "")));
+        return described;
+    }
+
+    /**
+     * Leaves only the two numbers of the check, both at the same age. The saved test world may keep picks of earlier runs, so the
+     * hits can also bring Infused Blade and bleed numbers, which would crowd the picture.
+     */
+    private static void holdTheNumbers(long spawnedAt) {
+        captureTheNumbers();
+        if (heldPlain == null) {
+            return;
+        }
+        DamageNumberStore.clear();
+        DamageNumberStore.add(aged(heldPlain, spawnedAt));
+        if (heldCritical != null) {
+            DamageNumberStore.add(aged(heldCritical, spawnedAt));
+        }
+    }
+
+    private static DamageNumberStore.Number aged(DamageNumberStore.Number number, long spawnedAt) {
+        return new DamageNumberStore.Number(number.x(), number.y(), number.z(), number.text(), number.rgb(), spawnedAt,
+                number.offsetX(), number.offsetZ(), number.critical());
+    }
+
+    /** A combo hit on the server, aimed at the left snow golem at 0% Critical Chance or at the right one at 100%. */
+    private static void hit(Minecraft minecraft, boolean critical) {
         IntegratedServer server = minecraft.getSingleplayerServer();
         if (server == null) {
-            throw failed("There is no integrated server to change a stat on");
+            throw failed("There is no integrated server to hit on");
         }
-        server.execute(() -> server.getPlayerList().getPlayers().getFirst().getAttribute(ModAttributes.CRITICAL_CHANCE).setBaseValue(value));
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            player.getAttribute(ModAttributes.CRITICAL_CHANCE).setBaseValue(critical ? 100 : 0);
+            ReaperCombat.comboHit(player, critical ? rightTarget : leftTarget, player.serverLevel().getGameTime());
+        });
+    }
+
+    /** The player's own client decides where they look, so a facing set on the server would be overwritten at once. */
+    private static void look(Minecraft minecraft, float pitch, float yaw) {
+        minecraft.player.setYRot(yaw);
+        minecraft.player.setXRot(pitch);
+        minecraft.player.yRotO = yaw;
+        minecraft.player.xRotO = pitch;
+        minecraft.player.yHeadRot = yaw;
+        minecraft.player.yHeadRotO = yaw;
+        minecraft.player.yBodyRot = yaw;
+        minecraft.player.yBodyRotO = yaw;
     }
 
     private static void enter(Phase next) {
@@ -227,7 +334,10 @@ public final class ScreenshotDirector {
                 new TitleScreen());
     }
 
-    /** Fixed weather and time, and a player on the ground at the spawn holding the scythe at the full mastery level, all on the server's own thread. */
+    /**
+     * Fixed weather and time, a player on the ground at the spawn holding the scythe at the full mastery level, and two still snow golems
+     * ahead of them to hit, all on the server's own thread.
+     */
     private static void setUpTheScene(Minecraft minecraft) {
         IntegratedServer server = minecraft.getSingleplayerServer();
         if (server == null) {
@@ -239,13 +349,33 @@ public final class ScreenshotDirector {
                 server.getCommands().performPrefixedCommand(source, command);
             }
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            ServerLevel level = player.serverLevel();
             // The test world is saved, so a mob of an earlier run may still be in it. The world is peaceful, so every mob is one.
-            player.serverLevel().getEntities(EntityTypeTest.forClass(Mob.class), mob -> true).forEach(Entity::discard);
-            player.teleportTo(0.5, player.level().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0), 0.5);
+            level.getEntities(EntityTypeTest.forClass(Mob.class), mob -> true).forEach(Entity::discard);
+            double ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+            player.teleportTo(0.5, ground, 0.5);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
             MasteryService.setXp(player, ModClasses.CRIMSON_REAPER, FULL_MASTERY_XP);
-            // The saved world keeps the last run's value, and the check needs to see it change.
             player.getAttribute(ModAttributes.CRITICAL_CHANCE).setBaseValue(0);
+            // Facing +z, the player's left is +x.
+            leftTarget = target(level, 0.5 + TARGETS_SIDEWAYS, ground, 0.5 + TARGETS_AHEAD);
+            rightTarget = target(level, 0.5 - TARGETS_SIDEWAYS, ground, 0.5 + TARGETS_AHEAD);
         });
+    }
+
+    /** A still target that survives every hit, is not removed by the peaceful difficulty and is bloodless, so no bleed covers the numbers. */
+    private static SnowGolem target(ServerLevel level, double x, double y, double z) {
+        SnowGolem target = EntityType.SNOW_GOLEM.create(level);
+        if (target == null) {
+            throw failed("A snow golem could not be made");
+        }
+        target.moveTo(x, y, z, 180f, 0f);
+        target.setYHeadRot(180f);
+        target.setNoAi(true);
+        target.setPersistenceRequired();
+        target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(TARGET_HEALTH);
+        target.setHealth(TARGET_HEALTH);
+        level.addFreshEntity(target);
+        return target;
     }
 }

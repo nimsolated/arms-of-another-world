@@ -3,11 +3,10 @@ package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.config.ServerConfig;
 import io.github.nimsolated.armsofanotherworld.framework.ability.CooldownTracker;
-import io.github.nimsolated.armsofanotherworld.framework.damage.DamageResistance;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
 import io.github.nimsolated.armsofanotherworld.ModTags;
-import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
+import io.github.nimsolated.armsofanotherworld.stats.HitSource;
 import io.github.nimsolated.armsofanotherworld.stats.ModDamageTypes;
 import io.github.nimsolated.armsofanotherworld.stats.PowerSources;
 import net.minecraft.network.chat.Component;
@@ -113,14 +112,12 @@ public final class BloodSiphonCast {
     private static void drain(ServerPlayer reaper, LivingEntity target, boolean stacksDeepWounds, long now) {
         ServerLevel level = reaper.serverLevel();
         double drain = BloodSiphon.healthPerInstance(MasteryService.levelOf(reaper, ModClasses.CRIMSON_REAPER));
-        boolean landed = target.hurt(ModDamageTypes.source(level, ModDamageTypes.OTHERWORLDLY_DAMAGE, reaper), (float) drain);
-        if (!landed) {
+        // The heal happens inside the hurt (LifeStealHandler): what the drain dealt, not capped by the target's health, plus any Vamp.
+        HitSource hit = ModDamageTypes.hit(level, ModDamageTypes.OTHERWORLDLY_DAMAGE, reaper, false, BloodSiphon.HEAL_PERCENT);
+        if (!target.hurt(hit, (float) drain)) {
             return;
         }
-        // Not capped by the target's health: the link heals the full drain even from a target that was nearly dead.
-        double dealt = DamageResistance.apply(drain, target.getAttributeValue(ModAttributes.OTHERWORLDLY_RESISTANCE));
-        reaper.heal((float) dealt);
-        BloodSiphonSync.drained(reaper, target, dealt);
+        BloodSiphonSync.drained(reaper, target, hit.healed());
         // The same rule as the attack button: a bloodless target can be drained but does not bleed.
         if (stacksDeepWounds && target.isAlive() && !target.getType().is(ModTags.BLOODLESS)) {
             DeepWounds.apply(reaper, target, 1, now, PowerSources.weaponPower(reaper, ModClasses.CRIMSON_REAPER), PowerSources.of(reaper, ModClasses.CRIMSON_REAPER));

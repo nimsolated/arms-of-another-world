@@ -39,7 +39,7 @@ public final class ModNetwork {
         }
         ThreadLocalRandom random = ThreadLocalRandom.current();
         DamageNumberStore.add(new DamageNumberStore.Number(payload.x(), payload.y(), payload.z(), text, kind.get().rgb(), now,
-                (random.nextDouble() - 0.5) * SIDEWAYS_SPREAD_BLOCKS, (random.nextDouble() - 0.5) * SIDEWAYS_SPREAD_BLOCKS));
+                (random.nextDouble() - 0.5) * SIDEWAYS_SPREAD_BLOCKS, (random.nextDouble() - 0.5) * SIDEWAYS_SPREAD_BLOCKS, payload.critical()));
     }
 
     /** A swing of an animation this version does not know is ignored. */

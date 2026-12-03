@@ -62,7 +62,8 @@ public final class DamageNumberSync {
             return null;
         }
         // Just above the top of the target, where the eye expects it.
-        return new DamageNumberPayload(victim.getX(), victim.getY() + victim.getBbHeight(), victim.getZ(), dealt, kind.id());
+        return new DamageNumberPayload(victim.getX(), victim.getY() + victim.getBbHeight(), victim.getZ(), dealt, kind.id(),
+                source instanceof HitSource hit && hit.critical());
     }
 
     @Nullable

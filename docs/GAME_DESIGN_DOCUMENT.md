@@ -209,6 +209,9 @@ Resistance read at damage time, not at cast. Pure Damage never calls the formula
 **Acceptance criteria:** at 100% every combo hit and charged attack deals Critical Damage, at 0% none does, and no
 ability or bleed ever crits.
 
+**As built:** the roll is made per target in the Reaper's hit (`ReaperCombat`), and the hit carries whether it crit
+(`HitSource`) so the damage number can be drawn bigger. Checked by `ReaperCombatGameTests` and `DamageNumberGameTests`.
+
 ### Life Steal and Otherworldly Vamp
 
 **Rules (D)**
@@ -232,6 +235,10 @@ ability or bleed ever crits.
 **Worked example:** 20% Life Steal and a 30 damage hit on 50 WR: dealt `30 * 100 / 150 = 20`, healed `20 * 0.2 = 4`.
 
 **Edge cases:** no damage dealt or a share of 0 heals nothing; a dead attacker is not healed.
+
+**As built:** one listener on the damage event (`LifeStealHandler`) heals from the damage dealt plus what absorption
+took. An ability's own share travels in its hit (`HitSource`), so Blood Siphon has no heal code of its own. Checked by
+`LifeStealGameTests`.
 
 **Acceptance criteria:** 20% Life Steal heals 4 from the example; a bleed tick heals; Otherworldly Vamp heals from
 Otherworldly Damage and not from Weapon Damage; Pure Damage heals nothing.
@@ -497,7 +504,7 @@ about the player's ping later on a server, plus any stutter, up to the cap (P). 
 the sweep is decided by the server (accepted).
 
 **Picks (mastery level 8, D, the owner's design, built).** They are read at each hit (and each dash), so nothing needs storing.
-- **Infused Blade (A):** every hit of the combo and the charged attack, on each target its Weapon Damage landed on, also deals **50% of that Weapon Damage** (before resistance)
+- **Infused Blade (A):** every hit of the combo and the charged attack, on each target its Weapon Damage landed on, also deals **50% of that Weapon Damage** (before resistance, after a crit, with no crit roll of its own)
   as a separate **Otherworldly Damage** hit, reduced by Otherworldly Resistance and shown as its own teal number (`AttackPickMath.bonusDamage`). The Deep Wounds stacks come from
   the Weapon hit only. At WP 10: hit 1 deals 6 + 3, hit 3 deals 9 + 4.5, the charged attack 12 + 6.
 - **Agile Reaper (B):** the time between the combo's attacks is **50% shorter** (the interval 0.8 s becomes 0.4 s, the window after it stays 0.8 s), the swings play **twice as
@@ -582,7 +589,8 @@ connection still joining) is skipped, so nothing fails for them. The charge time
 continues the combo, a later one starts again at hit 1. The hits reach 3.5 blocks from the player's eyes, in the frontal
 arc, and need line of sight. The clicked target is always hit. The attack skips the user, spectators, teammates and the
 user's own tamed pets. While the class is still attuning, the attack does nothing, not even a punch. Damage is Weapon
-Damage caused by the player, so kills, XP and PvP rules apply. Hit damage, interval, window, arc, reach and the
+Damage caused by the player, so kills, XP and PvP rules apply. Every hit, combo or charged, can crit
+([Critical hits](#critical-hits)). Hit damage, interval, window, arc, reach and the
 charged attack are in the server config (section 12).
 
 **Edge cases:** hitting a bloodless mob deals damage but applies no stack. The combo resets when the class is
@@ -700,7 +708,7 @@ shulker, vex and wither, in the tag `armsofanotherworld:bloodless`, which data p
 - **Ability 1**, unlocked at mastery level 0 (D). Targets a mob or another player and links to them for 6 s, draining their life in **6 instances, one
   per second**, dealing Otherworldly Damage (D). The first instance lands 1 s after the cast (P).
 - Cast range **9 blocks** from the crosshair target (D). The target is the living entity under the crosshair (P).
-- The Reaper **heals for 100% of the amount drained** (D), up to their maximum health, with any excess lost (P).
+- The Reaper **heals for 100% of the amount drained, plus their Otherworldly Vamp** (D), up to their maximum health, with any excess lost (P).
 - **Uncapped (D):** read as: an instance is not limited by the target's remaining health, so it always heals its
   full amount.
 - The link **breaks** if the target is farther than double the cast range (18 blocks) from the Reaper, or if the
@@ -721,7 +729,10 @@ shulker, vex and wither, in the tag `armsofanotherworld:bloodless`, which data p
 - Total over the cast = `(6 + ML) * 19 / 16` HP, so exactly 19 HP at ML 10.
 - This is the earlier design of `2 + ML / 3` hearts per instance, scaled by `19 / 64`, which keeps every level's
   ratio.
-- Damage dealt = `drain * multiplier(OR)`, and healing = that dealt amount (P: heals what was actually dealt).
+- Damage dealt = `drain * multiplier(OR)` (after penetration), and healing = `dealt * (100 + v) / 100`, where `v` is
+  the Reaper's Otherworldly Vamp in % (D, the owner's decision of 2026-12-02: 100% of what the drain dealt plus any
+  Vamp, through the same heal as [Life Steal and Otherworldly Vamp](#life-steal-and-otherworldly-vamp)). `dealt`
+  counts what absorption took and is not capped by the target's remaining health.
 
 | ML | Per instance (HP) | Total (HP) |
 |---|---|---|
@@ -732,7 +743,8 @@ shulker, vex and wither, in the tag `armsofanotherworld:bloodless`, which data p
 | 10 | 3.1667 | 19 |
 
 **Worked example:** at ML 4 the drain is `10 * 19 / 96 = 1.979` HP per second, 11.875 HP in total. Against a target
-with OR 100, the drain halves to 0.99 per second, and the Reaper heals 0.99 per second, 5.9 in total.
+with OR 100, the drain halves to 0.99 per second, and the Reaper heals 0.99 per second, 5.9 in total. With 50%
+Otherworldly Vamp, the ML 0 drain of 1.1875 heals `1.1875 * 1.5 = 1.78` per second.
 
 **As built:** the target is what the server finds under the crosshair within the cast range, with line of sight, and
 never a teammate or the Reaper's own pet. A cast on cooldown shows the seconds left on the action bar, a cast with no
@@ -775,6 +787,7 @@ picks of level 1 still apply (Deeper Siphon stacks on every drain). A cast while
 - Six instances occur at one second intervals and total the table value at each ML before resistance.
 - Moving the target beyond 18 blocks breaks the link, and walls between them do not.
 - The Reaper never heals above their maximum health.
+- At 0% Otherworldly Vamp each drain heals exactly what it dealt; at 50% it heals 150% (`LifeStealGameTests`).
 - Casting with no target within 9 blocks fails and starts no cooldown.
 - A cast announces the link to the players near the Reaper, each of the six drains and the end are announced once, a link that breaks
   (too far, the target died) announces its end, and a cast that fails or is on cooldown announces nothing
@@ -1289,7 +1302,8 @@ whose owner is away), for a hit that dealt nothing, or for a player hurting them
 number from 10 up and with one decimal below 10, left off when it would be zero (26, 18, 4.5, 1.2, 6). It starts just
 above the top of the target with a small random sideways offset, rises about 0.8 blocks fast and then slowly, stays fully
 visible for the first half of its 1.2 s and fades out. It is drawn in the world facing the camera, over walls like a name
-tag, and larger the farther away it is, up to four times. At most 48 are shown at once. The `hud.damageNumbers` client
+tag, and larger the farther away it is, up to four times. A critical hit's number is drawn 1.5 times bigger (the message
+carries whether the hit crit). At most 48 are shown at once. The `hud.damageNumbers` client
 setting (on by default) turns them off. The kit has no Pure Damage with a causing entity yet, so the light gold is not
 seen in the game until an ability deals it.
 
@@ -1412,4 +1426,4 @@ The following numbers are asserted in unit tests and must change together with t
 XP sources table (`XpRulesTest`), the ledgers (`DamageLedgerTest`, `PlayerKillLedgerTest`, `HitLedgerTest`) and the boss
 list (`XpBossesTest`), and the combo and Deep Wounds numbers (`ComboTrackerTest`, `ArcTest`, `DeepWoundsMathTest`,
 `DeepWoundsStacksTest`, `ScythePulseTest`, `AttackHoldTest`, `CooldownTrackerTest`, `SiphonLinkTest`, `CrimsonPactMathTest`, `PactBuffTest`, `CrimsonFlowerMathTest`, `VerdictMathTest`, `RadialSweepTest`, `CooldownTextTest`, `KeyLabelTest`, `HudLayoutTest`, `LabelFitTest`, `AbilityIconFilesTest`, `StackDisplayTest`, `HudFitTest`, `ComboDisplayTest`, `MasteryProgressTest`, `SweepBandTest`, `ParticleFilesTest`, `SoundFilesTest`, `ScytheAnimationsTest`, `ScytheSwingTest`, `ScytheArmsTest`, `ScytheSwingStoreTest`, `ScytheModelFilesTest` `DamageNumberKindTest`, `DamageNumberTextTest`, `DamageNumberMotionTest`). `DamageTypeGameTests`, `MasteryGameTests`, `XpEventsGameTests`,
-`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests`, `HudPartTwoGameTests`, `DamageNumberGameTests`, `ReaperEffectsGameTests` and `ScytheSwingGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
+`ReaperCombatGameTests`, `ReaperInputGameTests`, `BloodSiphonGameTests`, `CrimsonPactGameTests`, `CrimsonFlowerGameTests`, `VerdictGameTests`, `HudStateGameTests`, `DamageKnockbackGameTests`, `DeepWoundsHudGameTests`, `HudPartTwoGameTests`, `DamageNumberGameTests`, `LifeStealGameTests`, `ReaperEffectsGameTests` and `ScytheSwingGameTests` check the in-game behavior of sections 1, 4, 5 and 10.
