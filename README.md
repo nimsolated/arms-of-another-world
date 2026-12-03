@@ -50,7 +50,8 @@ holding the scythe, runs the check of the work in progress in `ScreenshotDirecto
 `runs/shots/screenshots/` and closes the game. It opens a game window for a short while (silent: the narrator screen, the music and the tutorial hints are turned off), and nothing in it happens unless the game is
 started with `-Darmsofanotherworld.screenshots=true`, which only this task sets.
 
-No work in progress has a client check today, so a run only opens the world with the scythe held and closes, and takes no
-pictures. The checks of finished work stay in the history of `ScreenshotDirector`.
+Today's check is the stats panel: the run waits until the panel shows a fresh Crimson Reaper's values, sets Critical Chance
+on the server, waits until the panel shows it, and saves `01_stat_panel.png`. A wrong or missing panel fails the run. The
+checks of finished work stay in the history of `ScreenshotDirector`.
 CI runs it too, in the `client` job on a virtual display, so a crash while the client loads fails the build. Its pictures
 are kept as the `screenshots` artifact of the run.

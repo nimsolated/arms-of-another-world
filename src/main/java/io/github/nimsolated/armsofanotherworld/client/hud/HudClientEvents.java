@@ -8,6 +8,7 @@ import io.github.nimsolated.armsofanotherworld.hud.DeepWoundsHudStore;
 import io.github.nimsolated.armsofanotherworld.hud.HudStore;
 import io.github.nimsolated.armsofanotherworld.hud.ReapDashStore;
 import io.github.nimsolated.armsofanotherworld.hud.ScytheSwingStore;
+import io.github.nimsolated.armsofanotherworld.hud.StatSheetStore;
 import io.github.nimsolated.armsofanotherworld.hud.VisualStores;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -26,6 +27,7 @@ public final class HudClientEvents {
     @SubscribeEvent
     public static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.HOTBAR, ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "class_hud"), new ClassHudLayer());
+        event.registerAbove(VanillaGuiLayers.HOTBAR, ResourceLocation.fromNamespaceAndPath(ModIdentity.MOD_ID, "stat_panel"), new StatPanelLayer());
     }
 
     /** What was told about the last world must not show in the next one. */
@@ -43,6 +45,8 @@ public final class HudClientEvents {
     /** Everything the client was told about the world it is in, and what it keeps between frames because of it. */
     public static void clearAll() {
         HudStore.clear();
+        StatSheetStore.clear();
+        StatPanelLayer.reset();
         DeepWoundsHudStore.clear();
         ComboHudStore.clear();
         DamageNumberStore.clear();

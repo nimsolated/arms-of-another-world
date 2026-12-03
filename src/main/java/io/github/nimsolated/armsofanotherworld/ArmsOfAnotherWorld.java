@@ -12,9 +12,12 @@ import io.github.nimsolated.armsofanotherworld.crimsonreaper.DeepWoundsVisualSyn
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperAttachments;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperCombat;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperInput;
+import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperPicks;
+import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperStats;
 import io.github.nimsolated.armsofanotherworld.hud.HudAttachments;
 import io.github.nimsolated.armsofanotherworld.hud.HudSync;
+import io.github.nimsolated.armsofanotherworld.hud.StatSheetSync;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryCommand;
 import io.github.nimsolated.armsofanotherworld.mastery.PickBooks;
 import io.github.nimsolated.armsofanotherworld.mastery.ModAttachments;
@@ -30,6 +33,7 @@ import io.github.nimsolated.armsofanotherworld.crimsonreaper.ModSounds;
 import io.github.nimsolated.armsofanotherworld.network.ModNetwork;
 import io.github.nimsolated.armsofanotherworld.stats.DamageNumberSync;
 import io.github.nimsolated.armsofanotherworld.stats.DamageStatsHandler;
+import io.github.nimsolated.armsofanotherworld.stats.ClassStatSources;
 import io.github.nimsolated.armsofanotherworld.stats.HealthRegeneration;
 import io.github.nimsolated.armsofanotherworld.mastery.WeaponLooks;
 import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
@@ -48,6 +52,7 @@ public final class ArmsOfAnotherWorld {
 
     public ArmsOfAnotherWorld(IEventBus modEventBus, ModContainer modContainer) {
         PickBooks.register(ReaperPicks.BOOK);
+        ClassStatSources.register(ModClasses.CRIMSON_REAPER, ReaperStats.INSTANCE);
         ModAttributes.REGISTER.register(modEventBus);
         StatAttachments.REGISTER.register(modEventBus);
         ModAttachments.REGISTER.register(modEventBus);
@@ -79,6 +84,7 @@ public final class ArmsOfAnotherWorld {
         NeoForge.EVENT_BUS.addListener(CrimsonPactSync::onStartTracking);
         NeoForge.EVENT_BUS.addListener(BloodSiphonCast::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(HudSync::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(StatSheetSync::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(CrimsonPactCast::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(TimedAttributeBoosts::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(HealthRegeneration::onPlayerTick);

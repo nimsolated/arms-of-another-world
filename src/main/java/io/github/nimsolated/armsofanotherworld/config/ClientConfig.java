@@ -12,6 +12,7 @@ public final class ClientConfig {
     private static final ModConfigSpec.DoubleValue SHIFT_TAP_THRESHOLD_SECONDS;
     private static final ModConfigSpec.DoubleValue HUD_SCALE;
     private static final ModConfigSpec.BooleanValue DAMAGE_NUMBERS;
+    private static final ModConfigSpec.BooleanValue STATS_PANEL;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -27,6 +28,8 @@ public final class ClientConfig {
                 .defineInRange("scale", 1.0, 0.5, 2.0);
         DAMAGE_NUMBERS = builder.comment("Whether floating damage numbers show for the damage you deal.")
                 .define("damageNumbers", true);
+        STATS_PANEL = builder.comment("Whether the stats panel shows in the top left corner while a class weapon is held.")
+                .define("statsPanel", true);
         builder.pop();
 
         SPEC = builder.build();
@@ -37,6 +40,10 @@ public final class ClientConfig {
 
     public static boolean damageNumbersEnabled() {
         return DAMAGE_NUMBERS.get();
+    }
+
+    public static boolean statsPanelEnabled() {
+        return STATS_PANEL.get();
     }
 
     public static float hudScale() {

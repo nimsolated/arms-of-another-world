@@ -4,10 +4,13 @@ import com.mojang.logging.LogUtils;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
+import io.github.nimsolated.armsofanotherworld.client.hud.StatPanelLayer;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
+import io.github.nimsolated.armsofanotherworld.stats.ModAttributes;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.NarratorStatus;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.tutorial.TutorialSteps;
@@ -33,6 +36,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.slf4j.Logger;
 
 /**
@@ -41,10 +45,10 @@ import org.slf4j.Logger;
  * the checks of the work in progress and closes the game, so a change can be checked by what the real client does and by its pictures,
  * instead of by hand.
  *
- * <p>It holds only the checks of the work in progress, so a run stays short. No work in progress has a client check now, so the run
- * loads the client, opens the world with the scythe held and closes, which is what the CI job needs to catch a crash while the client
- * loads or draws the scythe and the HUD. The checks of finished work, and the stages, waits and picture taking they use, are in the git
- * history of this file and come back with the next check: the swing and ability pictures, the charge and dash check, the mastery menu
+ * <p>It holds only the checks of the work in progress, so a run stays short. The check now in it is the stats panel's: it waits until
+ * the panel draws a fresh Reaper's values, sets Critical Chance on the server, waits until the panel shows it, and takes one picture
+ * ({@code 01_stat_panel.png}). The checks of finished work are in the git history of this file: the swing and ability pictures, the
+ * charge and dash check, the mastery menu
  * check, the Blood Siphon and Crimson Pact pick check, the Crimson Flower and Verdict pick check, the attack and Deep Wounds pick check,
  * the level 10 check, the ability icon check, the scythe's mastery look check, and the audit's client fixes (a login after a server
  * switch, the mastery menu right after one, the inventory key, and ability 2 with toggled sneak).
@@ -66,13 +70,23 @@ public final class ScreenshotDirector {
     private static final List<String> SETUP_COMMANDS = List.of("gamerule doDaylightCycle false", "gamerule doWeatherCycle false",
             "gamerule doMobSpawning false", "time set noon", "weather clear");
 
+    /** Long enough for CI's software rendering to send and draw a sheet; a working client takes a few ticks. */
+    private static final int TICKS_TO_WAIT_FOR_THE_PANEL = 600;
+    /** The pose and the panel hold still this long before the picture. */
+    private static final int TICKS_BEFORE_THE_SHOT = 12;
+    /** Pictures are written on another thread, so the game stays open a moment after the last one. */
+    private static final int TICKS_TO_FINISH_WRITING = 40;
+    private static final double CRITICAL_CHANCE_FOR_THE_CHECK = 25;
+
     private enum Phase {
-        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, DONE
+        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, WAITING_FOR_THE_PANEL, WAITING_FOR_THE_CHANGE, TAKING_THE_SHOT,
+        FINISHING, DONE
     }
 
     private static Phase phase = Phase.WAITING_FOR_THE_GAME;
     private static long startedAt;
     private static int ticksInPhase;
+    private static boolean shotRequested;
 
     private ScreenshotDirector() {
     }
@@ -127,13 +141,62 @@ public final class ScreenshotDirector {
                 if (ticksInPhase == 1) {
                     setUpTheScene(minecraft);
                 } else if (ticksInPhase >= TICKS_TO_SETTLE_IN_THE_WORLD) {
-                    LOGGER.info("[screenshots] The world opened with the scythe held; no client check is in progress");
+                    enter(Phase.WAITING_FOR_THE_PANEL);
+                }
+            }
+            case WAITING_FOR_THE_PANEL -> {
+                // A fresh Reaper at full mastery with nothing picked: base power, the 16 tick combo, a player's walk and jump.
+                if (panelShows(0, "10.0") && panelShows(2, "1.25/s") && panelShows(8, "4.3/s") && panelShows(9, "1.25")
+                        && panelShows(15, "200%")) {
+                    LOGGER.info("[screenshots] The stats panel shows a fresh Reaper's values: {}", StatPanelLayer.drawnTexts());
+                    setCriticalChance(minecraft, CRITICAL_CHANCE_FOR_THE_CHECK);
+                    enter(Phase.WAITING_FOR_THE_CHANGE);
+                } else if (ticksInPhase > TICKS_TO_WAIT_FOR_THE_PANEL) {
+                    throw failed("The stats panel never showed a fresh Reaper's values; it drew " + StatPanelLayer.drawnTexts());
+                }
+            }
+            case WAITING_FOR_THE_CHANGE -> {
+                if (panelShows(14, "25%")) {
+                    LOGGER.info("[screenshots] The stats panel followed Critical Chance set on the server");
+                    enter(Phase.TAKING_THE_SHOT);
+                } else if (ticksInPhase > TICKS_TO_WAIT_FOR_THE_PANEL) {
+                    throw failed("The stats panel never showed the new Critical Chance; it drew " + StatPanelLayer.drawnTexts());
+                }
+            }
+            case TAKING_THE_SHOT -> shotRequested = ticksInPhase >= TICKS_BEFORE_THE_SHOT;
+            case FINISHING -> {
+                if (ticksInPhase >= TICKS_TO_FINISH_WRITING) {
                     close(minecraft);
                 }
             }
             default -> {
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void onRenderFrame(RenderFrameEvent.Post event) {
+        if (!ENABLED || phase != Phase.TAKING_THE_SHOT || !shotRequested) {
+            return;
+        }
+        shotRequested = false;
+        Minecraft minecraft = Minecraft.getInstance();
+        Screenshot.grab(minecraft.gameDirectory, "01_stat_panel.png", minecraft.getMainRenderTarget(),
+                message -> LOGGER.info("[screenshots] {}", message.getString()));
+        enter(Phase.FINISHING);
+    }
+
+    private static boolean panelShows(int cell, String text) {
+        List<String> drawn = StatPanelLayer.drawnTexts();
+        return cell < drawn.size() && drawn.get(cell).equals(text);
+    }
+
+    private static void setCriticalChance(Minecraft minecraft, double value) {
+        IntegratedServer server = minecraft.getSingleplayerServer();
+        if (server == null) {
+            throw failed("There is no integrated server to change a stat on");
+        }
+        server.execute(() -> server.getPlayerList().getPlayers().getFirst().getAttribute(ModAttributes.CRITICAL_CHANCE).setBaseValue(value));
     }
 
     private static void enter(Phase next) {
@@ -181,6 +244,8 @@ public final class ScreenshotDirector {
             player.teleportTo(0.5, player.level().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0), 0.5);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
             MasteryService.setXp(player, ModClasses.CRIMSON_REAPER, FULL_MASTERY_XP);
+            // The saved world keeps the last run's value, and the check needs to see it change.
+            player.getAttribute(ModAttributes.CRITICAL_CHANCE).setBaseValue(0);
         });
     }
 }
