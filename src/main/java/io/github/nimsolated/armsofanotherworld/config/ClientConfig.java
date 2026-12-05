@@ -55,11 +55,6 @@ public final class ClientConfig {
         return STATS_PANEL_CORNER.get();
     }
 
-    /** For the client test run, which moves the panel to each corner and puts it back in the top left one when it is done. */
-    public static void setStatsPanelCornerForTest(HudCorner corner) {
-        STATS_PANEL_CORNER.set(corner);
-    }
-
     public static float hudScale() {
         return HUD_SCALE.get().floatValue();
     }

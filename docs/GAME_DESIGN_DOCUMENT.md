@@ -1176,6 +1176,12 @@ cooldown and shows "<ability> needs mastery level N" on the action bar.
   bar of the way to the next level, a row for each pick level with both options (hover a button for what it does), the chosen option in green and the
   other one disabled, rows above the player's level disabled, a row for the capstone level, and a Reset button that shows the seconds left of the
   cooldown, and under it a line for each counter (the Reaper's: "Verdict of the Blood God kills: N"). It does not pause the game. The button is called "Reset Picks".
+- **Menu tooltips (#154, P):** a pick's tooltip is its text in the tooltips' light gray with the stat, damage type and ability names in their
+  colors, as in the inspect tooltips (section 11). The capstone level's tooltip is a line for the whole class ("Every ability is enhanced
+  again, and the scythe is visually upgraded.") and then one line for each ability, in the order of the HUD's slots: the ability's name in
+  gold, then what the level does for it (the same texts as the ability tooltips' level 10 line, #143). It is drawn up to 300 px wide and
+  kept on the screen beside the pointer, because at vanilla's 170 px it was about 20 lines tall and ran off the top. A class lists its
+  capstone per ability under `pick.<mod>.<class>.<level>.capstone.<ability>`, and the menu adds a line for each slot that has one.
 - **Operator commands (D):** `/armsofanotherworld mastery <player> <class> pick <level> <a|b>` (the same rules as the menu) and `respec` (resets the picks
   and clears the cooldown, so an operator can set picks up again at once), permission level 2.
 
@@ -1200,6 +1206,12 @@ reset clears every pick and starts the cooldown, one inside it is refused, one w
 death; the saved and the network forms of the data round trip, and bad stored entries load as no pick (`MasteryPickGameTests`, `MasteryPicksTest`,
 `PickRulesTest`); the real client opens the menu, a click on an option comes back as a stored pick and a click on Reset as no picks
 (`runClientShots`, pictures `01_mastery_menu_with_picks` and `02_mastery_menu_after_reset`).
+
+**Acceptance criteria (as built, the menu tooltips):** no pick tooltip and not the level 10 one shows a "Format error", a "%%" or a raw
+language key; Reaching Verdict's tooltip, hovered, reads its whole text with Cooldown Reduction, Otherworldly Power and Otherworldly Damage
+in their colors and the rest in gray; the level 10 tooltip, hovered, starts with the line for the whole class, has a line for each of the
+five abilities in the HUD's order that starts with its name in gold, colors Weapon Power and Otherworldly Resistance, and is drawn whole
+on a 427x240 GUI (`runClientShots`, pictures `01_pick_tooltip.png` and `02_capstone_tooltip.png`).
 
 ### Scythe looks (levels 8 and 10)
 

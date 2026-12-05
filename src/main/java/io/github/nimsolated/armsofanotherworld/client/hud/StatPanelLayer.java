@@ -17,7 +17,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.phys.Vec2;
 
 /** The stats panel in the corner the client config picks (the top left one at first), shown while a class weapon is held. */
 public final class StatPanelLayer implements LayeredDraw.Layer {
@@ -109,17 +108,6 @@ public final class StatPanelLayer implements LayeredDraw.Layer {
         return index < 0 ? null : STATS.get(index);
     }
 
-    /** The middle of a stat's cell as it was drawn last, in GUI pixels, or null while the panel draws nothing. */
-    @Nullable
-    public static Vec2 cellCenter(Stat stat) {
-        StatPanelLayout.Layout panel = layout;
-        if (panel == null || drawnTexts.isEmpty()) {
-            return null;
-        }
-        StatPanelLayout.Cell cell = panel.cells().get(stat.ordinal());
-        return new Vec2(drawnX + (cell.x() + cell.width() / 2f) * drawnScale, drawnY + (cell.y() + cell.height() / 2f) * drawnScale);
-    }
-
     private static void rebuild(StatSheet sheet, Font font) {
         String[] newTexts = new String[STATS.size()];
         int[] widths = new int[STATS.size()];
@@ -130,10 +118,6 @@ public final class StatPanelLayer implements LayeredDraw.Layer {
         texts = newTexts;
         layout = StatPanelLayout.of(widths, font.lineHeight);
         shownSheet = sheet;
-    }
-
-    public static List<String> drawnTexts() {
-        return drawnTexts;
     }
 
     /** For when the player leaves the world. */

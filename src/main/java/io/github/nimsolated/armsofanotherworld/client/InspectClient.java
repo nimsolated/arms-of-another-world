@@ -23,8 +23,7 @@ import org.lwjgl.glfw.GLFW;
 public final class InspectClient {
 
     private static boolean wasHeld;
-    // Test seams for the client test run, which has no hand on the keyboard or the mouse.
-    private static boolean heldForTest;
+    // A test seam for the client test run, which has no hand on the mouse.
     @Nullable
     private static Vec2 parkedPointer;
 
@@ -34,7 +33,7 @@ public final class InspectClient {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        boolean held = heldForTest || isPhysicallyDown(minecraft, AbilityKeys.INSPECT);
+        boolean held = isPhysicallyDown(minecraft, AbilityKeys.INSPECT);
         boolean pressed = held && !wasHeld;
         wasHeld = held;
         if (minecraft.screen instanceof InspectScreen) {
@@ -61,11 +60,6 @@ public final class InspectClient {
             case MOUSE -> GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
             case SCANCODE -> false;
         };
-    }
-
-    /** Holds the key for the client test run, as a hand on the keyboard would. */
-    public static void holdForTest(boolean held) {
-        heldForTest = held;
     }
 
     /** Puts the pointer at a point of the screen in GUI pixels for the client test run, or gives it back to the mouse with null. */

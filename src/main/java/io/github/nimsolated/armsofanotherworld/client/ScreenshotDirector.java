@@ -4,41 +4,35 @@ import com.mojang.logging.LogUtils;
 import io.github.nimsolated.armsofanotherworld.ModIdentity;
 import io.github.nimsolated.armsofanotherworld.classes.ModClasses;
 import io.github.nimsolated.armsofanotherworld.classes.ModItems;
-import io.github.nimsolated.armsofanotherworld.client.hud.ClassHudLayer;
+import io.github.nimsolated.armsofanotherworld.client.hud.ClassHudSlots;
 import io.github.nimsolated.armsofanotherworld.client.hud.Keywords;
-import io.github.nimsolated.armsofanotherworld.client.hud.StatPanelLayer;
-import io.github.nimsolated.armsofanotherworld.config.ClientConfig;
-import io.github.nimsolated.armsofanotherworld.framework.hud.HudCorner;
-import io.github.nimsolated.armsofanotherworld.hud.HudStore;
-import io.github.nimsolated.armsofanotherworld.hud.StatSheetStore;
 import io.github.nimsolated.armsofanotherworld.crimsonreaper.ReaperPicks;
 import io.github.nimsolated.armsofanotherworld.framework.mastery.PickOption;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryPickService;
 import io.github.nimsolated.armsofanotherworld.mastery.MasteryService;
+import io.github.nimsolated.armsofanotherworld.stats.DamageNumberKind;
 import io.github.nimsolated.armsofanotherworld.stats.Stat;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.NarratorStatus;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.tutorial.TutorialSteps;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -64,21 +58,17 @@ import org.slf4j.Logger;
  * {@code runClientShots} Gradle task). It opens a flat test world by itself, puts the player in a set scene, runs the checks of the work
  * in progress and closes the game, so a change can be checked by what the real client does and by its pictures, instead of by hand.
  *
- * <p>It holds only the checks of the work in progress, so a run stays short. The check now in it is the inspect key: with the scythe held
- * at full mastery it holds the key through {@link InspectClient}'s test seam and waits for the overlay, parks the pointer over the Attack
- * Speed cell and then over Blood Siphon's slot, waits for each to be the one hovered, checks its tooltip and takes
- * {@code 01_stat_tooltip.png} and {@code 02_ability_tooltip.png} (Longer Siphon is picked, so its line and the capstone's follow the
- * description), lets the key go and waits for the overlay to close, and checks that it never opens while the GUI is hidden; and that
- * the tooltip of every stat and ability reads naturally, without a "Format error" or a raw language key, and that ability names in a text are colored
- * gold. The checks of finished work are in the git history of this file: the swing and ability pictures,
- * the charge and dash check, the mastery menu check, the Blood Siphon and Crimson Pact pick check, the Crimson Flower and Verdict pick
- * check, the attack and Deep Wounds pick check, the level 10 check, the ability icon check, the scythe's mastery look check, the audit's
- * client fixes (a login after a server switch, the mastery menu right after one, the inventory key, and ability 2 with toggled sneak), the
- * stats panel check, the critical hit check and the check of damage numbers inside a head (#134).
- *
- * <p>After the inspect check it moves the stats panel to the top right corner, with a potion effect on so that the panel must make room
- * for its icon, and then to the bottom left one (#140). In each it waits for the panel to be drawn there, checks that the inspect key
- * still finds its Weapon Power cell, takes {@code 03_panel_top_right.png} and {@code 04_panel_bottom_left.png}, and puts it back.
+ * <p>It holds only the checks of the work in progress, so a run stays short. The check now in it is the mastery menu's tooltips: at full
+ * mastery, with Longer Siphon picked, it opens the menu, checks that no pick tooltip and not the level 10 one shows a "Format error", a
+ * "%%" or a raw language key, points at Reaching Verdict (level 7, option A) and then at the level 10 button through
+ * {@link InspectClient}'s pointer seam, waits for each to be hovered, checks the tooltip as the game splits it into lines (the text, its
+ * colored keywords, and level 10's line per ability) and takes {@code 01_pick_tooltip.png} and {@code 02_capstone_tooltip.png}.
+ * The checks of finished work are in the git history of this file: the swing and ability pictures, the charge and dash check, the
+ * mastery menu check, the Blood Siphon and Crimson Pact pick check, the Crimson Flower and Verdict pick check, the attack and Deep Wounds
+ * pick check, the level 10 check, the ability icon check, the scythe's mastery look check, the audit's client fixes (a login after a
+ * server switch, the mastery menu right after one, the inventory key, and ability 2 with toggled sneak), the stats panel check, the
+ * critical hit check, the check of damage numbers inside a head (#134), the inspect key check with its stat and ability tooltips, the
+ * stats panel corner check (#140), the ability name colors (#144) and the check that every stat and ability tooltip reads naturally (#152).
  */
 @EventBusSubscriber(modid = ModIdentity.MOD_ID, value = Dist.CLIENT)
 public final class ScreenshotDirector {
@@ -102,20 +92,29 @@ public final class ScreenshotDirector {
     private static final int TICKS_TO_WAIT = 100;
     /** Once the right tooltip is up, a few more ticks so the picture is taken of a frame that drew it. */
     private static final int TICKS_BEFORE_A_SHOT = 3;
-    /** How long a held key with the GUI hidden is given to (wrongly) open the overlay. */
-    private static final int TICKS_WITH_THE_GUI_HIDDEN = 20;
     /** Pictures are written on another thread, so the game stays open a moment after the last one. */
     private static final int TICKS_TO_FINISH_WRITING = 40;
-    /** The second slot from the left: Blood Siphon. */
-    private static final int SIPHON_SLOT = 1;
-    /** The corners the stats panel is moved to after the inspect check, in order. */
-    private static final List<HudCorner> OTHER_CORNERS = List.of(HudCorner.TOP_RIGHT, HudCorner.BOTTOM_LEFT);
-    /** Where vanilla's row of good potion effect icons ends, which a panel in the top right corner must start below. */
-    private static final int GOOD_EFFECTS_BOTTOM = 25;
 
     private enum Phase {
-        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, HOLDING_THE_KEY, OVER_A_STAT, OVER_AN_ABILITY, LETTING_GO,
-        HOLDING_WITH_THE_GUI_HIDDEN, IN_ANOTHER_CORNER, FINISHING, DONE
+        WAITING_FOR_THE_GAME, OPENING_THE_WORLD, SETTLING_IN_THE_WORLD, OPENING_THE_MENU, OVER_A_PICK, OVER_LEVEL_10, FINISHING, DONE
+    }
+
+    /** A tooltip as the game draws it: its lines, and their text joined by spaces with the color of each of its characters. */
+    private record Drawn(List<String> lines, String text, List<Integer> colors) {
+
+        /** Whether {@code words} is in the text with every letter of it in {@code color}. */
+        boolean colored(String words, int color) {
+            int at = text.indexOf(words);
+            if (at < 0) {
+                return false;
+            }
+            for (int i = at; i < at + words.length(); i++) {
+                if (text.charAt(i) != ' ' && colors.get(i) != color) {
+                    return false;
+                }
+            }
+            return true;
+        }
     }
 
     private static Phase phase = Phase.WAITING_FOR_THE_GAME;
@@ -123,9 +122,6 @@ public final class ScreenshotDirector {
     private static int ticksInPhase;
     private static int ticksHovered;
     private static String pendingShot;
-    private static int cornerIndex;
-    /** Where the check of one corner is: 0 waits for the panel there, 1 for its tooltip, 2 for the picture, 3 for the overlay to close. */
-    private static int cornerStep;
 
     private ScreenshotDirector() {
     }
@@ -179,53 +175,38 @@ public final class ScreenshotDirector {
             case SETTLING_IN_THE_WORLD -> {
                 if (ticksInPhase == 1) {
                     setUpTheScene(minecraft);
-                } else if (ticksInPhase >= TICKS_TO_SETTLE_IN_THE_WORLD && HudStore.get() != null && StatSheetStore.get() != null
-                        && StatPanelLayer.cellCenter(Stat.ATTACK_SPEED) != null && ClassHudLayer.slotCenter(SIPHON_SLOT) != null) {
+                } else if (ticksInPhase >= TICKS_TO_SETTLE_IN_THE_WORLD
+                        && MasteryService.levelOf(minecraft.player, ModClasses.CRIMSON_REAPER) >= ReaperPicks.CAPSTONE_LEVEL
+                        && MasteryPickService.picksOf(minecraft.player, ModClasses.CRIMSON_REAPER).picks().get(ReaperPicks.SIPHON_LEVEL).isPresent()) {
                     // Picking a mastery level announces it in the chat, which is no part of the check.
                     minecraft.gui.getChat().clearMessages(false);
-                    InspectClient.holdForTest(true);
-                    enter(Phase.HOLDING_THE_KEY);
+                    minecraft.setScreen(new MasteryScreen(ModClasses.CRIMSON_REAPER, ReaperPicks.BOOK));
+                    enter(Phase.OPENING_THE_MENU);
                 } else if (ticksInPhase > TICKS_TO_SETTLE_IN_THE_WORLD + TICKS_TO_WAIT) {
-                    throw failed("The stats panel and the class HUD were never drawn");
+                    throw failed("The full mastery and the Longer Siphon pick never reached the client");
                 }
             }
-            case HOLDING_THE_KEY -> {
-                if (minecraft.screen instanceof InspectScreen) {
-                    LOGGER.info("[screenshots] Holding the inspect key opened the overlay");
-                    checkEveryTooltipReadsNaturally();
-                    checkTheAbilityNameColors();
-                    InspectClient.parkPointerForTest(StatPanelLayer.cellCenter(Stat.ATTACK_SPEED));
-                    enter(Phase.OVER_A_STAT);
-                } else if (ticksInPhase > TICKS_TO_WAIT) {
-                    throw failed("Holding the inspect key never opened the overlay; the screen is " + minecraft.screen);
-                }
+            case OPENING_THE_MENU -> {
+                checkEveryTooltipReadsNaturally(menu(minecraft));
+                enter(Phase.OVER_A_PICK);
             }
-            case OVER_A_STAT -> waitForTheTooltip("stat:attack_speed", "01_stat_tooltip.png", Phase.OVER_AN_ABILITY);
-            case OVER_AN_ABILITY -> waitForTheTooltip("ability:blood_siphon", "02_ability_tooltip.png", Phase.LETTING_GO);
-            case LETTING_GO -> {
-                if (minecraft.screen == null) {
-                    LOGGER.info("[screenshots] Letting the inspect key go closed the overlay");
-                    minecraft.options.hideGui = true;
-                    InspectClient.holdForTest(true);
-                    enter(Phase.HOLDING_WITH_THE_GUI_HIDDEN);
-                } else if (ticksInPhase > TICKS_TO_WAIT) {
-                    throw failed("Letting the inspect key go never closed the overlay; the screen is " + minecraft.screen);
-                }
+            case OVER_A_PICK -> {
+                Button pick = menu(minecraft).optionButton(ReaperPicks.VERDICT_LEVEL, PickOption.A);
+                overAButton(pick, "01_pick_tooltip.png", () -> pick.getTooltip().toCharSequence(minecraft),
+                        ScreenshotDirector::checkThePickTooltip, Phase.OVER_LEVEL_10);
             }
-            case HOLDING_WITH_THE_GUI_HIDDEN -> {
-                if (minecraft.screen instanceof InspectScreen) {
-                    throw failed("The inspect overlay opened while the GUI was hidden");
-                }
-                if (ticksInPhase >= TICKS_WITH_THE_GUI_HIDDEN) {
-                    LOGGER.info("[screenshots] The inspect overlay stayed shut while the GUI was hidden");
-                    InspectClient.holdForTest(false);
-                    minecraft.options.hideGui = false;
-                    onTheServer(minecraft, player -> player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 60)));
-                    enter(Phase.IN_ANOTHER_CORNER);
-                }
+            case OVER_LEVEL_10 -> {
+                MasteryScreen menu = menu(minecraft);
+                overAButton(menu.capstoneButton(), "02_capstone_tooltip.png", menu::capstoneLines, drawn -> {
+                    checkTheLevel10Tooltip(drawn);
+                    checkItIsAllOnTheScreen(menu);
+                }, Phase.FINISHING);
             }
-            case IN_ANOTHER_CORNER -> inAnotherCorner(minecraft);
             case FINISHING -> {
+                if (ticksInPhase == 1) {
+                    InspectClient.parkPointerForTest(null);
+                    minecraft.setScreen(null);
+                }
                 if (ticksInPhase >= TICKS_TO_FINISH_WRITING) {
                     close(minecraft);
                 }
@@ -235,180 +216,132 @@ public final class ScreenshotDirector {
         }
     }
 
+    private static MasteryScreen menu(Minecraft minecraft) {
+        if (minecraft.screen instanceof MasteryScreen menu) {
+            return menu;
+        }
+        throw failed("The mastery menu is not open; the screen is " + minecraft.screen);
+    }
+
     /**
-     * Waits until the overlay says the parked pointer is over {@code expected}, checks the tooltip it built, has a picture taken of it,
-     * and goes on: over Blood Siphon's slot after the stat, or letting the key go after the ability.
+     * Points at the button, waits until the menu says it is hovered, checks its tooltip's {@code lines} as the game draws them, has a
+     * picture taken of it, and goes on to {@code next}.
      */
-    private static void waitForTheTooltip(String expected, String picture, Phase next) {
-        if (!expected.equals(InspectScreen.hovered())) {
+    private static void overAButton(Button button, String picture, Supplier<List<FormattedCharSequence>> lines, Consumer<Drawn> check,
+            Phase next) {
+        if (ticksInPhase == 1) {
+            InspectClient.parkPointerForTest(new Vec2(button.getX() + button.getWidth() / 2f, button.getY() + button.getHeight() / 2f));
+        }
+        if (!button.isHovered()) {
             ticksHovered = 0;
             if (ticksInPhase > TICKS_TO_WAIT) {
-                throw failed("The pointer never got the tooltip of %s; it is over \"%s\"".formatted(expected, InspectScreen.hovered()));
+                throw failed("The pointer never got over the button \"%s\"".formatted(button.getMessage().getString()));
             }
             return;
         }
         ticksHovered++;
         if (ticksHovered == TICKS_BEFORE_A_SHOT) {
-            checkTheTooltip(expected, InspectScreen.tooltipText());
+            check.accept(drawn(lines.get()));
             pendingShot = picture;
         } else if (ticksHovered > TICKS_BEFORE_A_SHOT && pendingShot == null) {
             // The picture has been taken.
             ticksHovered = 0;
-            if (next == Phase.OVER_AN_ABILITY) {
-                InspectClient.parkPointerForTest(ClassHudLayer.slotCenter(SIPHON_SLOT));
-            } else {
-                InspectClient.parkPointerForTest(null);
-                InspectClient.holdForTest(false);
-            }
             enter(next);
         }
     }
 
-    /**
-     * Moves the stats panel to the next of {@link #OTHER_CORNERS}, holds the inspect key, waits for the panel to be drawn in that corner,
-     * points at its Weapon Power cell until that is the one hovered, has a picture taken, and lets go. After the last corner the panel goes
-     * back to the top left and the potion effect is taken off.
-     */
-    private static void inAnotherCorner(Minecraft minecraft) {
-        HudCorner corner = OTHER_CORNERS.get(cornerIndex);
-        if (ticksInPhase == 1) {
-            ClientConfig.setStatsPanelCornerForTest(corner);
-            InspectClient.holdForTest(true);
-            cornerStep = 0;
-            ticksHovered = 0;
-            return;
+    private static Drawn drawn(List<FormattedCharSequence> drawnLines) {
+        List<String> lines = new ArrayList<>();
+        StringBuilder text = new StringBuilder();
+        List<Integer> colors = new ArrayList<>();
+        for (FormattedCharSequence sequence : drawnLines) {
+            if (!text.isEmpty()) {
+                // The game drops the space where it breaks a line, so the lines are joined with one again.
+                text.append(' ');
+                colors.add(-1);
+            }
+            StringBuilder line = new StringBuilder();
+            sequence.accept((index, style, codePoint) -> {
+                line.appendCodePoint(codePoint);
+                text.appendCodePoint(codePoint);
+                colors.add(style.getColor() == null ? -1 : style.getColor().getValue());
+                return true;
+            });
+            lines.add(line.toString());
         }
-        if (ticksInPhase > TICKS_TO_WAIT * 2) {
-            throw failed("The stats panel's check in the %s corner stopped at step %d; its Weapon Power cell is at %s, the overlay %s"
-                    .formatted(corner, cornerStep, describe(StatPanelLayer.cellCenter(Stat.WEAPON_POWER)),
-                            minecraft.screen instanceof InspectScreen ? "open" : "shut"));
+        return new Drawn(List.copyOf(lines), text.toString(), List.copyOf(colors));
+    }
+
+    /** Every pick's tooltip and the level 10 one, as the menu built them, without a "Format error", a "%%" or a raw language key. */
+    private static void checkEveryTooltipReadsNaturally(MasteryScreen menu) {
+        List<Tooltip> tooltips = new ArrayList<>();
+        for (int level : ReaperPicks.BOOK.pickLevels()) {
+            tooltips.add(menu.optionButton(level, PickOption.A).getTooltip());
+            tooltips.add(menu.optionButton(level, PickOption.B).getTooltip());
         }
-        switch (cornerStep) {
-            case 0 -> {
-                Vec2 cell = StatPanelLayer.cellCenter(Stat.WEAPON_POWER);
-                if (minecraft.screen instanceof InspectScreen && cell != null && isIn(minecraft, corner, cell)) {
-                    LOGGER.info("[screenshots] The stats panel is drawn in the {} corner, its Weapon Power cell at {}", corner, describe(cell));
-                    InspectClient.parkPointerForTest(cell);
-                    cornerStep = 1;
-                }
+        tooltips.add(menu.capstoneButton().getTooltip());
+        for (Tooltip tooltip : tooltips) {
+            String text = drawn(tooltip.toCharSequence(Minecraft.getInstance())).text();
+            if (text.contains("Format error") || text.contains("%%") || text.contains(ModIdentity.MOD_ID + ".")) {
+                throw failed("A mastery menu tooltip does not read naturally: \"%s\"".formatted(text));
             }
-            case 1 -> {
-                ticksHovered = "stat:weapon_power".equals(InspectScreen.hovered()) ? ticksHovered + 1 : 0;
-                if (ticksHovered == TICKS_BEFORE_A_SHOT) {
-                    pendingShot = corner == HudCorner.TOP_RIGHT ? "03_panel_top_right.png" : "04_panel_bottom_left.png";
-                    cornerStep = 2;
-                }
-            }
-            case 2 -> {
-                if (pendingShot == null) {
-                    InspectClient.parkPointerForTest(null);
-                    InspectClient.holdForTest(false);
-                    cornerStep = 3;
-                }
-            }
-            default -> {
-                if (minecraft.screen == null) {
-                    cornerIndex++;
-                    if (cornerIndex < OTHER_CORNERS.size()) {
-                        enter(Phase.IN_ANOTHER_CORNER);
-                    } else {
-                        ClientConfig.setStatsPanelCornerForTest(HudCorner.TOP_LEFT);
-                        onTheServer(minecraft, ServerPlayer::removeAllEffects);
-                        enter(Phase.FINISHING);
-                    }
-                }
-            }
+        }
+        LOGGER.info("[screenshots] All {} mastery menu tooltips read naturally", tooltips.size());
+    }
+
+    /** Reaching Verdict's text, whole, with its stat and damage type names in their colors and the rest in the tooltip's gray. */
+    private static void checkThePickTooltip(Drawn tooltip) {
+        LOGGER.info("[screenshots] The pick tooltip reads {}", tooltip.lines());
+        String expected = Keywords.text(ReaperPicks.BOOK.descriptionKey(ReaperPicks.VERDICT_LEVEL, PickOption.A));
+        boolean right = tooltip.text().equals(expected) && tooltip.colored("Grants 10%", Keywords.DESCRIPTION)
+                && tooltip.colored("Cooldown Reduction", Keywords.colorOf(Stat.COOLDOWN_REDUCTION))
+                && tooltip.colored("Otherworldly Power", Keywords.colorOf(Stat.OTHERWORLDLY_POWER))
+                && tooltip.colored("Otherworldly Damage", DamageNumberKind.OTHERWORLDLY.rgb());
+        if (!right) {
+            throw failed("The pick tooltip is wrong: %s".formatted(tooltip.lines()));
         }
     }
 
     /**
-     * Whether a point is in the half of the screen the corner is in. At the top right it must also be below the potion effect icon the
-     * player has, so a panel drawn over the icon does not count.
+     * The level 10 line for the whole class first, then a line for each ability, in the HUD's order, that starts with its name in gold,
+     * with the keywords inside the lines colored.
      */
-    private static boolean isIn(Minecraft minecraft, HudCorner corner, Vec2 point) {
-        double width = minecraft.getWindow().getGuiScaledWidth();
-        double height = minecraft.getWindow().getGuiScaledHeight();
-        return switch (corner) {
-            case TOP_LEFT -> point.x < width / 2 && point.y < height / 2;
-            case TOP_RIGHT -> point.x > width / 2 && point.y > GOOD_EFFECTS_BOTTOM && point.y < height / 2;
-            case BOTTOM_LEFT -> point.x < width / 2 && point.y > height / 2;
-        };
-    }
-
-    private static String describe(Vec2 point) {
-        return point == null ? "nowhere" : "(%.1f, %.1f)".formatted(point.x, point.y);
-    }
-
-    /** Runs something on the server's own thread with its one player. */
-    private static void onTheServer(Minecraft minecraft, Consumer<ServerPlayer> action) {
-        IntegratedServer server = minecraft.getSingleplayerServer();
-        server.execute(() -> action.accept(server.getPlayerList().getPlayers().getFirst()));
-    }
-
-    /**
-     * Builds the tooltip of every stat and every ability slot and fails on one the language could not fill: a "Format error" (a lone
-     * "%" read by String.format), a "%%" left unread, or a raw language key.
-     */
-    private static void checkEveryTooltipReadsNaturally() {
-        List<List<Component>> tooltips = new ArrayList<>();
-        for (Stat stat : Stat.values()) {
-            tooltips.add(InspectScreen.statTooltip(stat, StatSheetStore.get()));
-        }
-        for (int index = 0; ClassHudLayer.slotCenter(index) != null; index++) {
-            Vec2 center = ClassHudLayer.slotCenter(index);
-            tooltips.add(InspectScreen.abilityTooltip(ClassHudLayer.slotAt(center.x, center.y), HudStore.get(), StatSheetStore.get()));
-        }
-        for (List<Component> tooltip : tooltips) {
-            for (Component line : tooltip) {
-                String text = line.getString();
-                if (text.contains("Format error") || text.contains("%%") || text.contains(ModIdentity.MOD_ID + ".")) {
-                    throw failed("A tooltip does not read naturally: \"%s\"".formatted(text));
-                }
+    private static void checkTheLevel10Tooltip(Drawn tooltip) {
+        LOGGER.info("[screenshots] The level 10 tooltip reads {}", tooltip.lines());
+        List<String> lines = tooltip.lines();
+        boolean right = lines.getFirst().startsWith("Every ability is enhanced again") && tooltip.text().contains("by 1.3%.")
+                && tooltip.colored("Weapon Power", Keywords.colorOf(Stat.WEAPON_POWER))
+                && tooltip.colored("Otherworldly Resistance", Keywords.colorOf(Stat.OTHERWORLDLY_RESISTANCE));
+        int line = 0;
+        for (ClassHudSlots.Slot slot : ClassHudSlots.of(ModClasses.CRIMSON_REAPER)) {
+            String name = Keywords.text(slot.nameKey());
+            line++;
+            while (line < lines.size() && !lines.get(line).startsWith(name + ": ")) {
+                line++;
             }
-        }
-        LOGGER.info("[screenshots] All {} stat and ability tooltips read naturally", tooltips.size());
-    }
-
-    /** A text that names abilities gets them in gold, the longest name whole ("Verdict of the Blood God"), and the rest stays plain (#144). */
-    private static void checkTheAbilityNameColors() {
-        int plain = 0xAAAAAA;
-        Map<String, Integer> colors = new LinkedHashMap<>();
-        Keywords.highlight("Blood Siphon stacks Deep Wounds before Verdict of the Blood God lands.", plain).visit((style, text) -> {
-            colors.put(text, style.getColor() == null ? -1 : style.getColor().getValue());
-            return Optional.empty();
-        }, Style.EMPTY);
-        LOGGER.info("[screenshots] The ability names are colored {}", colors);
-        int gold = Keywords.ABILITY_NAME;
-        if (colors.getOrDefault("Blood Siphon", -1) != gold || colors.getOrDefault("Deep Wounds", -1) != gold
-                || colors.getOrDefault("Verdict of the Blood God", -1) != gold || colors.getOrDefault(" stacks ", -1) != plain) {
-            throw failed("The ability names in a text are not colored gold: " + colors);
-        }
-    }
-
-    /** The lines the tooltip must have, so a picture of the wrong or an empty tooltip fails the run. */
-    private static void checkTheTooltip(String hovered, List<String> lines) {
-        LOGGER.info("[screenshots] The tooltip of {} reads {}", hovered, lines);
-        boolean right;
-        if (hovered.startsWith("stat:")) {
-            String shownValue = StatPanelLayer.drawnTexts().get(Stat.ATTACK_SPEED.ordinal());
-            right = lines.size() == 3 && lines.get(0).equals("Attack Speed") && lines.get(1).equals(shownValue)
-                    && lines.get(2).startsWith("How many basic attacks");
-        } else {
-            right = lines.size() == 6 && lines.get(0).equals("Blood Siphon") && lines.get(1).startsWith("Key: ")
-                    && lines.get(2).startsWith("Cooldown: ") && lines.get(2).endsWith(" s") && lines.get(3).contains("Otherworldly Damage")
-                    && !lines.get(3).contains("%") && lines.get(4).equals("Longer Siphon: Increases the duration by 50% of the original.")
-                    && lines.get(5).startsWith("Level 10: Lasts until its target dies");
+            right &= line < lines.size() && tooltip.colored(name, Keywords.ABILITY_NAME);
         }
         if (!right) {
-            throw failed("The tooltip of %s is wrong: %s".formatted(hovered, lines));
+            throw failed("The level 10 tooltip is wrong: %s".formatted(lines));
         }
     }
 
-    /** Before each frame the view stays fixed, in first person with the GUI shown (unless a step hides it). */
+    /** The whole level 10 tooltip, its background included, is drawn on the screen: none of it is cut off at an edge. */
+    private static void checkItIsAllOnTheScreen(MasteryScreen menu) {
+        Vec2 pointer = InspectClient.parkedPointer();
+        ScreenRectangle area = menu.capstoneTooltipArea((int) pointer.x, (int) pointer.y);
+        LOGGER.info("[screenshots] The level 10 tooltip is drawn at x {} to {}, y {} to {} on a {}x{} screen", area.left(), area.right(),
+                area.top(), area.bottom(), menu.width, menu.height);
+        if (area.left() < 0 || area.top() < 0 || area.right() > menu.width || area.bottom() > menu.height) {
+            throw failed("The level 10 tooltip runs off the screen: %s on %dx%d".formatted(area, menu.width, menu.height));
+        }
+    }
+
+    /** Before each frame the view stays fixed, in first person with the GUI shown. */
     @SubscribeEvent
     public static void onRenderFramePre(RenderFrameEvent.Pre event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!ENABLED || minecraft.player == null || phase.ordinal() < Phase.HOLDING_THE_KEY.ordinal() || phase == Phase.DONE) {
+        if (!ENABLED || minecraft.player == null || phase.ordinal() < Phase.OPENING_THE_MENU.ordinal() || phase == Phase.DONE) {
             return;
         }
         minecraft.options.setCameraType(CameraType.FIRST_PERSON);
@@ -484,7 +417,7 @@ public final class ScreenshotDirector {
             player.teleportTo(0.5, player.level().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0), 0.5);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CRIMSON_REAPER_SCYTHE.get()));
             MasteryService.setXp(player, ModClasses.CRIMSON_REAPER, FULL_MASTERY_XP);
-            // Blood Siphon's tooltip then shows the pick's line and the capstone's (#143). The world is saved, so a later run finds it picked.
+            // The menu then shows a chosen pick in green. The world is saved, so a later run finds it picked.
             MasteryPickService.pick(player, ModClasses.CRIMSON_REAPER, ReaperPicks.SIPHON_LEVEL, PickOption.A);
         });
     }
