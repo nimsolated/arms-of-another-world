@@ -3,8 +3,7 @@ package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 /** The numbers of Crimson Pact: what it costs and what it gives, from the share of maximum health and the power per health sacrificed. */
 public final class CrimsonPactMath {
 
-    /** The Stabilized Pact pick (mastery level 5, option A): this much Cooldown Reduction on every ability, and the duration 3 seconds longer. */
-    public static final double STABILIZED_COOLDOWN_REDUCTION_PERCENT = 10.0;
+    /** The Stabilized Pact pick (mastery level 5, option A): the duration 3 seconds longer. */
     public static final long STABILIZED_DURATION_BONUS_TICKS = 3 * 20;
 
     private CrimsonPactMath() {

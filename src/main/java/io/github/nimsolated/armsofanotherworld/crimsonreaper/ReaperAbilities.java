@@ -33,7 +33,7 @@ public final class ReaperAbilities {
 
     /**
      * How long an ability's cooldown is in all for this player, in ticks, or 0 for an id that is not one of the Reaper's abilities: its
-     * base after the player's Cooldown Reduction (the attribute and the cooldown picks).
+     * base after the player's Cooldown Reduction.
      */
     public static long cooldownTicks(Player player, ResourceLocation ability) {
         long baseTicks = baseCooldownTicks(ability);
