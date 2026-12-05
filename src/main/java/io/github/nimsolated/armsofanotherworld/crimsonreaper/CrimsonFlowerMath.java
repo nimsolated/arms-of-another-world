@@ -3,8 +3,7 @@ package io.github.nimsolated.armsofanotherworld.crimsonreaper;
 /** The numbers of Crimson Flower: the damage of its burst before resistance, and what its picks change. */
 public final class CrimsonFlowerMath {
 
-    /** The Quicker Bloom pick (mastery level 6, option A): this much Cooldown Reduction on every ability, and the fuse half as long. */
-    public static final double QUICKER_COOLDOWN_REDUCTION_PERCENT = 10.0;
+    /** The Quicker Bloom pick (mastery level 6, option A): the fuse half as long. */
     public static final double QUICKER_FUSE_SHARE = 0.5;
     /** The Sharpened Petals pick (option B): the burst reaches half as far again, and stacks Deep Wounds by how close the target is. */
     public static final double SHARPENED_RADIUS_SHARE = 0.5;

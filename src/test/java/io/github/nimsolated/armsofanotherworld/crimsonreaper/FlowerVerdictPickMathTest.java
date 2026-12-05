@@ -10,8 +10,7 @@ class FlowerVerdictPickMathTest {
     private static final double TOLERANCE = 1e-9;
 
     @Test
-    void theQuickerBloomGivesTenPercentCooldownReductionAndHalfTheFuse() {
-        assertEquals(10.0, CrimsonFlowerMath.QUICKER_COOLDOWN_REDUCTION_PERCENT, TOLERANCE);
+    void theQuickerBloomHalvesTheFuse() {
         assertEquals(60, CrimsonFlowerMath.fuseTicks(60, false), "3 s as it is");
         assertEquals(30, CrimsonFlowerMath.fuseTicks(60, true), "1.5 s");
     }
@@ -45,12 +44,6 @@ class FlowerVerdictPickMathTest {
     void aVerySmallRadiusStillGivesTheCoreItsSixAndTheRestAtMostFour() {
         assertEquals(6, CrimsonFlowerMath.stacksAt(2.0, 2.0), "the core is 3 blocks whatever the radius");
         assertEquals(2, CrimsonFlowerMath.stacksAt(3.5, 2.0));
-    }
-
-    @Test
-    void eachVerdictPickGivesTenPercentCooldownReduction() {
-        assertEquals(10.0, VerdictMath.REACHING_COOLDOWN_REDUCTION_PERCENT, TOLERANCE);
-        assertEquals(10.0, VerdictMath.OBJECTIVE_COOLDOWN_REDUCTION_PERCENT, TOLERANCE);
     }
 
     @Test

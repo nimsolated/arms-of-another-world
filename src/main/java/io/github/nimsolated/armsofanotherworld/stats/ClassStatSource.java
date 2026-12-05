@@ -16,7 +16,7 @@ public interface ClassStatSource {
         return 0.0;
     }
 
-    /** The class's own cooldown multiplier (from its picks), 1 for none. */
+    /** The class's own cooldown multiplier (from its picks, say), 1 for none. */
     default double cooldownFactor(Player player) {
         return 1.0;
     }

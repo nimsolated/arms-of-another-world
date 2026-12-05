@@ -18,9 +18,6 @@ public final class VerdictMath {
     private static final double[] FALL_DEGREES = {130.0, 112.0, 60.0, 15.0, 0.0};
     private static final double TICKS_PER_SECOND = 20.0;
 
-    /** Each level 7 pick gives this much Cooldown Reduction on every ability: Reaching Verdict (option A) and Objective Verdict (option B). */
-    public static final double REACHING_COOLDOWN_REDUCTION_PERCENT = 10.0;
-    public static final double OBJECTIVE_COOLDOWN_REDUCTION_PERCENT = 10.0;
     /** The Reaching Verdict pick (option A): twice the cast range, and 200% of the Otherworldly Power. */
     public static final double REACHING_RANGE_FACTOR = 2.0;
     public static final double REACHING_POWER_SHARE = 2.0;

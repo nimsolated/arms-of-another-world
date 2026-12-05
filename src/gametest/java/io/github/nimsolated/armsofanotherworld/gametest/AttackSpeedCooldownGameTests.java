@@ -80,36 +80,40 @@ public final class AttackSpeedCooldownGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void aCooldownPickShortensEveryAbilityAndTwoPicksMultiply(GameTestHelper helper) {
+    public static void theFormerCooldownPicksLeaveTheCooldownsAsTheyAre(GameTestHelper helper) {
         ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 7);
         helper.assertValueEqual(cooldowns(reaper), List.of(320L, 520L, 660L, 2600L), "no pick: the usual cooldowns");
 
         pick(helper, reaper, ReaperPicks.PACT_LEVEL, PickOption.A);
-        helper.assertValueEqual(cooldowns(reaper), List.of(288L, 468L, 594L, 2340L), "Stabilized Pact: all four 10% shorter");
-
         pick(helper, reaper, ReaperPicks.FLOWER_LEVEL, PickOption.A);
-        helper.assertValueEqual(cooldowns(reaper), List.of(259L, 421L, 535L, 2106L), "and Quicker Bloom: 19% shorter, not 20%");
-        near(helper, StatSheets.of(reaper, REAPER).cooldownReductionPercent(), 19, "the panel shows 19%");
-
-        Mob target = spawnAt(helper, EntityType.CREEPER, 0, 3);
-        ReaperAbilities.cast(reaper, 1, 0);
-        helper.assertValueEqual(reaper.getData(ReaperAttachments.ABILITY_COOLDOWNS).remainingTicks(ReaperAbilities.BLOOD_SIPHON, 0), 259L,
-                "a cast Blood Siphon cools down for the shortened time");
-        helper.assertValueEqual(HudStateBuilder.of(reaper, 0).cooldowns().get(ReaperAbilities.BLOOD_SIPHON), new HudState.AbilityCooldown(259, 259),
-                "and the HUD's sweep starts full");
-        target.discard();
+        pick(helper, reaper, ReaperPicks.VERDICT_LEVEL, PickOption.A);
+        helper.assertValueEqual(cooldowns(reaper), List.of(320L, 520L, 660L, 2600L), "Stabilized Pact, Quicker Bloom and Reaching Verdict");
+        near(helper, StatSheets.of(reaper, REAPER).cooldownReductionPercent(), 0, "the panel shows 0%");
         helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)
-    public static void theCooldownFactorAttributeMultipliesWithThePicks(GameTestHelper helper) {
+    public static void objectiveVerdictLeavesTheCooldownsAsTheyAre(GameTestHelper helper) {
+        ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 7);
+        pick(helper, reaper, ReaperPicks.VERDICT_LEVEL, PickOption.B);
+        helper.assertValueEqual(cooldowns(reaper), List.of(320L, 520L, 660L, 2600L), "Objective Verdict");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void theCooldownFactorAttributeShortensEveryAbility(GameTestHelper helper) {
         ServerPlayer reaper = GameTestSupport.withMastery(attackerFacingSouth(helper), 7);
         addCooldownReduction(reaper, 0.2);
-        helper.assertValueEqual(cooldowns(reaper), List.of(256L, 416L, 528L, 2080L), "20% from the attribute alone");
+        helper.assertValueEqual(cooldowns(reaper), List.of(256L, 416L, 528L, 2080L), "20% from the attribute");
+        near(helper, StatSheets.of(reaper, REAPER).cooldownReductionPercent(), 20, "the panel shows 20%");
 
-        pick(helper, reaper, ReaperPicks.VERDICT_LEVEL, PickOption.B);
-        helper.assertValueEqual(cooldowns(reaper), List.of(230L, 374L, 475L, 1872L), "and Objective Verdict's 10%: 28% in all");
-        near(helper, StatSheets.of(reaper, REAPER).cooldownReductionPercent(), 28, "the panel shows 28%");
+        Mob target = spawnAt(helper, EntityType.CREEPER, 0, 3);
+        ReaperAbilities.cast(reaper, 1, 0);
+        helper.assertValueEqual(reaper.getData(ReaperAttachments.ABILITY_COOLDOWNS).remainingTicks(ReaperAbilities.BLOOD_SIPHON, 0), 256L,
+                "a cast Blood Siphon cools down for the shortened time");
+        helper.assertValueEqual(HudStateBuilder.of(reaper, 0).cooldowns().get(ReaperAbilities.BLOOD_SIPHON), new HudState.AbilityCooldown(256, 256),
+                "and the HUD's sweep starts full");
+        target.discard();
         helper.succeed();
     }
 
@@ -120,7 +124,7 @@ public final class AttackSpeedCooldownGameTests {
         pick(helper, reaper, ReaperPicks.PACT_LEVEL, PickOption.A);
         pick(helper, reaper, ReaperPicks.FLOWER_LEVEL, PickOption.A);
         pick(helper, reaper, ReaperPicks.VERDICT_LEVEL, PickOption.A);
-        helper.assertValueEqual(ReaperAbilities.cooldownTicks(reaper, ReaperAbilities.CRIMSON_PACT), 190L, "the abilities are 63.5% shorter");
+        helper.assertValueEqual(ReaperAbilities.cooldownTicks(reaper, ReaperAbilities.CRIMSON_PACT), 260L, "the abilities are half as long");
 
         // The same timings ReaperInput releases the attack button with.
         AttackHold.Timings timings = ServerConfig.reaperHoldTimings();

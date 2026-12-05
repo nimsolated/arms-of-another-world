@@ -204,15 +204,15 @@ public final class SiphonPactPickGameTests {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void theStabilizedPactCoolsDownTenPercentFasterAndLastsTwelveAndTheHudKnows(GameTestHelper helper) {
+    public static void theStabilizedPactLastsTwelveWithTheUsualCooldownAndTheHudKnows(GameTestHelper helper) {
         ServerPlayer reaper = reaperWith(helper, 5, ReaperPicks.PACT_LEVEL, PickOption.A);
 
         ReaperAbilities.cast(reaper, 2, 0);
-        helper.assertValueEqual(cooldownLeft(reaper, 0), 468L, "23.4 s, not 26 s");
+        helper.assertValueEqual(cooldownLeft(reaper, 0), 520L, "the usual 26 s");
         HudState hud = HudStateBuilder.of(reaper, 100);
         helper.assertValueEqual(hud.pactEndsAt(), 240L, "it ends at 12 s");
         helper.assertValueEqual(hud.pactTotalTicks(), 240L, "and the HUD is told it lasts 240 ticks");
-        helper.assertValueEqual(hud.cooldowns().get(ReaperAbilities.CRIMSON_PACT).totalTicks(), 468L, "and that the cooldown is 468");
+        helper.assertValueEqual(hud.cooldowns().get(ReaperAbilities.CRIMSON_PACT).totalTicks(), 520L, "and that the cooldown is 520");
         helper.assertValueEqual(hud.pactPower(), 6, "it gives the same 6 power");
 
         CrimsonPactCast.tick(reaper, 239);

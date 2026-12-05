@@ -293,8 +293,7 @@ public final class ScreenshotDirector {
     private static void checkThePickTooltip(Drawn tooltip) {
         LOGGER.info("[screenshots] The pick tooltip reads {}", tooltip.lines());
         String expected = Keywords.text(ReaperPicks.BOOK.descriptionKey(ReaperPicks.VERDICT_LEVEL, PickOption.A));
-        boolean right = tooltip.text().equals(expected) && tooltip.colored("Grants 10%", Keywords.DESCRIPTION)
-                && tooltip.colored("Cooldown Reduction", Keywords.colorOf(Stat.COOLDOWN_REDUCTION))
+        boolean right = tooltip.text().equals(expected) && tooltip.colored("Doubles the cast range", Keywords.DESCRIPTION)
                 && tooltip.colored("Otherworldly Power", Keywords.colorOf(Stat.OTHERWORLDLY_POWER))
                 && tooltip.colored("Otherworldly Damage", DamageNumberKind.OTHERWORLDLY.rgb());
         if (!right) {

@@ -267,7 +267,8 @@ without Vamp shows none (`HealEffectsGameTests`).
 - It shortens every cooldown of the class: its abilities, and its passive's cooldown when the passive has one (the
   Crimson Reaper's Deep Wounds has none). It does not shorten the charged attack's cooldown or the mastery respec.
 - In the game it is the `cooldown_factor` attribute (base 1). A source is an `ADD_MULTIPLIED_TOTAL` modifier of minus its
-  share, and a class's own sources (picks) multiply in when the cooldown is started.
+  share, and a class's own sources multiply in when the cooldown is started. No mastery pick gives Cooldown Reduction
+  (the four Reaper picks that did lost it, #157).
 
 | Quantity | Formula |
 |---|---|
@@ -287,7 +288,7 @@ without Vamp shows none (`HealEffectsGameTests`).
 **Edge cases:** a cooldown never drops below 1 tick; the factor never drops below 0.01.
 
 **As built:** every class cooldown is `CooldownReduction.ticks(base, ClassStats.cooldownFactor(player, class))`, the
-attribute's factor times the class's picks (`ClassStatSource.cooldownFactor`). The Reaper's four abilities take theirs
+attribute's factor times the class's own (`ClassStatSource.cooldownFactor`, 1 for the Reaper). The Reaper's four abilities take theirs
 from `ReaperAbilities.cooldownTicks`, so the cast, the HUD's sweep and the stats panel agree. A passive with a cooldown
 uses the same call. Checked by `CooldownReductionTest` and `AttackSpeedCooldownGameTests`.
 
@@ -868,7 +869,7 @@ older `crimsonPactHealthShare` and `crimsonPactPowerPerHealthLost` of a config f
 never kills. Dying removes the effect. The buff is not extended by a recast, since the cooldown is longer than it.
 
 **Picks (mastery level 5, D, the owner's design, built).** They are read at the cast and kept in the Pact, so a reset while it runs changes nothing.
-- **Stabilized Pact (A):** **10% Cooldown Reduction** on every ability (section 1; alone, 26 s becomes 23.4 s) and the duration 3 s longer (9 s becomes 12 s). The HUD shows the
+- **Stabilized Pact (A):** the duration 3 s longer (9 s becomes 12 s); the cooldown stays 26 s. The HUD shows the
   real cooldown and duration (`ReaperAbilities.cooldownTicks(player, ability)`, `PactBuff.totalTicks`).
 - **Pact of the Blade (B):** the bonus (150% of the health sacrificed) is **Weapon Power** instead of Otherworldly Power: its modifier is on the Weapon Power
   attribute. While it lasts the attack button and the Deep Wounds stacks made are stronger (at WP 16 the first combo hit deals 9.6 and a stack stores 16),
@@ -944,7 +945,7 @@ they are not. Cast range, fuse, radius, damage share and cooldown are in the ser
 
 **Picks (mastery level 6, D, the owner's design, built).** They are read when the flower is planted and kept in it (saved with it), so a reset while it waits changes
 nothing.
-- **Quicker Bloom (A):** **10% Cooldown Reduction** on every ability (section 1; alone, 33 s becomes 29.7 s) and the fuse half as long (3 s becomes 1.5 s, 30 ticks).
+- **Quicker Bloom (A):** the fuse half as long (3 s becomes 1.5 s, 30 ticks); the cooldown stays 33 s.
 - **Sharpened Petals (B):** the burst reaches 50% farther (6 blocks becomes 9), and everyone it hurts gets Deep Wounds stacks by how close they are to the flower:
   **6** within 3 blocks, **4** within 50% of the radius (4.5), **2** farther, out to the edge (`CrimsonFlowerMath.stacksAt`). The distance is to the nearest point of the
   target's hitbox, the measure the burst already uses to decide who is hit (D, the owner's choice). The stacks store the Weapon Power of planting (like the Otherworldly
@@ -1027,8 +1028,8 @@ unlock level the cast does nothing and shows "Verdict of the Blood God needs mas
 the HUD shows the lock. A cast with no target within the cast range, or on cooldown, costs no cooldown. Every number
 except the delay's meaning is in the server config (section 12).
 
-**Picks (mastery level 7, D, the owner's design, built).** They are read at the cast and kept in the scythe (saved with it), so a reset while it hovers changes nothing. Each
-gives **10% Cooldown Reduction** on every ability (section 1; alone, 130 s becomes 117 s), and the two multiply with the other picks' and the attribute's.
+**Picks (mastery level 7, D, the owner's design, built).** They are read at the cast and kept in the scythe (saved with it), so a reset while it hovers changes nothing. Neither
+changes the 130 s cooldown.
 - **Reaching Verdict (A):** the cast range is doubled (6 blocks becomes 12) and the landing deals **200% of the Otherworldly Power** plus 30% of the target's missing health as
   Otherworldly Damage (`VerdictMath.REACHING_POWER_SHARE`).
 - **Objective Verdict (B):** the landing is **Weapon Damage that scales with Weapon Power**: 100% of the Weapon Power at the cast (the usual share) plus 30% of the missing
@@ -1193,9 +1194,9 @@ Status: every pick (levels 1, 5, 6, 7, 8 and 9), the level 10 enhancements and t
 | Level | Enhances | Option A | Option B |
 |---|---|---|---|
 | 1 | Blood Siphon | Duration +50% of the original | Each drain instance also applies 1 Deep Wounds stack to the target |
-| 5 | Crimson Pact | 10% Cooldown Reduction on every ability and duration +3 s | Grants 150% of the sacrificed health as Weapon Power instead of Otherworldly Power |
-| 6 | Crimson Flower | 10% Cooldown Reduction on every ability and burst delay -50% | Burst radius +50%, and everyone hit gets 2, 4 or 6 Deep Wounds stacks: 2 at the outer edge, 4 within 50% of the radius, 6 within 3 blocks of the flower |
-| 7 | Verdict of the Blood God | 10% Cooldown Reduction on every ability, cast range x2, deals 200% of OP plus 30% of the target's missing health as Otherworldly Damage | 10% Cooldown Reduction on every ability, the damage becomes Weapon Damage that scales with WP, and it applies the maximum Deep Wounds stacks after the delay |
+| 5 | Crimson Pact | Duration +3 s | Grants 150% of the sacrificed health as Weapon Power instead of Otherworldly Power |
+| 6 | Crimson Flower | Burst delay -50% | Burst radius +50%, and everyone hit gets 2, 4 or 6 Deep Wounds stacks: 2 at the outer edge, 4 within 50% of the radius, 6 within 3 blocks of the flower |
+| 7 | Verdict of the Blood God | Cast range x2, deals 200% of OP plus 30% of the target's missing health as Otherworldly Damage | The damage becomes Weapon Damage that scales with WP, and it applies the maximum Deep Wounds stacks after the delay |
 | 8 | Combo and charged attack | Each hit also deals 50% of its Weapon Damage as bonus Otherworldly Damage | +100% Attack Speed and the charged attack's dash distance x2 |
 | 9 | Deep Wounds | The bleed becomes Otherworldly Damage and scales with OP | Stacks up to 12 times |
 | 10 | Everything (no pick) | Deep Wounds: duration x2, and while any target has the maximum stacks the wielder's WP and OP are +30%. Blood Siphon: lasts until the target dies or it breaks, break distance +6 blocks. Crimson Pact: no health is lost, the bonus is always 150% of 20% of the maximum health. Crimson Flower: being hit by its burst gives the wielder +30 WR and +30 OR for 12 s (and no damage). Verdict: each kill by its own landing permanently raises its missing health share by 1.3%, compounding (a target that dies before the scythe lands counts nothing). The scythe's look changes at levels 8 and 10 (Scythe looks below). | |
@@ -1208,7 +1209,7 @@ death; the saved and the network forms of the data round trip, and bad stored en
 (`runClientShots`, pictures `01_mastery_menu_with_picks` and `02_mastery_menu_after_reset`).
 
 **Acceptance criteria (as built, the menu tooltips):** no pick tooltip and not the level 10 one shows a "Format error", a "%%" or a raw
-language key; Reaching Verdict's tooltip, hovered, reads its whole text with Cooldown Reduction, Otherworldly Power and Otherworldly Damage
+language key; Reaching Verdict's tooltip, hovered, reads its whole text with Otherworldly Power and Otherworldly Damage
 in their colors and the rest in gray; the level 10 tooltip, hovered, starts with the line for the whole class, has a line for each of the
 five abilities in the HUD's order that starts with its name in gold, colors Weapon Power and Otherworldly Resistance, and is drawn whole
 on a 427x240 GUI (`runClientShots`, pictures `01_pick_tooltip.png` and `02_capstone_tooltip.png`).
