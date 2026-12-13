@@ -9,12 +9,7 @@ runs/
 run-data/
 
 # IDE
-.idea/
-*.iml
-*.ipr
-*.iws
 .vscode/
-out/
 
 # OS
 Thumbs.db
